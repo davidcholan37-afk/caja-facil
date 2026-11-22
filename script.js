@@ -217,6 +217,18 @@ const BIG = { sales: (x) => x.date, moves: (x) => x.date, kx: (x) => x.d, log: (
 let idb = null, saveT = 0, dirtyCore = false, dirtyCart = false, dirtyM = new Set(), inflight = 0, knownMonths = [], monthsScan = true;
 // El ticket en curso se guarda aparte («tk»): agregar un producto ya no vuelve a escribir todos los productos ni el mes de ventas.
 const CART_KEYS = ["tickets", "cur", "tseq"];
+// Marca de lo último que tenía la caja (n.º de productos y ventas, en localStorage, que es aparte de la base de datos).
+// Si tras un corte de luz la base de datos se pierde y la caja abre vacía, se nota (`ui.lost`) y NO se guarda ni se sube
+// nada hasta que la persona elija (traer de la nube, restaurar un respaldo o seguir vacía). Ver `lostUI` en 67-cloud.
+const SEEN_KEY = "cf-seen"; let seenLast = "";
+function seenGet() { try { const o = JSON.parse(localStorage.getItem(SEEN_KEY)); return o && typeof o === "object" ? o : null; } catch (e) { return null; } }
+function seenPut() {
+  if (ui.lost || REM) return;
+  const o = { sid: DB.biz.sid, p: DB.products.length, s: DB.sales.length }, k = o.sid + "|" + o.p + "|" + o.s; if (k === seenLast) return;
+  seenLast = k; o.t = Date.now(); try { localStorage.setItem(SEEN_KEY, JSON.stringify(o)); } catch (e) {}
+}
+// «strict» = el navegador espera a que el disco confirme cada guardado (con un corte de luz, lo guardado no se pierde ni se daña).
+const idbRW = () => { try { return idb.transaction("kv", "readwrite", { durability: "strict" }); } catch (e) { return idb.transaction("kv", "readwrite"); } };
 const cartJSON = () => JSON.stringify({ tickets: DB.tickets, cur: DB.cur, tseq: DB.tseq });
 const mOf = (date) => String(date || dkey()).slice(0, 7);
 function idbOpen() {
@@ -238,7 +250,9 @@ function allMonths() { const s = new Set(); Object.keys(BIG).forEach((k) => DB[k
 function lsSave(str) { try { localStorage.setItem(LSKEY, str); return true; } catch (e) { toast("No se pudo guardar: el almacenamiento está lleno. Descarga un respaldo."); return false; } }
 function flush(hiding) {
   if (REM) { dirtyCore = false; dirtyCart = false; dirtyM.clear(); return; } // otra caja: sus cambios viajan a la nube, no a este equipo
+  if (ui.lost) return; // la caja abrió vacía y antes tenía datos: no se escribe nada hasta que la persona elija (los cambios quedan pendientes)
   if (dirtyCore || dirtyM.size || dirtyCart) {
+    seenPut();
     if (!idb) { dirtyCore = false; dirtyCart = false; dirtyM.clear(); lsSave(JSON.stringify(DB)); return; }
     // Recorrer toda la historia para saber qué meses hay solo cuando hace falta (al cargar, al borrar o con un mes nuevo).
     const fast = !monthsScan && [...dirtyM].every((m) => knownMonths.includes(m));
@@ -248,7 +262,7 @@ function flush(hiding) {
     const gone = knownMonths.filter((m) => !months.includes(m));
     dirtyCore = false; dirtyCart = false; dirtyM.clear(); knownMonths = months; monthsScan = false;
     try {
-      const tx = idb.transaction("kv", "readwrite"), st = tx.objectStore("kv");
+      const tx = idbRW(), st = tx.objectStore("kv");
       puts.forEach(([k, v]) => st.put(v, k)); gone.forEach((m) => st.delete("m:" + m));
       inflight++;
       tx.oncomplete = () => { inflight--; if (!inflight) { try { localStorage.removeItem(LSKEY); } catch (e) {} } };
@@ -286,7 +300,8 @@ async function loadDB() {
   }
   if (ls) { try { const o = JSON.parse(ls); if (o && typeof o === "object") { obj = o; fresh = true; } } catch (e) {} }
   DB = normalize(obj);
-  if (fresh && idb) {
+  { const sn = seenGet(); if (sn && sn.p + sn.s > 0 && !DB.products.length && !DB.sales.length) ui.lost = sn; } // abrió vacía y antes tenía datos
+  if (fresh && idb && !ui.lost) {
     saveAll(); flush();
     try { const tx = idb.transaction("kv", "readwrite"); tx.objectStore("kv").delete("db"); } catch (e) {}
   }
@@ -573,6 +588,7 @@ function modalGhost(m) {
 function closeModal() {
   const m = $("#modal"); modalGhost(m); m.hidden = true; m.classList.remove("na"); $(".sheet", m).innerHTML = ""; document.body.classList.remove("noscroll");
   ui.pay = null; ui.mk = ""; ui.ll = null; stopScaleRead(); stopCam(); stopVoz();
+  if (ui.lost) setTimeout(() => { if (ui.lost && !ui.lostBusy && !modalOpen() && !ui.locked) lostUI(); }, 60); // la caja abrió vacía: la elección no se puede saltar
   const b = modalBack; modalBack = null; if (b) return b();
   focusQ();
 }
@@ -767,7 +783,7 @@ function pickUser(id, only) {
 function login(u) {
   pinOk(); ui.user = u.id; hideLock(); log("Ingreso al sistema", u.name);
   if (!tabOk(ui.tab)) ui.tab = "venta";
-  render(); focusQ(); avisoDia();
+  render(); focusQ(); if (ui.lost) lostUI(); else avisoDia();
 }
 function closeModalQuiet() { const m = $("#modal"); if (!m.hidden) { m.hidden = true; $(".sheet", m).innerHTML = ""; document.body.classList.remove("noscroll"); ui.pay = null; modalBack = null; stopScaleRead(); stopCam(); stopVoz(); } }
 function lockNow() { if (!needLogin()) return toast("Pon una clave a tu usuario en Ajustes para poder bloquear"); log("Salió / bloqueó", (me() || {}).name || ""); loginScreen(); }
@@ -1110,7 +1126,7 @@ function paintGrid() {
   if (ui.cat === "__top" && !q) list.sort((a, b) => tops.indexOf(a.id) - tops.indexOf(b.id));
   else list = saleSort(list, key, q, !ui.cat);
   if (!list.length) { el._gh = null; el.innerHTML = ui.cat === "__top" && !q ? `<div class="empty" style="grid-column:1/-1"><h2>Aún no hay más vendidos</h2><p>Aparecerán aquí con tus primeras ventas.</p></div>` : `<div class="empty" style="grid-column:1/-1"><h2>No encontré «${esc(raw)}»${ui.cat && !ui.cat.startsWith("__") ? ` en ${esc(ui.cat)}` : ""}</h2><p>${ui.cat ? "Toca «Todo» para buscar en todos los productos." : "Prueba con otro nombre o código, o usa «Monto» para cobrar un importe suelto."}</p></div>`; return; }
-  if (sm && vit() && q) { ui.vq = key; ui.vlist = list.slice(0, 12).map((p) => p.id); ui.vsel = Math.min(ui.vsel || 0, ui.vlist.length - 1); { const h = vitResults(list.slice(0, 12), key); if (el._gh !== h) { el.innerHTML = h; el._gh = h; } } ui.bump = null; return; }
+  if (sm && vit() && q) { ui.vsq = key; ui.vlist = list.slice(0, 12).map((p) => p.id); ui.vsel = Math.min(ui.vsel || 0, ui.vlist.length - 1); { const h = vitResults(list.slice(0, 12), key); if (el._gh !== h) { el.innerHTML = h; el._gh = h; } } ui.bump = null; return; }
   // Resultados de la búsqueda (Escáner y Fichas): uno marcado que se mueve con las flechas y Enter agrega (gMark).
   if (q) { if (ui.graw !== raw) ui.gsel = 0; ui.graw = raw; ui.gq = key; ui.glist = list.slice(0, 120).map((p) => p.id); } else { ui.gq = null; ui.glist = []; }
   const inCart = {}; DB.cart.items.forEach((i) => { const r = resolveLine(i); if (r && !i.quick) inCart[i.id] = r3((inCart[i.id] || 0) + i.qty * r.f); });
@@ -1508,7 +1524,16 @@ function submitCode(raw) {
   const exact = !!p;
   if (!p) { const k = norm(code), list = DB.products.filter((x) => nameHit(x.name, k)); if (list.length === 1) p = list[0]; else if (list.length > 1) { list.sort(saleCmp(code, k, true)); const kgs = list.filter((x) => x.unit === "kg");
       // En Vitrina, Enter toma el marcado de la lista (si la lista es de esta misma búsqueda; si no, el primero). Con peso «0.250*…» y un solo producto por kilo, ese.
-      const vp = vit() ? (ui.vq === code && ui.vlist && ui.vlist.length > 1 ? prod(ui.vlist[ui.vsel || 0]) : list[0]) : ui.gq === code && ui.glist && ui.glist.length ? prod(ui.glist[ui.gsel || 0]) || list[0] : list[0]; if (vp) p = vp; else { toast("Hay varios productos así: toca el que quieras"); return; } } }
+      const vp = vit() ? (ui.vsq === code && ui.vlist && ui.vlist.length > 1 ? prod(ui.vlist[ui.vsel || 0]) : list[0]) : ui.gq === code && ui.glist && ui.glist.length ? prod(ui.glist[ui.gsel || 0]) || list[0] : list[0]; if (vp) p = vp; else { toast("Hay varios productos así: toca el que quieras"); return; } } }
+  // «200*Dario»: monto*proveedor, igual que «2*leche» pero para pagar a un proveedor (pedido de David, 22 nov 2026). Si el nombre
+  // es solo de un proveedor, abre «Pagar» con el monto puesto (nunca paga solo). Si también es de un producto (ej. Gloria), pregunta.
+  if (!exact && qty != null && can("caja")) {
+    const ks = norm(code), ls = DB.supp.filter((x) => nameHit(x.name, ks)), sp = ls.find((x) => norm(x.name) === ks) || (ls.length === 1 ? ls[0] : null);
+    if (ls.length > 1 && !sp && !p) { toast("Hay varios proveedores así: escribe más letras"); beep(false); return; }
+    if (sp && !p) { clear(); suppMoney("pago", sp.id, "", r2(qty)); return; }
+    if (sp && p) { clear(); ui.xsp = { sid: sp.id, pid: p.id, pres, qty }; openModal(`<h2>¿Qué haces con «${esc(sp.name)}»?</h2><p class="muted" style="margin-bottom:12px">Hay un producto y un proveedor con ese nombre.</p>
+      <div class="btns"><button class="btn" data-enter data-a="xspprod">Agregar ${fmtQ(qty)} × ${esc(p.name)}</button><button class="btn sec" data-a="xsppay">Pagar ${money(qty)} al proveedor ${esc(sp.name)}</button></div>`); return; }
+  }
   if (!p && qty == null && /^\d{6,}$/.test(code) && can("cobrar")) { beep(false); clear(); ui.lq2 = ""; learnOpen(code); return; } // código de barras nuevo: se enlaza a un producto
   if (!p) { toast("No encontramos «" + code + "»"); beep(false); return; }
   clear();
@@ -1524,6 +1549,8 @@ function submitCode(raw) {
 
 /* ---------- acciones de la pantalla de venta ---------- */
 act({
+  xspprod: () => { const x = ui.xsp, p = x && prod(x.pid); ui.xsp = null; closeModal(); if (!p) return; addToCart(p, x.qty, x.pres || undefined); paintGrid(); focusQ(); },
+  xsppay: () => { const x = ui.xsp; ui.xsp = null; closeModal(); if (x) suppMoney("pago", x.sid, "", r2(x.qty)); },
   learnpick: (el) => { const p = prod(el.dataset.id), c = ui.lc; if (!p || !c) return; p.bar = p.bar || []; if (!p.bar.includes(c)) p.bar.push(c); save(); log("Código enlazado", `${c} → ${p.name}`); ui.lq2 = ""; ui.lc = ""; closeModal(); submitCode(c); },
   add: (el) => { const p = prod(el.dataset.id); if (!p) return;
     // Si en el buscador se escribió la cantidad o el peso con asterisco («0.250*pal») y se toca un producto de la
@@ -3497,16 +3524,16 @@ function suppForm(id) {
     <div class="btns h"><button class="btn sec" data-a="close">Cancelar</button><button class="btn" data-enter data-a="pssave" data-id="${id || ""}">Guardar</button></div>
     ${id ? `<button class="link" data-a="psrm" data-id="${id}" style="width:100%;color:var(--red)">Eliminar proveedor</button>` : ""}`);
 }
-function suppMoney(kind, id, modo) {
-  const s = supp(id); if (!s) return; const b = suppBal(s), todo = modo === "todo" && b > 0;
+function suppMoney(kind, id, modo, monto) {
+  const s = supp(id); if (!s) return; const b = suppBal(s), todo = modo === "todo" && b > 0, pre = monto > 0 ? r2(monto).toFixed(2) : ""; // monto: viene de «200*Dario» en Vender
   ui.sp = { id, kind, m: "efectivo" };
   openModal(`<h2>${kind === "pago" ? (todo ? "Pagar todo" : b > 0 ? "Abonar" : "Pagar") : "Anotar lo que me fiaron"}</h2><p class="muted" style="margin-bottom:12px">${esc(s.name)}${b > 0 ? ` · le debes <b>${money(b)}</b>` : ""}</p>
-    <label class="fld"><span>Monto (S/)</span><input class="inp num big" id="spa" inputmode="decimal" placeholder="0.00" autofocus${todo ? ` value="${b.toFixed(2)}"` : ""}></label>
+    <label class="fld"><span>Monto (S/)</span><input class="inp num big" id="spa" inputmode="decimal" placeholder="0.00" autofocus${todo ? ` value="${b.toFixed(2)}"` : pre ? ` value="${pre}"` : ""}></label>
     ${kind === "pago" && b > 0 && !todo ? `<button class="link xs" data-a="spall" data-v="${b.toFixed(2)}" style="margin:-6px 0 10px">Pagar todo: ${money(b)}</button>` : ""}
     ${kind === "pago" ? `<div class="methods" id="spm">${["efectivo", "yape", "plin", "transferencia", "central"].map((m) => `<button class="mth ${m === "efectivo" ? "on" : ""}" data-a="spm" data-m="${m}">${METHODS[m]}</button>`).join("")}</div><p class="muted sm" style="margin:-4px 0 10px">Si es efectivo, sale de la caja. Con «Caja central» no toca esta caja.</p>` : ""}
     <label class="fld"><span>Nota (opcional)</span><input class="inp" id="spn" maxlength="50" placeholder="${kind === "pago" ? "Ej: factura 123" : "Ej: gaseosas y arroz"}"></label>
     <div class="btns h"><button class="btn sec" data-a="close">Cancelar</button><button class="btn" data-enter data-a="spok">${kind === "pago" ? "Registrar pago" : "Anotar deuda"}</button></div>`);
-  if (todo) setTimeout(() => { const i = $("#spa"); if (i) i.select(); }, 0);
+  if (todo || pre) setTimeout(() => { const i = $("#spa"); if (i) i.select(); }, 0);
 }
 act({
   psback: () => { ui.ps = null; render(); },
@@ -4069,7 +4096,7 @@ function cloudSnapshot() {
   return out;
 }
 async function cloudPush(force) {
-  if (REM || !cloudOn() || cloud.busy || cloud.st.ver) return; // «solo ver»: este equipo no sube nada
+  if (REM || !cloudOn() || cloud.busy || cloud.st.ver || ui.lost) return; // «solo ver»: este equipo no sube nada; si la caja abrió vacía, tampoco (no se pisa la nube)
   if (!navigator.onLine) { cloud.err = "Sin internet: se sube solo cuando vuelva la señal."; cloudPaint(); return; }
   cloud.busy = true; cloud.err = "";
   try {
@@ -4136,7 +4163,7 @@ function openRecover(tiendas) {
     <div class="btns h"><button class="btn sec" data-a="cloudview">Solo ver mis tiendas</button><button class="btn sec" data-a="cloudnew">Usar como tienda nueva</button></div>`);
 }
 async function cloudRecover(sid) {
-  const s = cloudLoad(); toast("Trayendo los datos de la nube…");
+  const s = cloudLoad(); toast("Trayendo los datos de la nube…"); ui.lostBusy = true;
   try {
     const rows = []; let from = 0;
     for (;;) {
@@ -4146,10 +4173,21 @@ async function cloudRecover(sid) {
     const cfg = rows.find((r) => r.tipo === "config");
     const o = Object.assign({}, cfg ? cfg.datos : {}); CLOUD_TYPES.forEach((t) => { o[t] = []; });
     rows.forEach((r) => { if (r.tipo !== "config" && o[r.tipo]) o[r.tipo].push(r.datos); });
-    DB = normalize(o); DB.biz.sid = sid; s.ver = false;
+    DB = normalize(o); DB.biz.sid = sid; s.ver = false; ui.lost = null;
     s.h = {}; cloudSnapshot().forEach((r, k) => { s.h[k] = cloudHash(JSON.stringify(r.datos)); }); s.last = Date.now(); cloudStore();
-    saveAll(); await flush(); closeModal(); toast(`Listo: recuperaste ${o.sales.length} ventas y ${o.products.length} productos`, true); render();
-  } catch (e) { toast("No se pudo traer la tienda. Revisa tu internet e inténtalo otra vez.", true); }
+    saveAll(); await flush(); ui.lostBusy = false; closeModal(); toast(`Listo: recuperaste ${o.sales.length} ventas y ${o.products.length} productos`, true); render();
+  } catch (e) { ui.lostBusy = false; toast("No se pudo traer la tienda. Revisa tu internet e inténtalo otra vez.", true); if (ui.lost) lostUI(); }
+}
+/* ---------- la caja abrió vacía pero antes tenía datos (corte de luz, disco dañado…) ---------- */
+// Mientras `ui.lost` esté puesto no se guarda en el equipo ni se sube a la nube. Se sale eligiendo una de las tres.
+function lostUI() {
+  const sn = ui.lost; if (!sn || REM) return;
+  const antes = [sn.p ? `${sn.p} productos` : "", sn.s ? `${sn.s} ventas` : ""].filter(Boolean).join(" y ");
+  openModal(`<h2>Esta caja se abrió vacía</h2>
+    <p style="margin:8px 0 6px">Antes tenía ${antes}. Puede pasar después de un corte de luz.</p>
+    <p class="muted sm" style="margin-bottom:12px">Por seguridad no se guarda ni se sube nada hasta que elijas.</p>
+    <div class="btns">${cloudOn() ? `<button class="btn" data-a="lostcloud" data-enter>Traer mis datos de la nube</button>` : ""}<label class="btn sec">Restaurar un respaldo<input type="file" accept="application/json,.json" data-in="restore" hidden></label><button class="btn sec" data-a="lostempty">Seguir con la caja vacía</button></div>`);
+  ui.mk = "lost";
 }
 
 /* ---------- panel del dueño: todas las tiendas hoy ---------- */
@@ -4330,7 +4368,14 @@ act({
   cloudpanel: () => { cloud.panel = null; cloudPanel(); toast("Trayendo las ventas de hoy…"); },
   cloudrecover: async () => { try { const t = await cloudTiendas(); if (!t.length) return toast("Aún no hay tiendas en la nube"); openRecover(t); } catch (e) { toast("Sin conexión con la nube", true); } },
   cloudrec: (el) => { const sid = el.dataset.s; closeModal(); confirmBox("¿Traer esta tienda a este equipo?", "Traer datos", () => cloudRecover(sid), false, "Lo que hay ahora en este equipo se reemplaza por lo de la nube."); },
-  cloudnew: async () => { closeModal(); cloud.st.ver = false; cloudStore(); await cloudPush(true); toast("Listo: esta caja se guarda como tienda nueva"); },
+  // La caja abrió vacía (ver lostUI): si la tienda de antes sigue en la nube se trae directo; si no, se elige de la lista.
+  lostcloud: async () => {
+    const sn = ui.lost;
+    try { const t = await cloudTiendas(), mine = sn && t.find((x) => x.tienda === sn.sid); if (mine) A.cloudrec({ dataset: { s: mine.tienda } }); else if (t.length) openRecover(t); else toast("No hay tiendas guardadas en la nube", true); }
+    catch (e) { toast("No se pudo conectar con la nube. Revisa tu internet.", true); }
+  },
+  lostempty: () => confirmBox("¿Seguir con la caja vacía?", "Sí, seguir vacía", () => { ui.lost = null; saveAll(); toast("Listo: caja vacía"); }, true, "Lo de antes no se trae. Si estaba en la nube, sigue ahí."),
+  cloudnew: async () => { ui.lost = null; closeModal(); cloud.st.ver = false; cloudStore(); await cloudPush(true); toast("Listo: esta caja se guarda como tienda nueva"); },
   sopon: (el) => cloudSoporte(+el.dataset.h),
   sopoff: () => confirmBox("¿Quitar el acceso de soporte?", "Quitar acceso", () => cloudSoporte(0), false),
   adminlist: () => { cloud.cli = null; adminLoad(); },
@@ -6030,7 +6075,7 @@ const HELP_KB = [
   { k: ["turno", "cambio de turno", "cambiar turno", "turno de la tarde", "turno de la noche", "pasar la caja", "otro cajero"], t: "Cambiar turno", go: "caja", s: ["En Caja toca «Cambiar turno».", "Escribe cuánto hay en el cajón y toca «Cerrar y pasar la caja».", "El que sigue abre la caja: ya sale lo que se contó como sencillo."] },
   { k: ["flechas", "teclado", "sin mouse", "sin el mouse", "moverme"], t: "Usar la caja con las flechas", s: ["Fuera de Vender, las flechas ↑ ↓ ← → mueven el borde verde al botón de al lado, también al menú de la izquierda.", "Enter aprieta lo marcado; Esc cierra la ventana o vuelve atrás.", "En Vender las flechas siguen igual: tickets, líneas del ticket, resultados y cobro."] },
   { k: ["gasto", "retiro", "ingreso de dinero", "sale dinero", "saque plata"], t: "Anotar un gasto, ingreso o retiro", go: "caja", s: ["Entra a Caja.", "Toca Gasto, Ingreso de dinero o Retiro de dinero.", "Escribe el monto y el motivo, y guarda."] },
-  { k: ["proveedor", "me fiaron", "llego", "debo a", "pago a", "pagar a", "abonar"], t: "Pagar a un proveedor", go: "prov", s: ["Entra a Proveedores y toca «Llegó un proveedor» (arriba).", "Elige al proveedor y escribe de cuánto es la boleta. Ya sale marcado «La boleta» (le pagas eso); si te fió toca «Nada, me fió», o «Una parte (abono)».", "Elige con qué pagas (Efectivo, Yape, Plin, BCP o Caja central si la plata no sale de la caja donde vendes), mira abajo cuánto le quedas debiendo y toca «Guardar». Si solo viene a cobrar, deja la boleta vacía y toca «Todo lo que le debes» o «Una parte»."] },
+  { k: ["proveedor", "me fiaron", "llego", "debo a", "pago a", "pagar a", "abonar"], t: "Pagar a un proveedor", go: "prov", s: ["Entra a Proveedores y toca «Llegó un proveedor» (arriba).", "Elige al proveedor y escribe de cuánto es la boleta. Ya sale marcado «La boleta» (le pagas eso); si te fió toca «Nada, me fió», o «Una parte (abono)».", "Elige con qué pagas (Efectivo, Yape, Plin, BCP o Caja central si la plata no sale de la caja donde vendes), mira abajo cuánto le quedas debiendo y toca «Guardar». Si solo viene a cobrar, deja la boleta vacía y toca «Todo lo que le debes» o «Una parte».", "Rápido desde Vender: escribe el monto, un asterisco y el proveedor en el buscador (por ejemplo 200*Dario) y Enter. Se abre «Pagar» con el monto puesto; revisa y toca «Registrar pago». Hace falta el permiso de caja."] },
   { k: ["report", "ganancia", "cuanto vendi", "resumen", "utilidad"], t: "Ver ventas y ganancia", go: "rep", s: ["Entra a Reportes y elige el periodo.", "Si tienes la voz activa, también puedes escribirme: «cuánto vendí hoy»."] },
   { k: ["balanza", "kilo", "peso", "gramos", "fruta", "verdura"], t: "Vender por peso", go: "venta", s: ["Pon el producto como «por kilo» en Productos.", "En Vender, si escribes su código (por ejemplo «1») entra 1 kg directo; cámbialo con − / + o escribe «0.5*1» para medio kilo. Si buscas por nombre, escribe el peso o usa la balanza.", "Configura la balanza en Ajustes › Balanza."] },
   { k: ["usuario", "pin", "cajero", "permiso", "clave"], t: "Cajeros y PIN", go: "aj.usuarios", s: ["Entra a Ajustes › Usuarios y permisos.", "Crea al cajero y elige qué puede hacer.", "Cada uno entra con su PIN. No compartas tu PIN."] },
@@ -6500,7 +6545,7 @@ function receivePack(o) {
   }
   toast("No reconozco ese archivo");
 }
-function restoreDB(o) { if (REM) return remNo(); DB = normalize(o); ui.user = DB.users[0].id; saveAll(); log("Respaldo restaurado", ""); toast("Respaldo restaurado"); if (needLogin()) loginScreen(); else go("venta"); }
+function restoreDB(o) { if (REM) return remNo(); ui.lost = null; DB = normalize(o); ui.user = DB.users[0].id; saveAll(); log("Respaldo restaurado", ""); toast("Respaldo restaurado"); if (needLogin()) loginScreen(); else go("venta"); }
 function dbCheck() {
   const fixes = [];
   const seen = new Map();
@@ -6560,7 +6605,7 @@ act({
 
 /* ===================== 99 · EVENTOS, TECLADO E INICIO ===================== */
 document.addEventListener("click", (e) => {
-  if (e.target === $("#modal")) { if (ui.mk === "pay" || ui.mk === "weigh" || ui.mk === "count") return; if (ui.mk === "cam" && cam.mode === "codigo") return A.camback(); return closeModal(); }
+  if (e.target === $("#modal")) { if (ui.mk === "pay" || ui.mk === "weigh" || ui.mk === "count" || ui.mk === "lost") return; if (ui.mk === "cam" && cam.mode === "codigo") return A.camback(); return closeModal(); }
   const el = e.target.closest("[data-a]");
   const gate = $("#susp"); if (gate && !gate.contains(e.target)) return; // caja bloqueada (licencia): solo funciona su aviso
   if (el && A[el.dataset.a] && !el.disabled) { e.preventDefault(); if (REM && REM_NO[el.dataset.a]) return remNo(); A[el.dataset.a](el); }
@@ -6757,7 +6802,7 @@ document.addEventListener("keydown", (e) => {
   if (ui.locked) { if (/^\d$/.test(e.key)) pinKey(e.key); else if (e.key === "Backspace") pinKey("del"); else if (e.key === "Escape" && !$("#lockCancel").hidden) $("#lockCancel").click(); return; }
   const open = modalOpen(), field = /INPUT|TEXTAREA|SELECT/.test(e.target.tagName), inQ = e.target.id === "q";
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && ui.tab === "venta") { e.preventDefault(); if (!open) A.tools(); else if ($("#modal .fgrid")) closeModal(); return; }
-  if (e.key === "Escape" && open) { e.preventDefault(); if (ui.mk === "cam" && cam.mode === "codigo") return A.camback(); return closeModal(); }
+  if (e.key === "Escape" && open) { e.preventDefault(); if (ui.mk === "lost") return; if (ui.mk === "cam" && cam.mode === "codigo") return A.camback(); return closeModal(); }
   if (e.key === "Escape" && !open && ui.tab === "venta" && ui.done) { e.preventDefault(); return A.newsale(); }
   // Cobro: las flechas se mueven entre los medios de pago (al pasar por uno, queda elegido) y los billetes; Enter cobra con el marcado.
   if (open && ui.mk === "pay" && ui.pay && !ui.pay.split && /^Arrow(Left|Right|Up|Down)$/.test(e.key) && !(field && e.target.value) && !e.shiftKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); payNav(e.key); return; }
@@ -6867,12 +6912,13 @@ window.CF = { get DB() { return DB; }, ui, flush, save: (...a) => save(...a), da
 async function boot() {
   await loadDB();
   await remLoad(); // «Manejar otra caja»: trae esa tienda de la nube en vez de la de este equipo
+  if (REM) ui.lost = null;
   if (!DB.users.some((u) => u.on && u.role === "admin")) { const a = DB.users.find((u) => u.role === "admin") || DB.users[0]; a.on = true; a.role = "admin"; }
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
   $("#lockPad").innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button data-a="lockkey" data-k="${n}">${n}</button>`).join("") + `<button class="ghost" tabindex="-1" aria-hidden="true"></button><button data-a="lockkey" data-k="0">0</button><button data-a="lockkey" data-k="del" aria-label="Borrar">⌫</button>`;
   if (needLogin()) { ui.user = null; render(); loginScreen(); }
   else if (REM) render();
-  else { ui.user = activeUsers()[0].id; render(); avisoDia(); }
+  else { ui.user = activeUsers()[0].id; render(); if (ui.lost) lostUI(); else avisoDia(); }
   if (!REM && serialOk() && DESK()) connectScale(false);
   if (!cloudOn() && DB.sales.length && (!DB.cfg.lastBackup || Date.now() - DB.cfg.lastBackup > 7 * 864e5)) setTimeout(() => { if (!ui.locked) toast("Hace días que no descargas un respaldo. Hazlo en Ajustes › Datos.", true); }, 2500);
   document.body.classList.add("ready");

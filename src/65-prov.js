@@ -175,16 +175,16 @@ function suppForm(id) {
     <div class="btns h"><button class="btn sec" data-a="close">Cancelar</button><button class="btn" data-enter data-a="pssave" data-id="${id || ""}">Guardar</button></div>
     ${id ? `<button class="link" data-a="psrm" data-id="${id}" style="width:100%;color:var(--red)">Eliminar proveedor</button>` : ""}`);
 }
-function suppMoney(kind, id, modo) {
-  const s = supp(id); if (!s) return; const b = suppBal(s), todo = modo === "todo" && b > 0;
+function suppMoney(kind, id, modo, monto) {
+  const s = supp(id); if (!s) return; const b = suppBal(s), todo = modo === "todo" && b > 0, pre = monto > 0 ? r2(monto).toFixed(2) : ""; // monto: viene de «200*Dario» en Vender
   ui.sp = { id, kind, m: "efectivo" };
   openModal(`<h2>${kind === "pago" ? (todo ? "Pagar todo" : b > 0 ? "Abonar" : "Pagar") : "Anotar lo que me fiaron"}</h2><p class="muted" style="margin-bottom:12px">${esc(s.name)}${b > 0 ? ` · le debes <b>${money(b)}</b>` : ""}</p>
-    <label class="fld"><span>Monto (S/)</span><input class="inp num big" id="spa" inputmode="decimal" placeholder="0.00" autofocus${todo ? ` value="${b.toFixed(2)}"` : ""}></label>
+    <label class="fld"><span>Monto (S/)</span><input class="inp num big" id="spa" inputmode="decimal" placeholder="0.00" autofocus${todo ? ` value="${b.toFixed(2)}"` : pre ? ` value="${pre}"` : ""}></label>
     ${kind === "pago" && b > 0 && !todo ? `<button class="link xs" data-a="spall" data-v="${b.toFixed(2)}" style="margin:-6px 0 10px">Pagar todo: ${money(b)}</button>` : ""}
     ${kind === "pago" ? `<div class="methods" id="spm">${["efectivo", "yape", "plin", "transferencia", "central"].map((m) => `<button class="mth ${m === "efectivo" ? "on" : ""}" data-a="spm" data-m="${m}">${METHODS[m]}</button>`).join("")}</div><p class="muted sm" style="margin:-4px 0 10px">Si es efectivo, sale de la caja. Con «Caja central» no toca esta caja.</p>` : ""}
     <label class="fld"><span>Nota (opcional)</span><input class="inp" id="spn" maxlength="50" placeholder="${kind === "pago" ? "Ej: factura 123" : "Ej: gaseosas y arroz"}"></label>
     <div class="btns h"><button class="btn sec" data-a="close">Cancelar</button><button class="btn" data-enter data-a="spok">${kind === "pago" ? "Registrar pago" : "Anotar deuda"}</button></div>`);
-  if (todo) setTimeout(() => { const i = $("#spa"); if (i) i.select(); }, 0);
+  if (todo || pre) setTimeout(() => { const i = $("#spa"); if (i) i.select(); }, 0);
 }
 act({
   psback: () => { ui.ps = null; render(); },

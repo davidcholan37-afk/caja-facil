@@ -118,7 +118,7 @@ function cloudSnapshot() {
   return out;
 }
 async function cloudPush(force) {
-  if (REM || !cloudOn() || cloud.busy || cloud.st.ver) return; // «solo ver»: este equipo no sube nada
+  if (REM || !cloudOn() || cloud.busy || cloud.st.ver || ui.lost) return; // «solo ver»: este equipo no sube nada; si la caja abrió vacía, tampoco (no se pisa la nube)
   if (!navigator.onLine) { cloud.err = "Sin internet: se sube solo cuando vuelva la señal."; cloudPaint(); return; }
   cloud.busy = true; cloud.err = "";
   try {
@@ -185,7 +185,7 @@ function openRecover(tiendas) {
     <div class="btns h"><button class="btn sec" data-a="cloudview">Solo ver mis tiendas</button><button class="btn sec" data-a="cloudnew">Usar como tienda nueva</button></div>`);
 }
 async function cloudRecover(sid) {
-  const s = cloudLoad(); toast("Trayendo los datos de la nube…");
+  const s = cloudLoad(); toast("Trayendo los datos de la nube…"); ui.lostBusy = true;
   try {
     const rows = []; let from = 0;
     for (;;) {
@@ -195,10 +195,21 @@ async function cloudRecover(sid) {
     const cfg = rows.find((r) => r.tipo === "config");
     const o = Object.assign({}, cfg ? cfg.datos : {}); CLOUD_TYPES.forEach((t) => { o[t] = []; });
     rows.forEach((r) => { if (r.tipo !== "config" && o[r.tipo]) o[r.tipo].push(r.datos); });
-    DB = normalize(o); DB.biz.sid = sid; s.ver = false;
+    DB = normalize(o); DB.biz.sid = sid; s.ver = false; ui.lost = null;
     s.h = {}; cloudSnapshot().forEach((r, k) => { s.h[k] = cloudHash(JSON.stringify(r.datos)); }); s.last = Date.now(); cloudStore();
-    saveAll(); await flush(); closeModal(); toast(`Listo: recuperaste ${o.sales.length} ventas y ${o.products.length} productos`, true); render();
-  } catch (e) { toast("No se pudo traer la tienda. Revisa tu internet e inténtalo otra vez.", true); }
+    saveAll(); await flush(); ui.lostBusy = false; closeModal(); toast(`Listo: recuperaste ${o.sales.length} ventas y ${o.products.length} productos`, true); render();
+  } catch (e) { ui.lostBusy = false; toast("No se pudo traer la tienda. Revisa tu internet e inténtalo otra vez.", true); if (ui.lost) lostUI(); }
+}
+/* ---------- la caja abrió vacía pero antes tenía datos (corte de luz, disco dañado…) ---------- */
+// Mientras `ui.lost` esté puesto no se guarda en el equipo ni se sube a la nube. Se sale eligiendo una de las tres.
+function lostUI() {
+  const sn = ui.lost; if (!sn || REM) return;
+  const antes = [sn.p ? `${sn.p} productos` : "", sn.s ? `${sn.s} ventas` : ""].filter(Boolean).join(" y ");
+  openModal(`<h2>Esta caja se abrió vacía</h2>
+    <p style="margin:8px 0 6px">Antes tenía ${antes}. Puede pasar después de un corte de luz.</p>
+    <p class="muted sm" style="margin-bottom:12px">Por seguridad no se guarda ni se sube nada hasta que elijas.</p>
+    <div class="btns">${cloudOn() ? `<button class="btn" data-a="lostcloud" data-enter>Traer mis datos de la nube</button>` : ""}<label class="btn sec">Restaurar un respaldo<input type="file" accept="application/json,.json" data-in="restore" hidden></label><button class="btn sec" data-a="lostempty">Seguir con la caja vacía</button></div>`);
+  ui.mk = "lost";
 }
 
 /* ---------- panel del dueño: todas las tiendas hoy ---------- */
@@ -379,7 +390,14 @@ act({
   cloudpanel: () => { cloud.panel = null; cloudPanel(); toast("Trayendo las ventas de hoy…"); },
   cloudrecover: async () => { try { const t = await cloudTiendas(); if (!t.length) return toast("Aún no hay tiendas en la nube"); openRecover(t); } catch (e) { toast("Sin conexión con la nube", true); } },
   cloudrec: (el) => { const sid = el.dataset.s; closeModal(); confirmBox("¿Traer esta tienda a este equipo?", "Traer datos", () => cloudRecover(sid), false, "Lo que hay ahora en este equipo se reemplaza por lo de la nube."); },
-  cloudnew: async () => { closeModal(); cloud.st.ver = false; cloudStore(); await cloudPush(true); toast("Listo: esta caja se guarda como tienda nueva"); },
+  // La caja abrió vacía (ver lostUI): si la tienda de antes sigue en la nube se trae directo; si no, se elige de la lista.
+  lostcloud: async () => {
+    const sn = ui.lost;
+    try { const t = await cloudTiendas(), mine = sn && t.find((x) => x.tienda === sn.sid); if (mine) A.cloudrec({ dataset: { s: mine.tienda } }); else if (t.length) openRecover(t); else toast("No hay tiendas guardadas en la nube", true); }
+    catch (e) { toast("No se pudo conectar con la nube. Revisa tu internet.", true); }
+  },
+  lostempty: () => confirmBox("¿Seguir con la caja vacía?", "Sí, seguir vacía", () => { ui.lost = null; saveAll(); toast("Listo: caja vacía"); }, true, "Lo de antes no se trae. Si estaba en la nube, sigue ahí."),
+  cloudnew: async () => { ui.lost = null; closeModal(); cloud.st.ver = false; cloudStore(); await cloudPush(true); toast("Listo: esta caja se guarda como tienda nueva"); },
   sopon: (el) => cloudSoporte(+el.dataset.h),
   sopoff: () => confirmBox("¿Quitar el acceso de soporte?", "Quitar acceso", () => cloudSoporte(0), false),
   adminlist: () => { cloud.cli = null; adminLoad(); },

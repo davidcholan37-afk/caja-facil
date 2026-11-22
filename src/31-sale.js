@@ -163,7 +163,7 @@ function paintGrid() {
   if (ui.cat === "__top" && !q) list.sort((a, b) => tops.indexOf(a.id) - tops.indexOf(b.id));
   else list = saleSort(list, key, q, !ui.cat);
   if (!list.length) { el._gh = null; el.innerHTML = ui.cat === "__top" && !q ? `<div class="empty" style="grid-column:1/-1"><h2>Aún no hay más vendidos</h2><p>Aparecerán aquí con tus primeras ventas.</p></div>` : `<div class="empty" style="grid-column:1/-1"><h2>No encontré «${esc(raw)}»${ui.cat && !ui.cat.startsWith("__") ? ` en ${esc(ui.cat)}` : ""}</h2><p>${ui.cat ? "Toca «Todo» para buscar en todos los productos." : "Prueba con otro nombre o código, o usa «Monto» para cobrar un importe suelto."}</p></div>`; return; }
-  if (sm && vit() && q) { ui.vq = key; ui.vlist = list.slice(0, 12).map((p) => p.id); ui.vsel = Math.min(ui.vsel || 0, ui.vlist.length - 1); { const h = vitResults(list.slice(0, 12), key); if (el._gh !== h) { el.innerHTML = h; el._gh = h; } } ui.bump = null; return; }
+  if (sm && vit() && q) { ui.vsq = key; ui.vlist = list.slice(0, 12).map((p) => p.id); ui.vsel = Math.min(ui.vsel || 0, ui.vlist.length - 1); { const h = vitResults(list.slice(0, 12), key); if (el._gh !== h) { el.innerHTML = h; el._gh = h; } } ui.bump = null; return; }
   // Resultados de la búsqueda (Escáner y Fichas): uno marcado que se mueve con las flechas y Enter agrega (gMark).
   if (q) { if (ui.graw !== raw) ui.gsel = 0; ui.graw = raw; ui.gq = key; ui.glist = list.slice(0, 120).map((p) => p.id); } else { ui.gq = null; ui.glist = []; }
   const inCart = {}; DB.cart.items.forEach((i) => { const r = resolveLine(i); if (r && !i.quick) inCart[i.id] = r3((inCart[i.id] || 0) + i.qty * r.f); });
@@ -561,7 +561,16 @@ function submitCode(raw) {
   const exact = !!p;
   if (!p) { const k = norm(code), list = DB.products.filter((x) => nameHit(x.name, k)); if (list.length === 1) p = list[0]; else if (list.length > 1) { list.sort(saleCmp(code, k, true)); const kgs = list.filter((x) => x.unit === "kg");
       // En Vitrina, Enter toma el marcado de la lista (si la lista es de esta misma búsqueda; si no, el primero). Con peso «0.250*…» y un solo producto por kilo, ese.
-      const vp = vit() ? (ui.vq === code && ui.vlist && ui.vlist.length > 1 ? prod(ui.vlist[ui.vsel || 0]) : list[0]) : ui.gq === code && ui.glist && ui.glist.length ? prod(ui.glist[ui.gsel || 0]) || list[0] : list[0]; if (vp) p = vp; else { toast("Hay varios productos así: toca el que quieras"); return; } } }
+      const vp = vit() ? (ui.vsq === code && ui.vlist && ui.vlist.length > 1 ? prod(ui.vlist[ui.vsel || 0]) : list[0]) : ui.gq === code && ui.glist && ui.glist.length ? prod(ui.glist[ui.gsel || 0]) || list[0] : list[0]; if (vp) p = vp; else { toast("Hay varios productos así: toca el que quieras"); return; } } }
+  // «200*Dario»: monto*proveedor, igual que «2*leche» pero para pagar a un proveedor (pedido de David, 22 nov 2026). Si el nombre
+  // es solo de un proveedor, abre «Pagar» con el monto puesto (nunca paga solo). Si también es de un producto (ej. Gloria), pregunta.
+  if (!exact && qty != null && can("caja")) {
+    const ks = norm(code), ls = DB.supp.filter((x) => nameHit(x.name, ks)), sp = ls.find((x) => norm(x.name) === ks) || (ls.length === 1 ? ls[0] : null);
+    if (ls.length > 1 && !sp && !p) { toast("Hay varios proveedores así: escribe más letras"); beep(false); return; }
+    if (sp && !p) { clear(); suppMoney("pago", sp.id, "", r2(qty)); return; }
+    if (sp && p) { clear(); ui.xsp = { sid: sp.id, pid: p.id, pres, qty }; openModal(`<h2>¿Qué haces con «${esc(sp.name)}»?</h2><p class="muted" style="margin-bottom:12px">Hay un producto y un proveedor con ese nombre.</p>
+      <div class="btns"><button class="btn" data-enter data-a="xspprod">Agregar ${fmtQ(qty)} × ${esc(p.name)}</button><button class="btn sec" data-a="xsppay">Pagar ${money(qty)} al proveedor ${esc(sp.name)}</button></div>`); return; }
+  }
   if (!p && qty == null && /^\d{6,}$/.test(code) && can("cobrar")) { beep(false); clear(); ui.lq2 = ""; learnOpen(code); return; } // código de barras nuevo: se enlaza a un producto
   if (!p) { toast("No encontramos «" + code + "»"); beep(false); return; }
   clear();
@@ -577,6 +586,8 @@ function submitCode(raw) {
 
 /* ---------- acciones de la pantalla de venta ---------- */
 act({
+  xspprod: () => { const x = ui.xsp, p = x && prod(x.pid); ui.xsp = null; closeModal(); if (!p) return; addToCart(p, x.qty, x.pres || undefined); paintGrid(); focusQ(); },
+  xsppay: () => { const x = ui.xsp; ui.xsp = null; closeModal(); if (x) suppMoney("pago", x.sid, "", r2(x.qty)); },
   learnpick: (el) => { const p = prod(el.dataset.id), c = ui.lc; if (!p || !c) return; p.bar = p.bar || []; if (!p.bar.includes(c)) p.bar.push(c); save(); log("Código enlazado", `${c} → ${p.name}`); ui.lq2 = ""; ui.lc = ""; closeModal(); submitCode(c); },
   add: (el) => { const p = prod(el.dataset.id); if (!p) return;
     // Si en el buscador se escribió la cantidad o el peso con asterisco («0.250*pal») y se toca un producto de la

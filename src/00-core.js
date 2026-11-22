@@ -199,6 +199,18 @@ const BIG = { sales: (x) => x.date, moves: (x) => x.date, kx: (x) => x.d, log: (
 let idb = null, saveT = 0, dirtyCore = false, dirtyCart = false, dirtyM = new Set(), inflight = 0, knownMonths = [], monthsScan = true;
 // El ticket en curso se guarda aparte («tk»): agregar un producto ya no vuelve a escribir todos los productos ni el mes de ventas.
 const CART_KEYS = ["tickets", "cur", "tseq"];
+// Marca de lo último que tenía la caja (n.º de productos y ventas, en localStorage, que es aparte de la base de datos).
+// Si tras un corte de luz la base de datos se pierde y la caja abre vacía, se nota (`ui.lost`) y NO se guarda ni se sube
+// nada hasta que la persona elija (traer de la nube, restaurar un respaldo o seguir vacía). Ver `lostUI` en 67-cloud.
+const SEEN_KEY = "cf-seen"; let seenLast = "";
+function seenGet() { try { const o = JSON.parse(localStorage.getItem(SEEN_KEY)); return o && typeof o === "object" ? o : null; } catch (e) { return null; } }
+function seenPut() {
+  if (ui.lost || REM) return;
+  const o = { sid: DB.biz.sid, p: DB.products.length, s: DB.sales.length }, k = o.sid + "|" + o.p + "|" + o.s; if (k === seenLast) return;
+  seenLast = k; o.t = Date.now(); try { localStorage.setItem(SEEN_KEY, JSON.stringify(o)); } catch (e) {}
+}
+// «strict» = el navegador espera a que el disco confirme cada guardado (con un corte de luz, lo guardado no se pierde ni se daña).
+const idbRW = () => { try { return idb.transaction("kv", "readwrite", { durability: "strict" }); } catch (e) { return idb.transaction("kv", "readwrite"); } };
 const cartJSON = () => JSON.stringify({ tickets: DB.tickets, cur: DB.cur, tseq: DB.tseq });
 const mOf = (date) => String(date || dkey()).slice(0, 7);
 function idbOpen() {
@@ -220,7 +232,9 @@ function allMonths() { const s = new Set(); Object.keys(BIG).forEach((k) => DB[k
 function lsSave(str) { try { localStorage.setItem(LSKEY, str); return true; } catch (e) { toast("No se pudo guardar: el almacenamiento está lleno. Descarga un respaldo."); return false; } }
 function flush(hiding) {
   if (REM) { dirtyCore = false; dirtyCart = false; dirtyM.clear(); return; } // otra caja: sus cambios viajan a la nube, no a este equipo
+  if (ui.lost) return; // la caja abrió vacía y antes tenía datos: no se escribe nada hasta que la persona elija (los cambios quedan pendientes)
   if (dirtyCore || dirtyM.size || dirtyCart) {
+    seenPut();
     if (!idb) { dirtyCore = false; dirtyCart = false; dirtyM.clear(); lsSave(JSON.stringify(DB)); return; }
     // Recorrer toda la historia para saber qué meses hay solo cuando hace falta (al cargar, al borrar o con un mes nuevo).
     const fast = !monthsScan && [...dirtyM].every((m) => knownMonths.includes(m));
@@ -230,7 +244,7 @@ function flush(hiding) {
     const gone = knownMonths.filter((m) => !months.includes(m));
     dirtyCore = false; dirtyCart = false; dirtyM.clear(); knownMonths = months; monthsScan = false;
     try {
-      const tx = idb.transaction("kv", "readwrite"), st = tx.objectStore("kv");
+      const tx = idbRW(), st = tx.objectStore("kv");
       puts.forEach(([k, v]) => st.put(v, k)); gone.forEach((m) => st.delete("m:" + m));
       inflight++;
       tx.oncomplete = () => { inflight--; if (!inflight) { try { localStorage.removeItem(LSKEY); } catch (e) {} } };
@@ -268,7 +282,8 @@ async function loadDB() {
   }
   if (ls) { try { const o = JSON.parse(ls); if (o && typeof o === "object") { obj = o; fresh = true; } } catch (e) {} }
   DB = normalize(obj);
-  if (fresh && idb) {
+  { const sn = seenGet(); if (sn && sn.p + sn.s > 0 && !DB.products.length && !DB.sales.length) ui.lost = sn; } // abrió vacía y antes tenía datos
+  if (fresh && idb && !ui.lost) {
     saveAll(); flush();
     try { const tx = idb.transaction("kv", "readwrite"); tx.objectStore("kv").delete("db"); } catch (e) {}
   }
