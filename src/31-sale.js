@@ -145,6 +145,14 @@ function homePut(el, h) {
   else { el.innerHTML = h; el._home = { h, nodes: [...el.childNodes] }; }
   el._gh = h;
 }
+// «200*Dario»: proveedores que coinciden con lo escrito, como filas «Pagar S/ 200.00 a Dario» arriba de la lista de productos
+// (tocar la fila, o Enter si es una sola, abre «Pagar» con el monto puesto). Solo con permiso de caja.
+function supBox(raw) {
+  const m = raw.match(/^([\d.,\/]+)\s*[*xX]\s*(.+)$/); if (!m || !can("caja") || !DB.supp.length) return "";
+  const amt = r2(parseQty(m[1])), k = norm(m[2].trim()); if (!(amt > 0) || !k) return "";
+  const ls = DB.supp.filter((s) => nameHit(s.name, k)).slice(0, 4); if (!ls.length) return "";
+  return `<div class="supbox"><small class="sbt">Pagar a un proveedor</small>${ls.map((s) => { const b = suppBal(s); return `<button class="it supr" data-a="paysup" data-id="${s.id}" data-m="${amt}"><span class="pvav" style="background:${pvCol(s.name)}">${esc(pvIni(s.name))}</span><div class="t"><b>${esc(s.name)}</b><small>${b > 0 ? "Le debes " + money(b) : "No le debes"}</small></div><span class="pp num">Pagar ${money(amt)}</span></button>`; }).join("")}</div>`;
+}
 function paintGrid() {
   const el = $("#grid"); if (!el) return;
   if (!DB.products.length) {
@@ -162,14 +170,16 @@ function paintGrid() {
   let list = DB.products.filter((p) => p.on !== false && catOk(p) && (!q || nameHit(p.name, q) || (p.code || "") === key || (p.code || "").startsWith(key) || (p.pres || []).some((x) => x.code === key)));
   if (ui.cat === "__top" && !q) list.sort((a, b) => tops.indexOf(a.id) - tops.indexOf(b.id));
   else list = saleSort(list, key, q, !ui.cat);
+  const sup = mm ? supBox(raw) : "";
+  if (!list.length && sup) { el._gh = null; el.innerHTML = sup; ui.gq = null; ui.glist = []; ui.vlist = []; return; }
   if (!list.length) { el._gh = null; el.innerHTML = ui.cat === "__top" && !q ? `<div class="empty" style="grid-column:1/-1"><h2>Aún no hay más vendidos</h2><p>Aparecerán aquí con tus primeras ventas.</p></div>` : `<div class="empty" style="grid-column:1/-1"><h2>No encontré «${esc(raw)}»${ui.cat && !ui.cat.startsWith("__") ? ` en ${esc(ui.cat)}` : ""}</h2><p>${ui.cat ? "Toca «Todo» para buscar en todos los productos." : "Prueba con otro nombre o código, o usa «Monto» para cobrar un importe suelto."}</p></div>`; return; }
-  if (sm && vit() && q) { ui.vsq = key; ui.vlist = list.slice(0, 12).map((p) => p.id); ui.vsel = Math.min(ui.vsel || 0, ui.vlist.length - 1); { const h = vitResults(list.slice(0, 12), key); if (el._gh !== h) { el.innerHTML = h; el._gh = h; } } ui.bump = null; return; }
+  if (sm && vit() && q) { ui.vsq = key; ui.vlist = list.slice(0, 12).map((p) => p.id); ui.vsel = Math.min(ui.vsel || 0, ui.vlist.length - 1); { const h = sup + vitResults(list.slice(0, 12), key); if (el._gh !== h) { el.innerHTML = h; el._gh = h; } } ui.bump = null; return; }
   // Resultados de la búsqueda (Escáner y Fichas): uno marcado que se mueve con las flechas y Enter agrega (gMark).
   if (q) { if (ui.graw !== raw) ui.gsel = 0; ui.graw = raw; ui.gq = key; ui.glist = list.slice(0, 120).map((p) => p.id); } else { ui.gq = null; ui.glist = []; }
   const inCart = {}; DB.cart.items.forEach((i) => { const r = resolveLine(i); if (r && !i.quick) inCart[i.id] = r3((inCart[i.id] || 0) + i.qty * r.f); });
   const MAXL = 120, shown = list.slice(0, MAXL);
   // Si la lista es la misma (solo cambió el ticket), no se vuelve a dibujar: solo se ponen las cantidades. En PC lentas redibujar 120 fichas por producto agregado pesaba.
-  const html = shown.map((p) => (sm ? rowHtml : tileHtml)(p, 0)).join("") + (list.length > MAXL ? `<p class="muted" style="grid-column:1/-1;padding:8px 4px">Mostrando ${MAXL} de ${list.length}. Escribe más para encontrar el producto.</p>` : "");
+  const html = sup + shown.map((p) => (sm ? rowHtml : tileHtml)(p, 0)).join("") + (list.length > MAXL ? `<p class="muted" style="grid-column:1/-1;padding:8px 4px">Mostrando ${MAXL} de ${list.length}. Escribe más para encontrar el producto.</p>` : "");
   if (el._gh !== html || !el.firstElementChild) { el.innerHTML = html; el._gh = html; }
   qtyMarks(el, inCart, sm); gMark();
   ui.bump = null;
@@ -566,7 +576,7 @@ function submitCode(raw) {
   // es solo de un proveedor, abre «Pagar» con el monto puesto (nunca paga solo). Si también es de un producto (ej. Gloria), pregunta.
   if (!exact && qty != null && can("caja")) {
     const ks = norm(code), ls = DB.supp.filter((x) => nameHit(x.name, ks)), sp = ls.find((x) => norm(x.name) === ks) || (ls.length === 1 ? ls[0] : null);
-    if (ls.length > 1 && !sp && !p) { toast("Hay varios proveedores así: escribe más letras"); beep(false); return; }
+    if (ls.length > 1 && !sp && !p) { toast("Hay varios proveedores así: toca el que quieras"); beep(false); return; }
     if (sp && !p) { clear(); suppMoney("pago", sp.id, "", r2(qty)); return; }
     if (sp && p) { clear(); ui.xsp = { sid: sp.id, pid: p.id, pres, qty }; openModal(`<h2>¿Qué haces con «${esc(sp.name)}»?</h2><p class="muted" style="margin-bottom:12px">Hay un producto y un proveedor con ese nombre.</p>
       <div class="btns"><button class="btn" data-enter data-a="xspprod">Agregar ${fmtQ(qty)} × ${esc(p.name)}</button><button class="btn sec" data-a="xsppay">Pagar ${money(qty)} al proveedor ${esc(sp.name)}</button></div>`); return; }
@@ -587,6 +597,7 @@ function submitCode(raw) {
 /* ---------- acciones de la pantalla de venta ---------- */
 act({
   xspprod: () => { const x = ui.xsp, p = x && prod(x.pid); ui.xsp = null; closeModal(); if (!p) return; addToCart(p, x.qty, x.pres || undefined); paintGrid(); focusQ(); },
+  paysup: (el) => { const id = el.dataset.id, m = +el.dataset.m; ui.q = ""; ui.vsel = 0; const qi = $("#q"); if (qi) qi.value = ""; paintGrid(); suppMoney("pago", id, "", m); },
   xsppay: () => { const x = ui.xsp; ui.xsp = null; closeModal(); if (x) suppMoney("pago", x.sid, "", r2(x.qty)); },
   learnpick: (el) => { const p = prod(el.dataset.id), c = ui.lc; if (!p || !c) return; p.bar = p.bar || []; if (!p.bar.includes(c)) p.bar.push(c); save(); log("Código enlazado", `${c} → ${p.name}`); ui.lq2 = ""; ui.lc = ""; closeModal(); submitCode(c); },
   add: (el) => { const p = prod(el.dataset.id); if (!p) return;

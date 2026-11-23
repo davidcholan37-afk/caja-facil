@@ -3408,3 +3408,16 @@ html[data-theme=dark] .rcres.ok{color:#8FE3AE}html[data-theme=dark] .rcres.short
 .pmchg .btn{justify-content:flex-start;gap:10px;min-height:52px}
 .pmchg .pmi{width:28px;height:28px}
 .paper.done .link+.link{display:block;margin:6px auto 0}
+
+/* Pagar a un proveedor desde el buscador de Vender («200*Dario»; 22 nov 2026): filas arriba de la lista */
+.supbox{display:flex;flex-direction:column;gap:6px;margin:0 0 10px;grid-column:1/-1;width:100%}
+.supbox .sbt{padding:0 4px;font-size:12.5px;font-weight:700;color:var(--ac-ink,var(--ac))}
+.supbox .supr{min-height:58px;padding:8px 14px;border:2px solid var(--ac);cursor:pointer}
+.supbox .supr .pvav{width:40px;height:40px;border-radius:12px;font-size:14px}
+.supbox .supr .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.supbox .supr .t b{font-size:16px;line-height:1.15}
+.supbox .supr .t small{font-size:12.5px;opacity:.75}
+.supbox .supr .pp{margin-left:auto;flex:none;font-size:16px;font-weight:800;color:var(--ac-ink,var(--ac))}
+.supbox .supr:active{transform:scale(.97)}
+.supbox .supr:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.supbox .supr:active{transform:none}}
