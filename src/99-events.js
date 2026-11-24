@@ -228,6 +228,9 @@ document.addEventListener("keydown", (e) => {
     if ((lr || (ud && !DB.cart.items.length)) && DB.tickets.length > 1 && (!field || (inQ && !e.target.value)) && !e.shiftKey && !e.ctrlKey && !e.altKey) {
       e.preventDefault(); tkStep(e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1); return;
     }
+    // «200*Dario»: ↑ ↓ pasan por las filas de proveedor y siguen a los productos
+    if (inQ && ui.ssn > 0 && (e.key === "ArrowDown" || e.key === "ArrowUp") && !e.shiftKey && !e.ctrlKey && !e.altKey && supMove(e.key === "ArrowDown" ? 1 : -1)) { e.preventDefault(); return; }
+    if (inQ && ui.ssel >= 0 && (e.key === "ArrowLeft" || e.key === "ArrowRight")) return;
     // Escáner y Fichas: con algo escrito, ↑ ↓ se mueven por los resultados; en Fichas también ← →.
     if (inQ && e.target.value.trim() && !vit() && ui.glist && ui.glist.length && !e.shiftKey && !e.ctrlKey && !e.altKey) {
       const tiles = DB.cfg.view === "tiles";

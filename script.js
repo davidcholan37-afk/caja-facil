@@ -1057,7 +1057,7 @@ function vitResults(list, key) {
   const k = norm(key), hit = (n) => { const i = norm(n).indexOf(k); return k && i >= 0 && norm(n).length === n.length ? esc(n.slice(0, i)) + "<mark>" + esc(n.slice(i, i + k.length)) + "</mark>" + esc(n.slice(i + k.length)) : esc(n); };
   const sel = list[ui.vsel] || list[0], kg = (p) => p.unit === "kg" ? "/kg" : "";
   const st = (p) => p.stock == null ? "" : p.stock <= 0 ? "Sin stock" : `${fmtQ(p.stock)}${p.unit === "kg" ? " kg" : ""} en stock`;
-  return `<div class="vres"><div class="vlist" role="listbox">${list.map((p, i) => `<button class="vr ${i === ui.vsel ? "on" : ""} ${p.stock != null && p.stock <= 0 ? "out" : ""}" role="option" aria-selected="${i === ui.vsel}" data-a="add" data-id="${p.id}"><span class="vth">${pimg(p)}</span><b>${hit(p.name)}</b><span class="num">${money(p.price)}${kg(p)}</span></button>`).join("")}</div>
+  return `<div class="vres"><div class="vlist" role="listbox">${list.map((p, i) => `<button class="vr ${i === ui.vsel && !(ui.ssel >= 0) ? "on" : ""} ${p.stock != null && p.stock <= 0 ? "out" : ""}" role="option" aria-selected="${i === ui.vsel}" data-a="add" data-id="${p.id}"><span class="vth">${pimg(p)}</span><b>${hit(p.name)}</b><span class="num">${money(p.price)}${kg(p)}</span></button>`).join("")}</div>
     <div class="vpv"><div class="vbig">${pimg(sel)}</div><h3>${esc(sel.name)}</h3><div class="vpp num">${money(sel.price)}${kg(sel)}</div><div class="vch">${st(sel) ? `<span>${st(sel)}</span>` : ""}<span>${sel.code ? "Cód. " + esc(sel.code) : "Sin código"}</span>${sel.cat ? `<span>${esc(sel.cat)}</span>` : ""}</div><button class="vbtn" data-a="add" data-id="${sel.id}">Agregar al ticket<span class="kbd">Enter</span></button></div></div>`;
 }
 let quickMemoS = { k: "", v: [] };
@@ -1089,7 +1089,7 @@ function gMark(scroll) {
   const its = $$("#grid > [data-a=add]");
   if (!ui.gq || !its.length) { its.forEach((x) => x.classList.remove("ksel")); return; }
   ui.gsel = Math.max(0, Math.min(its.length - 1, ui.gsel || 0));
-  its.forEach((x, i) => x.classList.toggle("ksel", i === ui.gsel));
+  its.forEach((x, i) => x.classList.toggle("ksel", i === ui.gsel && !(ui.ssel >= 0)));
   if (scroll) its[ui.gsel].scrollIntoView({ block: "nearest" });
 }
 // ↑ ↓ (y ← → en Fichas): d = ±1 lado a lado, ±"fila" arriba/abajo.
@@ -1098,6 +1098,27 @@ function gMove(d, rows) {
   let step = 1;
   if (rows) { const top = its[0].offsetTop; step = Math.max(1, its.filter((x) => x.offsetTop === top).length); }
   ui.gsel = Math.max(0, Math.min(its.length - 1, (ui.gsel || 0) + d * step)); gMark(true);
+}
+// ↑ ↓ entre las filas «Pagar a un proveedor» y los productos de abajo (en los 3 modos). Devuelve true si movió la marca de proveedor.
+function supMark() {
+  $$("#grid .supr").forEach((x, i) => { const on = i === ui.ssel; x.classList.toggle("ksel", on); x.setAttribute("aria-selected", on); });
+  $$("#grid .vr").forEach((x, i) => x.classList.toggle("on", i === (ui.vsel || 0) && !(ui.ssel >= 0)));
+  gMark(false);
+  const on = $("#grid .supr.ksel"); if (on) on.scrollIntoView({ block: "nearest" });
+}
+function supMove(d) {
+  if (!(ui.ssn > 0) || !$("#grid .supr")) return false;
+  const v = vit(), nprod = v ? (ui.vlist || []).length : (ui.glist || []).length;
+  if (ui.ssel >= 0) {
+    if (d > 0) { if (ui.ssel < ui.ssn - 1) ui.ssel++; else if (nprod) { ui.ssel = -1; ui.gsel = 0; ui.vsel = 0; } else return true; }
+    else if (ui.ssel > 0) ui.ssel--;
+    supMark(); if (ui.ssel < 0) { const on = $("#grid .vr.on, #grid .ksel"); if (on) on.scrollIntoView({ block: "nearest" }); } return true;
+  }
+  if (d > 0) return false;
+  const its = v ? [] : $$("#grid > [data-a=add]");
+  let first = 1; if (!v && DB.cfg.view === "tiles" && its.length) { const top = its[0].offsetTop; first = Math.max(1, its.filter((x) => x.offsetTop === top).length); }
+  if ((v ? (ui.vsel || 0) : (ui.gsel || 0)) < first) { ui.ssel = ui.ssn - 1; supMark(); return true; }
+  return false;
 }
 // Inicio de la vitrina / escáner: al buscar se cambia por la lista y al agregar vuelve. Se guardan sus elementos y se
 // vuelven a poner tal cual (las fotos no se recargan ni parpadean); solo se rehace si su contenido cambió.
@@ -1110,11 +1131,16 @@ function homePut(el, h) {
 }
 // «200*Dario»: proveedores que coinciden con lo escrito, como filas «Pagar S/ 200.00 a Dario» arriba de la lista de productos
 // (tocar la fila, o Enter si es una sola, abre «Pagar» con el monto puesto). Solo con permiso de caja.
-function supBox(raw) {
-  const m = raw.match(/^([\d.,\/]+)\s*[*xX]\s*(.+)$/); if (!m || !can("caja") || !DB.supp.length) return "";
-  const amt = r2(parseQty(m[1])), k = norm(m[2].trim()); if (!(amt > 0) || !k) return "";
-  const ls = DB.supp.filter((s) => nameHit(s.name, k)).slice(0, 4); if (!ls.length) return "";
-  return `<div class="supbox"><small class="sbt">Pagar a un proveedor</small>${ls.map((s) => { const b = suppBal(s); return `<button class="it supr" data-a="paysup" data-id="${s.id}" data-m="${amt}"><span class="pvav" style="background:${pvCol(s.name)}">${esc(pvIni(s.name))}</span><div class="t"><b>${esc(s.name)}</b><small>${b > 0 ? "Le debes " + money(b) : "No le debes"}</small></div><span class="pp num">Pagar ${money(amt)}</span></button>`; }).join("")}</div>`;
+// ui.ssn = cuántas filas hay; ui.ssel = la marcada con ↑ ↓ (-1 = la marcada está en los productos). Si no hay productos que coincidan, empieza
+// marcada la primera fila (Enter paga); si también hay productos (ej. Gloria), empieza marcado el primer producto (Enter pregunta).
+function supBox(raw, nprod) {
+  const none = () => { ui.ssn = 0; ui.ssel = -1; ui.sraw = ""; return ""; };
+  const m = raw.match(/^([\d.,\/]+)\s*[*xX]\s*(.+)$/); if (!m || !can("caja") || !DB.supp.length) return none();
+  const amt = r2(parseQty(m[1])), k = norm(m[2].trim()); if (!(amt > 0) || !k) return none();
+  const ls = DB.supp.filter((s) => nameHit(s.name, k)).slice(0, 4); if (!ls.length) return none();
+  if (ui.sraw !== raw) { ui.sraw = raw; ui.ssel = nprod ? -1 : 0; }
+  ui.ssn = ls.length; if (ui.ssel >= ls.length) ui.ssel = ls.length - 1;
+  return `<div class="supbox"><small class="sbt">Pagar a un proveedor</small>${ls.map((s, i) => { const b = suppBal(s); return `<button class="it supr${i === ui.ssel ? " ksel" : ""}" role="option" aria-selected="${i === ui.ssel}" data-a="paysup" data-id="${s.id}" data-m="${amt}"><span class="pvav" style="background:${pvCol(s.name)}">${esc(pvIni(s.name))}</span><div class="t"><b>${esc(s.name)}</b><small>${b > 0 ? "Le debes " + money(b) : "No le debes"}</small></div><span class="pp num">Pagar ${money(amt)}</span></button>`; }).join("")}</div>`;
 }
 function paintGrid() {
   const el = $("#grid"); if (!el) return;
@@ -1133,7 +1159,7 @@ function paintGrid() {
   let list = DB.products.filter((p) => p.on !== false && catOk(p) && (!q || nameHit(p.name, q) || (p.code || "") === key || (p.code || "").startsWith(key) || (p.pres || []).some((x) => x.code === key)));
   if (ui.cat === "__top" && !q) list.sort((a, b) => tops.indexOf(a.id) - tops.indexOf(b.id));
   else list = saleSort(list, key, q, !ui.cat);
-  const sup = mm ? supBox(raw) : "";
+  const sup = mm ? supBox(raw, list.length) : (ui.ssn = 0, ui.ssel = -1, ui.sraw = "", "");
   if (!list.length && sup) { el._gh = null; el.innerHTML = sup; ui.gq = null; ui.glist = []; ui.vlist = []; return; }
   if (!list.length) { el._gh = null; el.innerHTML = ui.cat === "__top" && !q ? `<div class="empty" style="grid-column:1/-1"><h2>Aún no hay más vendidos</h2><p>Aparecerán aquí con tus primeras ventas.</p></div>` : `<div class="empty" style="grid-column:1/-1"><h2>No encontré «${esc(raw)}»${ui.cat && !ui.cat.startsWith("__") ? ` en ${esc(ui.cat)}` : ""}</h2><p>${ui.cat ? "Toca «Todo» para buscar en todos los productos." : "Prueba con otro nombre o código, o usa «Monto» para cobrar un importe suelto."}</p></div>`; return; }
   if (sm && vit() && q) { ui.vsq = key; ui.vlist = list.slice(0, 12).map((p) => p.id); ui.vsel = Math.min(ui.vsel || 0, ui.vlist.length - 1); { const h = sup + vitResults(list.slice(0, 12), key); if (el._gh !== h) { el.innerHTML = h; el._gh = h; } } ui.bump = null; return; }
@@ -1521,6 +1547,8 @@ function codeFind(code) {
 function submitCode(raw) {
   raw = raw.trim(); if (!raw) return;
   const clear = () => { ui.q = ""; ui.vsel = 0; const qi = $("#q"); if (qi) qi.value = ""; };
+  const sb = ui.ssel >= 0 && ui.sraw === raw ? $("#grid .supr.ksel") : null; // fila de proveedor marcada con las flechas: Enter paga a ese
+  if (sb) { A.paysup(sb); return; }
   const pv = raw.match(/^p\s*-?\s*(\d+)$/i);
   if (pv && can("cobrar")) { clear(); loadPrev(+pv[1]); paintGrid(); return; }
   let qty = null, code = raw;
@@ -6086,7 +6114,7 @@ const HELP_KB = [
   { k: ["turno", "cambio de turno", "cambiar turno", "turno de la tarde", "turno de la noche", "pasar la caja", "otro cajero"], t: "Cambiar turno", go: "caja", s: ["En Caja toca «Cambiar turno».", "Escribe cuánto hay en el cajón y toca «Cerrar y pasar la caja».", "El que sigue abre la caja: ya sale lo que se contó como sencillo."] },
   { k: ["flechas", "teclado", "sin mouse", "sin el mouse", "moverme"], t: "Usar la caja con las flechas", s: ["Fuera de Vender, las flechas ↑ ↓ ← → mueven el borde verde al botón de al lado, también al menú de la izquierda.", "Enter aprieta lo marcado; Esc cierra la ventana o vuelve atrás.", "En Vender las flechas siguen igual: tickets, líneas del ticket, resultados y cobro."] },
   { k: ["gasto", "retiro", "ingreso de dinero", "sale dinero", "saque plata"], t: "Anotar un gasto, ingreso o retiro", go: "caja", s: ["Entra a Caja.", "Toca Gasto, Ingreso de dinero o Retiro de dinero.", "Escribe el monto y el motivo, y guarda."] },
-  { k: ["proveedor", "me fiaron", "llego", "debo a", "pago a", "pagar a", "abonar"], t: "Pagar a un proveedor", go: "prov", s: ["Entra a Proveedores y toca «Llegó un proveedor» (arriba).", "Elige al proveedor y escribe de cuánto es la boleta. Ya sale marcado «La boleta» (le pagas eso); si te fió toca «Nada, me fió», o «Una parte (abono)».", "Elige con qué pagas (Efectivo, Yape, Plin, BCP o Caja central si la plata no sale de la caja donde vendes), mira abajo cuánto le quedas debiendo y toca «Guardar». Si solo viene a cobrar, deja la boleta vacía y toca «Todo lo que le debes» o «Una parte».", "Rápido desde Vender: escribe el monto, un asterisco y el proveedor en el buscador (por ejemplo 200*Dario) y Enter. Se abre «Pagar» con el monto puesto; revisa y toca «Registrar pago». Hace falta el permiso de caja."] },
+  { k: ["proveedor", "me fiaron", "llego", "debo a", "pago a", "pagar a", "abonar"], t: "Pagar a un proveedor", go: "prov", s: ["Entra a Proveedores y toca «Llegó un proveedor» (arriba).", "Elige al proveedor y escribe de cuánto es la boleta. Ya sale marcado «La boleta» (le pagas eso); si te fió toca «Nada, me fió», o «Una parte (abono)».", "Elige con qué pagas (Efectivo, Yape, Plin, BCP o Caja central si la plata no sale de la caja donde vendes), mira abajo cuánto le quedas debiendo y toca «Guardar». Si solo viene a cobrar, deja la boleta vacía y toca «Todo lo que le debes» o «Una parte».", "Rápido desde Vender: escribe el monto, un asterisco y el proveedor en el buscador (por ejemplo 200*Dario) y Enter. Salen los proveedores que coinciden: con las flechas ↑ ↓ eliges uno y Enter abre «Pagar» con el monto puesto; revisa y toca «Registrar pago». Hace falta el permiso de caja."] },
   { k: ["report", "ganancia", "cuanto vendi", "resumen", "utilidad"], t: "Ver ventas y ganancia", go: "rep", s: ["Entra a Reportes y elige el periodo.", "Si tienes la voz activa, también puedes escribirme: «cuánto vendí hoy»."] },
   { k: ["balanza", "kilo", "peso", "gramos", "fruta", "verdura"], t: "Vender por peso", go: "venta", s: ["Pon el producto como «por kilo» en Productos.", "En Vender, si escribes su código (por ejemplo «1») entra 1 kg directo; cámbialo con − / + o escribe «0.5*1» para medio kilo. Si buscas por nombre, escribe el peso o usa la balanza.", "Configura la balanza en Ajustes › Balanza."] },
   { k: ["usuario", "pin", "cajero", "permiso", "clave"], t: "Cajeros y PIN", go: "aj.usuarios", s: ["Entra a Ajustes › Usuarios y permisos.", "Crea al cajero y elige qué puede hacer.", "Cada uno entra con su PIN. No compartas tu PIN."] },
@@ -6844,6 +6872,9 @@ document.addEventListener("keydown", (e) => {
     if ((lr || (ud && !DB.cart.items.length)) && DB.tickets.length > 1 && (!field || (inQ && !e.target.value)) && !e.shiftKey && !e.ctrlKey && !e.altKey) {
       e.preventDefault(); tkStep(e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1); return;
     }
+    // «200*Dario»: ↑ ↓ pasan por las filas de proveedor y siguen a los productos
+    if (inQ && ui.ssn > 0 && (e.key === "ArrowDown" || e.key === "ArrowUp") && !e.shiftKey && !e.ctrlKey && !e.altKey && supMove(e.key === "ArrowDown" ? 1 : -1)) { e.preventDefault(); return; }
+    if (inQ && ui.ssel >= 0 && (e.key === "ArrowLeft" || e.key === "ArrowRight")) return;
     // Escáner y Fichas: con algo escrito, ↑ ↓ se mueven por los resultados; en Fichas también ← →.
     if (inQ && e.target.value.trim() && !vit() && ui.glist && ui.glist.length && !e.shiftKey && !e.ctrlKey && !e.altKey) {
       const tiles = DB.cfg.view === "tiles";
