@@ -3774,3 +3774,6 @@ body.vtk[data-tab=venta] .paybox:has(.pay2){width:100%}
 body.vtk[data-tab=venta] .paybox .paymini.pay2{width:100%}
 @media (max-width:959px){html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .paybox .paymini .pm:is(.efectivo,.yape)::after{display:none!important}html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .paybox .paymini .pm:is(.efectivo,.yape){justify-content:center!important}}
 @media (min-width:960px){html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .cart-in:has(.paper.done) .paybox{background:none!important;padding:0 12px 12px!important;margin:0!important}}
+/* boleta: sin Subtotal ni IGV encima del total (pedido de David, 3 dic 2026); «+ Descuento» queda */
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot .sumx{display:none!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot .trow{justify-content:flex-start!important}
