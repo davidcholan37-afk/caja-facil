@@ -145,6 +145,14 @@ function tintOf(p) {
   for (const [re, i] of CATCARD) if (re.test(n)) return CARDS[i];
   return CARDS[[...norm(p.cat || p.name)].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 5];
 }
+// Cuadrito de color con las iniciales del producto (fichas tipo Square; 3 dic 2026): usa el color de cartulina (tintOf).
+const PIN_STOP = /^(de|del|la|el|los|las|y|con|en|x|ml|l|lt|lts|kg|kgs|g|gr|grs|und|unid|un|pack|cc|oz)$/i;
+function pinIni(n) {
+  const w = String(n || "?").split(/\s+/).filter((x) => /^\p{L}/u.test(x) && !PIN_STOP.test(x.replace(/\.$/, "")));
+  if (!w.length) return esc(String(n || "?").slice(0, 2));
+  return esc(w.length > 1 ? (w[0][0] + w[1][0]).toUpperCase() : w[0].slice(0, 1).toUpperCase() + w[0].slice(1, 2).toLowerCase());
+}
+const pinHtml = (p) => { const c = tintOf(p); return `<em class="pin${c === "#FFFFFF" ? " blanco" : ""}" style="--cc:${c}" aria-hidden="true">${pinIni(p.name)}</em>`; };
 const pimg = (p, cls = "pim") => { const s = imgSrc(p); return s ? `<img class="${cls} k-${imgKind(p)}" src="${s}" alt="" loading="lazy" decoding="async">` : `<span class="${cls} noimg" aria-hidden="true">${esc((p.name || "?").slice(0, 1).toUpperCase())}</span>`; };
 // Foto tomada con el celular o elegida de la PC: se recorta cuadrada y se achica para que ocupe poco.
 function readPhoto(file, cb) {

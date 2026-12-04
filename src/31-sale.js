@@ -47,7 +47,7 @@ function paintCats() {
   const cats = [...new Set(DB.products.map((p) => p.cat).filter(Boolean))].sort((a, b) => cmpEs(a, b));
   if (!cats.length && !DB.products.length) { el.innerHTML = ""; return; }
   const im = (c) => { const s = catImg(c); return s ? `<img src="${s}" alt="">` : ""; };
-  const chip = (c, label, img = true) => `<button class="chip ${ui.cat === c ? "on" : ""}" data-a="cat" data-c="${esc(c)}">${img ? im(c) : ""}${label}</button>`;
+  const chip = (c, label, img = true) => `<button class="chip ${ui.cat === c ? "on" : ""}" data-a="cat" data-c="${esc(c)}"${img ? ` style="--cc:${tintOf({ cat: c, name: c })}"` : ""}>${img ? im(c) : ""}${label}</button>`;
   const h = chip("", "Todo", false) + (DB.products.some((p) => p.fav) ? chip("__fav", "★ Favoritos", false) : "") + chip("__top", "Más vendidos", false) + cats.map((c) => chip(c, esc(c))).join("");
   if (el._gh !== h) { el.innerHTML = h; el._gh = h; } // igual que antes: no se rehace (las fotos de las categorías no parpadean)
   catMemo = { k: catKey(), el };
@@ -71,7 +71,7 @@ function tileHtml(p, qn) {
 const scanMode = () => DB.cfg.view !== "tiles";
 function rowHtml(p, qn) {
   const kg = p.unit === "kg", out = p.stock != null && p.stock <= 0;
-  return `<button class="prow ${qn ? "in" : ""} ${out ? "out" : ""}" data-a="add" data-id="${p.id}"><span class="pn"><b>${esc(p.name)}</b><small>${p.code ? "Cód. " + esc(p.code) : "Sin código"}${p.stock != null ? ` · ${out ? "sin stock" : "stock " + fmtQ(p.stock) + (kg ? " kg" : "")}` : ""}</small></span>${qn ? `<span class="pq num">${fmtQ(qn)}${kg ? " kg" : ""}</span>` : ""}<span class="pp num">${money(p.price)}${kg ? "<small>/kg</small>" : ""}</span></button>`;
+  return `<button class="prow ${qn ? "in" : ""} ${out ? "out" : ""}" data-a="add" data-id="${p.id}" style="--cc:${tintOf(p)}">${pinHtml(p)}<span class="pn"><b>${esc(p.name)}</b><small>${p.code ? "Cód. " + esc(p.code) : "Sin código"}${p.stock != null ? ` · ${out ? "sin stock" : "stock " + fmtQ(p.stock) + (kg ? " kg" : "")}` : ""}</small></span>${qn ? `<span class="pq num">${fmtQ(qn)}${kg ? " kg" : ""}</span>` : ""}<span class="pp num">${money(p.price)}${kg ? "<small>/kg</small>" : ""}</span></button>`;
 }
 // «Vitrina (prueba)»: mosaico de fotos cuando no buscas; al escribir salen los productos con foto y una vista previa (↑ ↓ elige, Enter agrega).
 const vit = () => DB.cfg.view === "vit";
@@ -104,9 +104,9 @@ function scanHome() {
   if (quickMemoS.k !== qk) quickMemoS = { k: qk, v: DB.products.filter((p) => p.on !== false && (!p.code || p.code.length <= 5))
     .sort((a, b) => ((b.fav ? 1 : 0) - (a.fav ? 1 : 0)) || ((tops.indexOf(a.id) + 1 || 999) - (tops.indexOf(b.id) + 1 || 999)) || cmpEs(a.name, b.name)).slice(0, 18) };
   const quick = quickMemoS.v;
-  const last = cur ? `<div class="lastp ${ui.bump ? "fresh" : ""}"><small>Último</small><b class="ln1">${esc(cur.r.name)}</b><span class="ln2 num">${fmtQ(cur.l.qty)}${unitTxt(cur.r)} × ${money(cur.r.price)}</span><b class="ln3 num">${money(r2(cur.r.price * cur.l.qty))}</b></div>`
+  const last = cur ? `<div class="lastp ${ui.bump ? "fresh" : ""}">${cur.r.p ? pinHtml(cur.r.p) : ""}<small>Último</small><b class="ln1">${esc(cur.r.name)}</b><span class="ln2 num">${fmtQ(cur.l.qty)}${unitTxt(cur.r)} × ${money(cur.r.price)}</span><b class="ln3 num">${money(r2(cur.r.price * cur.l.qty))}</b></div>`
     : `<div class="lastp idle">${svg("scan")}<b class="ln1">Escanea un producto</b></div>`;
-  return `${last}${quick.length ? `<div class="quick"><h3>Sin código</h3><div class="qgrid">${quick.map((p) => `<button class="qk" data-a="add" data-id="${p.id}">${p.code ? `<i class="num">${esc(p.code)}</i>` : ""}<b>${esc(p.name)}</b><span class="num">${money(p.price)}${p.unit === "kg" ? "/kg" : ""}</span></button>`).join("")}</div></div>` : ""}`;
+  return `${last}${quick.length ? `<div class="quick"><h3>Sin código</h3><div class="qgrid">${quick.map((p) => `<button class="qk" data-a="add" data-id="${p.id}" style="--cc:${tintOf(p)}">${pinHtml(p)}${p.code ? `<i class="num">${esc(p.code)}</i>` : ""}<b>${esc(p.name)}</b><span class="num">${money(p.price)}${p.unit === "kg" ? "/kg" : ""}</span></button>`).join("")}</div></div>` : ""}`;
 }
 // Orden de la búsqueda en Vender: el código exacto primero; al buscar por nombre, primero lo que se vende por kilo
 // (lo que no tiene código de barras se busca escribiendo; pedido de David); luego lo que empieza igual, favoritos y A-Z.
@@ -264,7 +264,7 @@ function paintCart() {
       </div>
     </div>
     <div class="paybox">
-      ${cobra ? `<div class="paymini pay4"><button class="pm efectivo" data-a="pay" data-m="efectivo" ${dis}>Efectivo<span class="pmx num">${lines.length ? money(T.total) : "<small>Agrega un producto</small>"}</span><span class="kbd">F2</span></button><button class="pm yape" data-a="pay" data-m="yape" ${dis}>Yape</button><button class="pm plin" data-a="pay" data-m="plin" ${dis}>Plin</button><button class="pm bcp" data-a="pay" data-m="bcp" ${dis}>BCP</button><button class="pm" data-a="paymas" ${dis}>Más</button></div>`
+      ${cobra ? `<div class="paymini pay4 pay2"><button class="pm efectivo" data-a="pay" data-m="efectivo" ${dis}>Efectivo<span class="pmx num">${lines.length ? money(T.total) : "<small>Agrega un producto</small>"}</span><span class="kbd">F9</span></button><button class="pm yape" data-a="pay" data-m="yape" ${dis}>Yape<span class="kbd">F10</span></button></div>`
       : `<button class="cobrar" data-a="prevsave" ${dis}><span>Guardar preventa</span><span class="kbd">F2</span></button><p class="phint">El cliente paga en caja con el número de preventa.</p>`}
     </div></div>`;
   if (el._gh !== html) { el.innerHTML = html; el._gh = html; } // si el ticket no cambió, no se rehace (sin parpadeo)
@@ -360,8 +360,8 @@ const billCls = (v) => (BILLS.includes(v) ? "b" + v : "coin");
 function paintPay() {
   const p = ui.pay, total = cartTotals().total, due = payDue(), t = DB.cart, doc = t.doc || DB.cfg.docDef || "NV", c = cli(t.client);
   if (p.split) return paintSplit();
-  const M = ["efectivo", "yape", "plin", "bcp", "tarjeta", "credito"].filter((m) => m !== "credito" || DB.clients.length || can("clientes"));
-  const KEYL = { efectivo: "E", yape: "Y", plin: "P", bcp: "B", tarjeta: "T", credito: "C" };
+  const M = ["efectivo", "yape", "tarjeta", "credito"].filter((m) => m !== "credito" || DB.clients.length || can("clientes")); // sin Plin ni BCP (pedido de David, 3 dic 2026)
+  const KEYL = { efectivo: "E", yape: "Y", tarjeta: "T", credito: "C" };
   let body;
   if (p.method === "efectivo" && due <= 0) body = `<button class="btn lg" id="payok" data-a="payok" data-enter>Cobrar ${money(due)}</button>`;
   else if (p.method === "efectivo") body = `<div class="bills"><button class="bill exact" data-a="cashgo" data-v="${due}" data-enter><small>Exacto</small><b class="num">${money(due)}</b><em>Sin vuelto</em></button>${cashOpts(due).map((v) => `<button class="bill ${billCls(v)}" data-a="cashgo" data-v="${v}"><small>${BILLS.includes(v) ? "Billete" : "Paga con"}</small><b class="num">S/ ${v}</b><em class="num">Vuelto ${money(r2(v - due))}</em></button>`).join("")}</div>
@@ -399,7 +399,7 @@ function paintSplit() {
   else if (r.rem > 0) { st = `<span>${p.parts.length ? "Falta" : "Por pagar"}</span><b class="num">${money(r.rem)}</b>`; cls = "falta"; }
   else if (r.change > 0) { st = `<span>Vuelto</span><b class="num">${money(r.change)}</b>`; cls = "ok"; }
   else { st = `<span>Pago completo</span><b>✓</b>`; cls = "ok"; }
-  const M = ["efectivo", "yape", "plin", "bcp", "tarjeta"].concat(DB.clients.length || can("clientes") ? ["credito"] : []);
+  const M = ["efectivo", "yape", "tarjeta"].concat(DB.clients.length || can("clientes") ? ["credito"] : []);
   const base = Math.max(due, paid) || 1;
   const quick = [];
   if (falta > 0) {
@@ -699,7 +699,7 @@ act({
     const f = (act, ic, name, key, m) => `<button class="fb" data-a="fn" data-f="${act}"${m ? ` data-m="${m}"` : ""}>${svg(ic)}<span>${name}</span>${key ? `<kbd>${key}</kbd>` : ""}</button>`;
     openModal(`<h2>Funciones</h2>
       <h3 class="fh">Cobrar</h3><div class="fgrid">
-      ${cobra ? f("pay", "money", "Efectivo", "F2", "efectivo") + f("pay", "money", "Yape", "F8", "yape") + f("pay", "money", "Plin", "F10", "plin") + f("pay", "money", "BCP", "", "bcp") + f("pay", "caja", "Tarjeta", "", "tarjeta") + f("split", "ventas", "Dividir pago", "F7") + f("pay", "cli", "Crédito", "", "credito") : ""}
+      ${cobra ? f("pay", "money", "Efectivo", "F9", "efectivo") + f("pay", "money", "Yape", "F10", "yape") + f("pay", "caja", "Tarjeta", "", "tarjeta") + f("split", "ventas", "Dividir pago", "F7") + f("pay", "cli", "Crédito", "", "credito") : ""}
       ${f("prevsave", "prev", "Guardar preventa", cobra ? "" : "F2")}${cobra ? f("prevload", "prev", "Cobrar preventa") : ""}
       </div>
       <h3 class="fh">Ticket</h3><div class="fgrid">
