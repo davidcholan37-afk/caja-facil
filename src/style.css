@@ -3777,3 +3777,6 @@ body.vtk[data-tab=venta] .paybox .paymini.pay2{width:100%}
 /* boleta: sin Subtotal ni IGV encima del total (pedido de David, 3 dic 2026); «+ Descuento» queda */
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot .sumx{display:none!important}
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot .trow{justify-content:flex-start!important}
+/* boleta: nombres de productos con Geist en minúsculas y mayúsculas (opción 1 elegida por David, 3 dic 2026); los precios siguen con letra de impresora */
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .nm b{font-family:"Geist",var(--f)!important;text-transform:none!important;font-weight:800!important;font-size:18px!important;letter-spacing:-.01em!important}
+@media (min-width:960px) and (max-width:1099px){html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .nm b{font-size:16.5px!important}}
