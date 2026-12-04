@@ -3428,8 +3428,8 @@ html[data-theme=dark] .rcres.ok{color:#8FE3AE}html[data-theme=dark] .rcres.short
 
 /* ===== Pantalla de venta «boleta» (3 dic 2026, elegida por David paso a paso: diseño tipo Square con el ticket a la
    izquierda, menú de íconos, fichas de color con iniciales (pinHtml en 10-ui), ticket «boleta de papel» con letras
-   grandes para leer de lejos, sin fotos en las líneas, cabecera en una fila y «Bloque de cobro oscuro» abajo con
-   Subtotal/IGV/Descuento, Total y solo Efectivo (F9) y Yape (F10)). Solo tema claro; el oscuro queda como antes.
+   grandes para leer de lejos, sin fotos en las líneas, cabecera en una fila y «Una sola tarjeta»: Subtotal/IGV/Descuento, Total
+   y solo Efectivo (F9) y Yape (F10) dentro del mismo ticket). Solo tema claro; el oscuro queda como antes.
    Armado desde los archivos del scratchpad ven/*.tpl.css; las reglas van en el orden en que se fueron probando. ===== */
 /* en todos los temas: solo dos botones de pago, lado a lado */
 html body.vtk.vtk[data-tab=venta] .paybox .paymini.pay2.pay2{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
@@ -3753,19 +3753,12 @@ html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .paybox .paymini .pm:is
   html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .bigtot b{font-size:38px!important}
 }
 
-/* Orden 2 «Bloque de cobro oscuro»: Subtotal, Total y botones juntos en un bloque negro */
+/* «Una sola tarjeta» (David, 3 dic 2026; antes «Bloque de cobro oscuro»): ticket, total y botones en una misma tarjeta crema */
 @media (min-width:960px){
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .cart-in{gap:0!important;background:#FFFDF6;border-radius:20px;box-shadow:0 0 0 1px #E4E6EA;overflow:hidden}
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .paper{box-shadow:none!important;border-radius:0!important}
-html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot{background:#111418!important;padding:12px 16px 4px!important;margin:0 10px!important;border-radius:18px 18px 0 0}
-html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot::before{display:none!important}
-html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot .sumx{color:#9AA3AA!important}html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot .sumx > span b{color:#fff!important}
-html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot .link[data-a=showdisc]{background:rgba(255,255,255,.1)!important;color:#C9F0D6!important}
-html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .bigtot{margin:4px 0 0!important;padding:4px 2px!important;min-height:0!important;background:none!important}
-html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .paybox{margin:0 10px 10px!important;padding:6px 16px 16px!important;background:#111418;border-radius:0 0 18px 18px}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .paybox{margin:0!important;padding:0 12px 12px!important;background:#FFFDF6}
 }
-@media (min-width:960px){html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot .sumx > span{color:#AEB6BE!important}}
-@media (min-width:960px) and (max-width:1099px){html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .paybox .paymini .pm:is(.efectivo,.yape){padding:0 12px!important;flex-wrap:nowrap!important;font-size:18px!important}}
 
 /* boleta: los dos botones sin monto (también en oscuro) y arreglos para celular */
 body.vtk[data-tab=venta] .paybox .paymini.pay2 .pm .pmx{display:none!important}
