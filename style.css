@@ -3864,3 +3864,56 @@ html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot .link[data-a
   html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .amt{white-space:nowrap!important}
 }
 @media (max-width:959px){html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .bigtot b{font-size:36px!important}html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .bigtot > span small{font-size:12px!important}}
+
+/* ===== Ticket «ultra» (David, 4 dic 2026): sobre el «Clover». Total abajo del ticket a la izquierda y Efectivo (F9) /
+   Yape (F10) uno sobre otro a la derecha; líneas más finas y legibles. ===== */
+@media (min-width:960px){
+/* tarjeta del ticket */
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .cart-in{position:relative!important;background:#EEF2EF!important;border-radius:22px!important;box-shadow:0 0 0 1px #DCE5DF!important;overflow:hidden}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .paper{background:transparent!important}
+/* cabecera blanca con «Ticket 1» grande */
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .rhead{margin:8px 8px 4px!important;padding:10px 12px!important;border-radius:16px!important;background:#fff!important;box-shadow:0 1px 2px rgba(15,42,29,.06)!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .rhead .tkn{font:800 20px var(--f)!important;letter-spacing:-.02em!important;color:#0F2A1D!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .rhead .who .seg{background:#EEF2EF!important;border:0!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .rhead .who .seg button.on{background:#0F4D32!important;color:#fff!important}
+/* líneas */
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .lines{padding:4px 8px 8px!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln,html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln.sel{position:relative;overflow:hidden;margin:0 0 6px!important;border-radius:14px!important;background:#fff!important;transition:transform .12s var(--ease-out,ease-out)}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln:not(.sel){grid-template-columns:52px minmax(0,1fr) auto 30px!important;box-shadow:0 1px 2px rgba(15,42,29,.06)!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln:not(.sel) .qc .qv{width:42px!important;min-width:42px!important;height:42px!important;border-radius:12px!important;background:#E6F2EA!important;color:#0F4D32!important;font:800 17px var(--f)!important;letter-spacing:-.02em!important;white-space:nowrap}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln.sel .qc .qv{width:auto!important;min-width:0!important;padding:0 8px!important;height:30px!important;border-radius:99px!important;background:#fff!important;color:#0F4D32!important;font:800 14px var(--f)!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .nm b{font:750 17px/1.2 var(--f)!important;color:#0F1F16!important;letter-spacing:-.01em}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .pu{font:550 13.5px var(--f)!important;color:#6B7F73!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .amt{font:800 19px var(--f)!important;color:#0F1F16!important;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .rm{width:30px!important;height:30px!important;border-radius:50%!important;color:#A9B7AE!important}
+@media (hover:hover) and (pointer:fine){html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .rm:hover{background:#FDECEC!important;color:#C62828!important}}
+/* la elegida: fondo verde muy suave, raya verde a la izquierda y píldora */
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln.sel{background:#F3FAF5!important;box-shadow:inset 0 0 0 2px #1D8A4E,0 10px 22px -16px rgba(15,77,50,.55)!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln.sel::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:0 4px 4px 0;background:#1D8A4E}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln.sel .amt{color:#0F4D32!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln.sel .rm{color:#C62828!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .lines:has(.ln)::after{background:transparent!important;padding:10px 0 6px!important;font:600 12.5px var(--f)!important;color:#8FA398!important}
+/* abajo: Total a la izquierda, Efectivo / Yape a la derecha uno sobre otro */
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot{position:relative!important;padding:6px 8px 8px!important;margin-right:calc(40% + 0px)!important;background:transparent!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot::before{display:none!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot{border:0!important;box-shadow:none!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .lines{border:0!important;box-shadow:none!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .bigtot{container-type:inline-size;display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:space-between!important;gap:4px!important;min-height:132px!important;margin:0!important;padding:14px 16px 12px!important;border-radius:18px!important;background:#0F4D32!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.07)!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .bigtot > span{display:flex!important;flex-direction:column!important;gap:2px!important;font:750 15px var(--f)!important;color:#A8D5B9!important;order:0}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .bigtot > span small{order:2;font:550 12.5px var(--f)!important;color:#A8D5B9!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .bigtot b{order:1;align-self:flex-start!important;font:800 min(46px,19cqi)/1 var(--f)!important;letter-spacing:-.045em!important;color:#fff!important;white-space:nowrap}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot .trow{position:absolute!important;top:16px!important;right:18px!important;left:auto!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot .link[data-a=showdisc]{min-height:26px!important;padding:0 10px!important;background:rgba(255,255,255,.14)!important;color:#D6F3E0!important;font:650 12px var(--f)!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .paybox{position:absolute!important;right:8px!important;bottom:8px!important;width:calc(40% - 12px)!important;margin:0!important;padding:0!important;background:transparent!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .paybox .paymini.pay2.pay2{grid-template-columns:1fr!important;gap:8px!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .paybox .paymini .pm:is(.efectivo,.yape){min-height:62px!important;height:62px;padding:0 14px!important;border-radius:16px!important;font:750 19px var(--f)!important;justify-content:flex-start!important;flex-wrap:nowrap!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .paybox .paymini .pm.efectivo{background:#22A45D!important}
+}
+@media (min-width:960px) and (max-width:1099px){
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln:not(.sel){grid-template-columns:48px minmax(0,1fr) auto 26px!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln:not(.sel) .qc .qv{width:38px!important;min-width:38px!important;height:38px!important;font-size:15.5px!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .nm b{font-size:16px!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .amt{font-size:17.5px!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .paybox .paymini .pm:is(.efectivo,.yape){font-size:17px!important;padding:0 10px!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot .trow{top:14px!important;right:14px!important}
+}
