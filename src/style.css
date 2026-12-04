@@ -3819,3 +3819,47 @@ html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .paybox .paymini .pm:no
 @media (min-width:960px) and (max-width:1099px){html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .bigtot b{font-size:42px!important}html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot .trow{left:90px;top:22px}html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .paybox .paymini .pm:is(.efectivo,.yape){min-height:62px!important;font-size:19px!important}}
 @media (max-width:959px){html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot .trow{position:static!important;margin-bottom:8px!important}html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot .link[data-a=showdisc]{background:#EEF6EF!important;color:#1D6B40!important}}
 @media (max-width:959px){html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .bigtot > span small{white-space:normal!important;overflow:visible!important}html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .bigtot b{font-size:38px!important}}
+
+/* ===== Ticket «Clover» (opción 2 elegida por David, 4 dic 2026; va encima del «boleta» pulido):  cada producto en su tarjeta, cantidad en círculo verde, total en tarjeta verde con el monto en grande */
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .paper,html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .cart-in,html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .paybox,html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .rhead,html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .lines:has(.ln)::after{background:#EEF2EF!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .rhead{background:#fff!important;border-radius:16px;margin:8px 8px 0;box-shadow:none!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .lines{padding:6px 8px!important}
+@media (min-width:960px){
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln,html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln.sel{grid-template-columns:52px minmax(0,1fr) auto 30px!important;margin:0 0 6px!important;padding:8px 12px 8px 8px!important;border:0!important;border-radius:14px!important;background:#fff!important;box-shadow:0 1px 2px rgba(15,42,29,.06)!important;min-height:60px!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .qc .qv{min-width:40px!important;width:40px;height:40px!important;border-radius:50%!important;background:#E3F1E8!important;color:#0F4D32!important;box-shadow:none!important;font:800 16px var(--f)!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .nm b{font:750 16.5px/1.2 var(--f)!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .pu{font:500 13.5px var(--f)!important;color:#6B7F73!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .amt{font:800 18px var(--f)!important;color:#0F2A1D!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln.sel{grid-template-columns:132px minmax(0,1fr) auto 30px!important;box-shadow:0 0 0 2px #1D8A4E,0 10px 20px -14px rgba(15,77,50,.5)!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln.sel .qc{border-radius:99px!important;height:40px!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln.sel .qc .qv{width:auto;border-radius:99px!important;background:#fff!important;padding:0 8px!important;height:32px!important}
+}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .lines:has(.ln)::after{background:transparent!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot{padding:0 8px 8px!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot::before{display:none!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .bigtot{background:#0F4D32!important;border-radius:18px!important;min-height:88px!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .bigtot > span small{color:#A8D5B9!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .bigtot b{font-family:var(--f)!important;font-weight:800!important;letter-spacing:-.045em!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot .link[data-a=showdisc]{background:rgba(255,255,255,.14)!important;color:#D6F3E0!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot .trow{top:12px;left:92px}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .paybox{padding:0 8px 8px!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .paybox .paymini .pm:is(.efectivo,.yape){border-radius:18px!important;min-height:70px!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .paybox .paymini .pm.efectivo{background:#22A45D!important}
+/* abajo ordenado en las 4 esquinas de la tarjeta verde: «Total» arriba a la izquierda, «+ Descuento» arriba a la derecha,
+   «6 productos · redondeo» abajo a la izquierda y el monto grande abajo a la derecha */
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot{position:relative!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot .trow{position:absolute!important;top:12px!important;left:auto!important;right:22px!important;margin:0!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .bigtot{display:flex!important;align-items:stretch!important;justify-content:space-between!important;min-height:104px!important;padding:14px 20px 12px!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .bigtot > span{display:flex!important;flex-direction:column!important;justify-content:space-between!important;padding:0!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .bigtot > span{font:750 20px var(--f)!important;color:#fff!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .bigtot > span small{font:550 13px var(--f)!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .bigtot b{align-self:flex-end!important;line-height:.95!important;font-size:50px!important;white-space:nowrap}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot .link[data-a=showdisc]{min-height:30px!important;padding:0 12px!important}
+@media (min-width:960px) and (max-width:1099px){
+  html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .bigtot{min-height:96px!important;padding:12px 16px 10px!important}
+  html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .bigtot b{font-size:42px!important}
+  html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot .trow{right:16px!important;top:10px!important}
+  html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln.sel{grid-template-columns:116px minmax(0,1fr) auto 26px!important}
+  html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .amt{white-space:nowrap!important}
+}
+@media (max-width:959px){html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .bigtot b{font-size:36px!important}html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .bigtot > span small{font-size:12px!important}}
