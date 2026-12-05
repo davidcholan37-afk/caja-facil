@@ -22,17 +22,25 @@ VIEWS.ventas = function viewSales(v) {
   v.innerHTML = `<div class="ph"><h1>Ventas</h1>${can("reportes") ? `<button class="btn sec sm" data-a="vcsv">Exportar CSV</button>` : ""}</div>
     <div class="seg tabs2">${T.map(([k, l]) => `<button class="${ui.vtab === k ? "on" : ""}" data-a="vtab" data-t="${k}">${l}</button>`).join("")}</div>
     ${ui.vtab === "prev" || ui.vtab === "desp" ? "" : rangeBar()}
-    ${ui.vtab === "ventas" ? `<input class="inp" id="vq" type="search" placeholder="Número, cliente o producto" value="${esc(ui.vq)}" style="margin-bottom:10px">
-      <details class="box" ${ui.vdoc || ui.vuser ? "open" : ""}><summary><b>Filtrar</b><small>Por tipo de comprobante o por usuario</small></summary><div class="filters" style="margin-top:8px">
-      <select class="inp" data-in="vdoc"><option value="">Todos los comprobantes</option>${Object.entries(DOCS).map(([k, n]) => `<option value="${k}" ${ui.vdoc === k ? "selected" : ""}>${n}</option>`).join("")}</select>
-      <select class="inp" data-in="vuser"><option value="">Todos los usuarios</option>${DB.users.map((u) => `<option value="${u.id}" ${ui.vuser === u.id ? "selected" : ""}>${esc(u.name)}</option>`).join("")}</select></div></details>` : ""}
+    ${ui.vtab === "ventas" ? `<div class="vbar"><label class="vsrch">${svg("search")}<input class="inp" id="vq" type="search" placeholder="Buscar número, cliente o producto" value="${esc(ui.vq)}" autocomplete="off"></label>
+      <details class="vfil" ${ui.vdoc || ui.vuser ? "open" : ""}><summary>Filtrar${ui.vdoc || ui.vuser ? " ·" : ""}</summary><div class="vfilin">
+      <select class="inp" data-in="vdoc" aria-label="Comprobante"><option value="">Todos los comprobantes</option>${Object.entries(DOCS).map(([k, n]) => `<option value="${k}" ${ui.vdoc === k ? "selected" : ""}>${n}</option>`).join("")}</select>
+      <select class="inp" data-in="vuser" aria-label="Usuario"><option value="">Todos los usuarios</option>${DB.users.map((u) => `<option value="${u.id}" ${ui.vuser === u.id ? "selected" : ""}>${esc(u.name)}</option>`).join("")}</select></div></details></div>` : ""}
     <div id="vlist"></div>`;
   paintVList(from, to);
 };
+// Fila de venta «tipo Square» (rediseño de Ventas, 4 dic 2026): hora · comprobante · cliente · cómo pagó · monto
 function saleRow(s) {
-  const ret = retTotal(s), cr = paysOf(s).some((p) => p.m === "credito");
-  return `<button class="it" data-a="sale" data-id="${s.id}"><span class="dt ${s.doc.type}">${s.doc.type === "NV" ? "NV" : s.doc.type}</span><div class="t"><b>${docShort(s)}${s.cname ? " · " + esc(s.cname) : ""}</b><small>${dmy(s.date)} ${hhmm(s.t)} · ${esc(methodLabel(s))} · ${esc(s.uname || "")}${s.mesa ? " · Mesa " + s.mesa : ""}${s.prev ? " · Preventa " + s.prev : ""}</small>
-    ${s.void ? ` <span class="tag void">Anulada</span>` : ""}${ret ? ` <span class="tag low">Devolución ${money(ret)}</span>` : ""}${cr && !s.void ? ` <span class="tag">Crédito</span>` : ""}</div><div class="v num ${s.void ? "strike" : ""}">${money(s.total)}</div></button>`;
+  const ret = retTotal(s), ps = paysOf(s), cr = ps.some((p) => p.m === "credito");
+  const pay = ps.length > 1 ? "Dividido" : METHODS[ps[0].m] || ps[0].m;
+  const tag = s.void ? `<em class="vx">Anulada</em>` : ret ? `<em class="vx dv">Devolución ${money(ret)}</em>` : cr ? `<em class="vx cr">Fiado</em>` : "";
+  return `<button class="vrow${s.void ? " isvoid" : ""}" data-a="sale" data-id="${s.id}"><i class="pmi m-${ps[0].m}" aria-hidden="true"></i>
+    <span class="vcli"><b>${s.cname ? esc(s.cname) : "Público general"}</b><small>${hhmm(s.t)} · ${docShort(s)} · ${esc(pay)}</small></span>
+    <span class="vend"><b class="vamt num">${money(s.total)}</b>${tag}</span><svg class="vchev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>`;
+}
+function vDia(k) {
+  const t = dkey(), n = Math.round((pk(t) - pk(k)) / 864e5), d = pk(k), dia = `${PV_DOW[d.getDay()]} ${d.getDate()} de ${MONTHS[d.getMonth()]}${k.slice(0, 4) !== t.slice(0, 4) ? " de " + k.slice(0, 4) : ""}`;
+  return n <= 0 ? `Hoy <span>· ${dia}</span>` : n === 1 ? `Ayer <span>· ${dia}</span>` : dia.charAt(0).toUpperCase() + dia.slice(1);
 }
 function paintVList(from, to) {
   const el = $("#vlist"); if (!el) return;
@@ -60,8 +68,10 @@ function paintVList(from, to) {
   if (!can("reportes")) l = l.filter((s) => s.user === ui.user);
   l.sort((a, b) => b.t - a.t);
   const tot = r2(l.filter((s) => !s.void).reduce((a, s) => a + s.total - retTotal(s), 0));
-  el.innerHTML = l.length ? `<p class="muted" style="margin:4px 0 10px">${l.length} ${l.length === 1 ? "venta" : "ventas"} · neto ${money(tot)}</p><div class="list">${l.slice(0, 300).map(saleRow).join("")}</div>${l.length > 300 ? `<p class="muted">Mostrando 300. Exporta para ver todas.</p>` : ""}`
-    : `<div class="empty"><p>No hay ventas con esos filtros.</p></div>`;
+  // Agrupadas por día, con el total de cada día (como Square y Shopify POS)
+  const days = []; l.slice(0, 300).forEach((s) => { const d = days[days.length - 1]; if (d && d.k === s.date) d.l.push(s); else days.push({ k: s.date, l: [s] }); });
+  el.innerHTML = (l.length ? `<div class="vtab">${days.map((d) => { return `<div class="vday"><b>${vDia(d.k)}</b></div><div class="vgrp">${d.l.map(saleRow).join("")}</div>`; }).join("")}</div>${l.length > 300 ? `<p class="muted" style="margin-top:10px">Mostrando 300. Exporta para ver todas.</p>` : ""}`
+    : `<div class="empty"><h2>No hay ventas</h2><p>Prueba con otras fechas o borra la búsqueda.</p></div>`);
 }
 
 /* ---------- anular ---------- */

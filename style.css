@@ -3961,3 +3961,579 @@ html body .sbox.anula svg{color:#C62828!important}
 html body .sbox.anula input::placeholder{color:#B23A3A!important;opacity:1}
 html[data-theme=dark] body .sbox.anula{background:#3A1A1A!important}
 html body .sbox.anula #q,html body .sbox.anula #q:focus,html body .sbox.anula #q:focus-visible{outline:2px solid #C62828!important;outline-offset:0!important;box-shadow:none!important;border-color:#C62828!important;background:#FFF6F6!important;border-radius:inherit}
+
+/* ===== Ventas simple (4 dic 2026; David: «no tantas cosas, el cliente se puede marear»): una línea con lo vendido,
+   buscador + «Filtrar», y la lista por día: logo del pago · cliente con hora y número · monto. ===== */
+body[data-tab=ventas] .seg.tabs2{background:transparent!important;border:0!important;box-shadow:none!important;border-bottom:1px solid var(--hl)!important;border-radius:0!important;padding:0!important;gap:2px!important;justify-content:flex-start!important;margin-bottom:14px!important}
+body[data-tab=ventas] .seg.tabs2 button{flex:none!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;padding:10px 14px!important;color:var(--t2)!important;font:600 14.5px var(--f)!important;border-bottom:2.5px solid transparent!important;margin-bottom:-1px}
+body[data-tab=ventas] .seg.tabs2 button.on{color:var(--t1)!important;border-bottom-color:var(--ac,#1D8A4E)!important;font-weight:750!important}
+.vbar{display:flex;gap:8px;align-items:flex-start;margin-bottom:12px;max-width:860px}
+.vsrch{position:relative;display:block;flex:1;min-width:0}
+.vsrch svg{position:absolute;left:14px;top:50%;width:18px;height:18px;transform:translateY(-50%);color:var(--t3);pointer-events:none}
+.vsrch .inp{padding-left:42px!important;width:100%}
+.vfil{position:relative;flex:none}
+.vfil summary{list-style:none;display:flex;align-items:center;height:46px;padding:0 16px;border-radius:12px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--hl);color:var(--t1);font:650 14.5px var(--f);cursor:pointer}
+.vfil summary::-webkit-details-marker{display:none}
+.vfil[open] summary{box-shadow:inset 0 0 0 1.5px var(--ac,#1D8A4E)}
+.vfilin{position:absolute;right:0;top:52px;z-index:5;display:grid;gap:8px;width:260px;padding:10px;border-radius:14px;background:var(--s1);box-shadow:0 0 0 1px var(--hl),0 16px 30px -14px rgba(15,42,29,.35)}
+.vfilin .inp{font-size:14.5px!important}
+.vsum{display:flex;align-items:baseline;gap:8px;max-width:860px;margin:2px 0 6px;color:var(--t2);font:550 15px var(--f)}
+.vsum b{color:var(--t1);font:800 26px var(--f);letter-spacing:-.02em}
+.vtab{max-width:860px}
+.vday{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:14px 4px 6px;color:var(--t2);font:600 13px var(--f)}
+.vday > b{color:var(--t1);font:750 14.5px var(--f)}.vday > b span{color:var(--t3);font-weight:550}
+.vday > span b{color:var(--t2);font-weight:650}
+.vrow{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:14px;width:100%;min-height:64px;padding:10px 16px;border:0;background:var(--s1);color:var(--t1);text-align:left;cursor:pointer;font:inherit;box-shadow:inset 0 -1px 0 var(--hl)}
+.vday + .vrow{border-radius:14px 14px 0 0}
+.vrow:has(+ .vday),.vrow:last-child{border-radius:0 0 14px 14px;box-shadow:none}
+.vday + .vrow:has(+ .vday),.vday + .vrow:last-child{border-radius:14px}
+@media (hover:hover) and (pointer:fine){.vrow:hover{background:var(--hov)}}
+.vrow .pmi{width:36px;height:36px;border-radius:10px;background-size:19px}
+.vcli{display:flex;flex-direction:column;gap:2px;min-width:0}
+.vcli b{font:650 15.5px var(--f);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vcli small{color:var(--t3);font:500 13px var(--f);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vend{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.vamt{font:750 17px var(--f);letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.vx{font:650 11.5px var(--f);font-style:normal;color:#C62828}.vx.cr{color:#9A4A06}.vx.dv{color:#9A6A06}
+.vrow.isvoid .vamt{color:var(--t3);text-decoration:line-through}.vrow.isvoid .vcli b{color:var(--t3)}.vrow.isvoid .pmi{opacity:.45}
+@media (max-width:700px){.vfil summary{height:44px;padding:0 12px}.vsum b{font-size:22px}.vrow{padding:10px 12px;gap:12px}}
+
+/* Ventas: solo la lista, más bonita (David: «no pongas nada de vendiste, solo las ventas») */
+.vday{padding:18px 4px 8px!important}
+.vday > b{font:750 13px var(--f)!important;color:var(--t2)!important;letter-spacing:.01em}.vday > b span{color:var(--t3)!important}
+.vgrp{border-radius:18px;background:var(--s1);box-shadow:0 0 0 1px var(--hl),0 10px 24px -20px rgba(15,42,29,.45);overflow:hidden}
+.vgrp .vrow,.vgrp .vrow:last-child,.vday + .vrow{border-radius:0!important;background:transparent!important}
+.vgrp .vrow{grid-template-columns:44px minmax(0,1fr) auto 16px!important;gap:14px!important;min-height:70px!important;padding:12px 14px 12px 16px!important;box-shadow:none!important;transition:background-color .15s var(--ease-out,ease-out)}
+.vgrp .vrow + .vrow{box-shadow:inset 0 1px 0 var(--hl)!important}
+@media (hover:hover) and (pointer:fine){.vgrp .vrow:hover{background:var(--hov)!important}.vgrp .vrow:hover .vchev{transform:translateX(2px);color:var(--t2)}}
+.vgrp .vrow .pmi{width:44px;height:44px;border-radius:14px;background-size:22px}
+.vgrp .vrow .pmi.m-yape{background-size:cover}
+.vcli b{font-size:16px!important;font-weight:650!important}
+.vcli small{font-size:13px!important}
+.vamt{font-size:18px!important;font-weight:780!important}
+.vchev{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;color:var(--t3);transition:transform .15s var(--ease-out,ease-out)}
+.vx{display:inline-block;padding:2px 8px;border-radius:99px;background:#FDECEC}.vx.cr{background:#FDF1E3}.vx.dv{background:#FBF3DE}
+html[data-theme=dark] .vx{background:#3A1A1A}html[data-theme=dark] .vx.cr{background:#3A2A14}html[data-theme=dark] .vx.dv{background:#3A3214}
+@media (max-width:700px){.vgrp .vrow{grid-template-columns:40px minmax(0,1fr) auto!important;padding:12px!important}.vgrp .vrow .pmi{width:40px;height:40px}.vchev{display:none}}
+
+/* ===================== Rediseño del 4 dic 2026 (elegido por David paso a paso) ===================== */
+/* ===== Ticket «profesional» con el total arriba (visor), tabla limpia y Efectivo/Yape más bajos (solo tema claro, ≥960 px) ===== */
+/* Ticket «pro»: una sola hoja blanca tipo boleta, líneas separadas por puntitos, colores suaves */
+@media (min-width:960px){
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .cart-in{background:linear-gradient(180deg,#EEF3F0,#E8EFEA)!important;box-shadow:0 0 0 1px #DCE5DF,0 20px 40px -32px rgba(15,42,29,.35)!important;border-radius:24px!important}
+/* cabecera */
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .rhead{margin:8px 8px 0!important;padding:10px 10px 10px 14px!important;border-radius:18px 18px 0 0!important;background:#fff!important;box-shadow:none!important;border-bottom:1px solid #EDF2EF!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .rhead .tkn{font:800 20px var(--f)!important;letter-spacing:-.025em!important;color:#13241A!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .rhead .tkn svg{opacity:.35;width:14px!important;height:14px!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .rhead .who .cl{background:#F4F7F5!important;border-radius:99px!important;padding:4px 10px 4px 4px!important;min-width:0;box-shadow:inset 0 0 0 1px #E4EBE6!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .rhead .who .cl .av{background:#fff!important;box-shadow:inset 0 0 0 1px #DDE6E0!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .rhead .who .cl b{font:700 13px var(--f)!important;white-space:nowrap;color:#1D2E24!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .rhead .who .seg{background:#F1F5F2!important;border-radius:12px!important;padding:3px!important;box-shadow:none!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .rhead .who .seg button{border-radius:9px!important;color:#5A6E62!important;font:650 12.5px var(--f)!important;padding:0 7px!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .rhead .who .seg button.on{background:#fff!important;color:#13241A!important;font-weight:750!important;box-shadow:0 1px 3px rgba(15,42,29,.14),0 0 0 1px rgba(15,42,29,.04)!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .rhead .racts .ib{border-radius:10px!important;color:#7A8C81!important}
+@media (hover:hover) and (pointer:fine){html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .rhead .racts .ib:hover{background:#F1F5F2!important;color:#13241A!important}}
+/* la hoja con las líneas */
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .lines{margin:0 8px!important;padding:6px 8px 10px!important;border-radius:0 0 18px 18px!important;background:#fff!important;box-shadow:0 10px 18px -16px rgba(15,42,29,.4)!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln,html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln.sel{margin:0!important;border-radius:14px!important;background:transparent!important;box-shadow:none!important;min-height:62px!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln:not(.sel){box-shadow:none!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln:not(.sel)::after{content:"";position:absolute;left:62px;right:6px;bottom:0;border-bottom:1.5px dotted #D5DFD9}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln:not(.sel):has(+ .ln.sel)::after,html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln:not(.sel):last-child::after{display:none}
+@media (hover:hover) and (pointer:fine){html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln:not(.sel):hover{background:#F7FAF8!important}}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln:not(.sel) .qc .qv{min-width:42px!important;width:auto!important;height:40px!important;padding:0 8px!important;border-radius:12px!important;background:#F1F6F3!important;box-shadow:inset 0 0 0 1px #E1EAE4!important;color:#1F6E46!important;font:800 16px var(--f)!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln .nm b{font:700 17px/1.2 var(--f)!important;color:#15241B!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln .pu{font:550 13px var(--f)!important;color:#7A8C81!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln .amt{font:800 19px var(--f)!important;color:#15241B!important;font-variant-numeric:tabular-nums}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln .rm{width:30px!important;height:30px!important;color:#B5C2BA!important;background:transparent!important}
+/* la elegida: menta suave, raya verde y píldora */
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln.sel{background:#EEF7F1!important;box-shadow:inset 0 0 0 1.5px #A9D6BC!important;margin:2px 0!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln.sel::before{background:#3A9A66!important;width:4px!important;top:12px!important;bottom:12px!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln.sel .qc{background:#3A9A66!important;box-shadow:0 6px 14px -8px rgba(58,154,102,.9)!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln.sel .qc .sb{color:#fff!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln.sel .qc .qv{color:#1F6E46!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln.sel .amt{color:#1F6E46!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln.sel .rm{color:#C25B5B!important}
+/* aviso para seguir escaneando */
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .lines:has(.ln)::after{content:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='14' viewBox='0 0 22 14' fill='%2395A89C'%3E%3Crect x='0' width='2' height='14'/%3E%3Crect x='4' width='1' height='14'/%3E%3Crect x='7' width='3' height='14'/%3E%3Crect x='12' width='1' height='14'/%3E%3Crect x='15' width='2' height='14'/%3E%3Crect x='19' width='1' height='14'/%3E%3Crect x='21' width='1' height='14'/%3E%3C/svg%3E") "   Escanea el siguiente producto"!important;white-space:pre!important;display:flex!important;align-items:center;justify-content:center;margin:10px 4px 2px!important;padding:12px!important;border-radius:14px!important;border:1.5px dashed #D3DED7!important;background:#FAFCFB!important;color:#8A9C91!important;font:650 13px var(--f)!important}
+/* total y botones */
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot{background:linear-gradient(160deg,#175C3D,#0F4D32)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 14px 26px -18px rgba(15,77,50,.9)!important;border-radius:20px!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot > span{color:#BFE3CD!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot > span small{color:#9CC9AE!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .paybox .paymini .pm:is(.efectivo,.yape){border-radius:18px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -3px 0 rgba(0,0,0,.14),0 10px 18px -14px rgba(15,42,29,.7)!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .paybox .paymini .pm.efectivo{background:linear-gradient(180deg,#2FA866,#26965A)!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .paybox .paymini .pm.yape{background:linear-gradient(180deg,#7E2C8F,#6C1F7C)!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .paybox .paymini .pm .kbd{background:rgba(255,255,255,.2)!important;color:#fff!important;border:0!important;box-shadow:inset 0 -1px 0 rgba(0,0,0,.15)!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .paybox .paymini .pm:active{transform:scale(.97)}
+}
+@media (min-width:960px) and (max-width:1099px){
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln:not(.sel)::after{left:56px}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln .nm b{font-size:16px!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln .amt{font-size:17.5px!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln:not(.sel) .qc .qv{min-width:38px!important;height:38px!important;font-size:15px!important}
+}
+/* total más grande (David: «se ve chiquito»); el tamaño baja solo si el monto es largo */
+@media (min-width:960px){
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot{min-height:150px!important;padding:16px 18px 14px!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot > span{font:750 16px var(--f)!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot b{font:800 min(72px,23cqi)/.95 var(--f)!important;letter-spacing:-.05em!important;margin-top:auto}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot b[data-n="9"]{font-size:min(64px,20cqi)!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot b[data-n="10"]{font-size:min(56px,17.5cqi)!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot b:is([data-n="11"],[data-n="12"],[data-n="13"]){font-size:min(48px,15cqi)!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .paybox .paymini .pm:is(.efectivo,.yape){min-height:71px!important;height:71px!important}
+}
+/* B «Visor arriba» (como la pantallita de los supermercados): el total grande arriba del ticket, siempre a la vista; abajo Efectivo | Yape */
+@media (min-width:960px){
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .rhead{order:0}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .tot{order:1;margin:0 8px!important;padding:0!important;background:#fff!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .lines{order:2;border-radius:0 0 18px 18px!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot{min-height:0!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;padding:14px 20px!important;border-radius:16px!important;margin:6px 6px 2px!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot > span{font-size:16px!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot b{margin:0!important;font-size:min(62px,12.5cqi)!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot b[data-n="9"]{font-size:min(58px,11.5cqi)!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot b[data-n="10"]{font-size:min(52px,10.5cqi)!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .tot{position:relative!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .tot .trow{display:block!important;position:absolute!important;top:20px!important;left:82px!important;right:auto!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .paybox{position:static!important;width:auto!important;padding:8px!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .paybox .paymini.pay2.pay2{grid-template-columns:1fr 1fr!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .paybox .paymini .pm:is(.efectivo,.yape){min-height:72px!important;height:72px!important;justify-content:center!important;font-size:21px!important}
+}
+/* ===== B mejorado: visor más trabajado ===== */
+@media (min-width:960px){
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .tot{margin:0 8px!important;padding:6px 6px 4px!important;background:#fff!important;border-bottom:1px solid #EDF2EF!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot{position:relative;overflow:hidden;display:grid!important;grid-template-columns:auto minmax(0,1fr)!important;grid-template-areas:"l b" "c b"!important;align-items:center!important;column-gap:16px!important;row-gap:2px!important;min-height:104px!important;margin:0!important;padding:16px 22px!important;border-radius:18px!important;
+  background:radial-gradient(120% 140% at 100% 0%,rgba(255,255,255,.10),transparent 55%),linear-gradient(135deg,#185E3F 0%,#0F4D32 60%,#0C432B 100%)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 0 0 1px rgba(255,255,255,.05),0 12px 24px -18px rgba(15,77,50,.9)!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 4px);pointer-events:none}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot > span{grid-area:l;display:flex!important;flex-direction:column!important;align-self:end;gap:3px!important;color:#CFEBDA!important;font:750 15px var(--f)!important;letter-spacing:.01em}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot > span small{display:inline-block!important;width:max-content;max-width:100%;padding:3px 8px!important;border-radius:99px!important;background:rgba(255,255,255,.10)!important;color:#BFE3CD!important;font:600 12px var(--f)!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot b{grid-area:b;justify-self:end!important;align-self:center!important;color:#fff!important;font-size:min(66px,13.5cqi)!important;letter-spacing:-.05em!important;text-shadow:0 2px 0 rgba(0,0,0,.12)}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot b[data-n="9"]{font-size:min(60px,12cqi)!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot b[data-n="10"]{font-size:min(54px,10.8cqi)!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot b:is([data-n="11"],[data-n="12"],[data-n="13"]){font-size:min(46px,9.5cqi)!important}
+/* + Descuento debajo de «Total» */
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .tot .trow{top:auto!important;bottom:22px!important;left:28px!important;z-index:2}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot > span{padding-bottom:30px}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .tot .link[data-a=showdisc]{min-height:26px!important;padding:0 11px!important;border-radius:99px!important;background:rgba(255,255,255,.14)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)!important;color:#E3F5EA!important;font:650 12px var(--f)!important}
+/* botones de abajo: más grandes, como teclas */
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .paybox{padding:8px!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .paybox .paymini.pay2.pay2{gap:8px!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .paybox .paymini .pm:is(.efectivo,.yape){min-height:76px!important;height:76px!important;border-radius:18px!important;font:750 22px var(--f)!important;justify-content:center!important;gap:12px!important}
+}
+@media (min-width:960px) and (max-width:1099px){
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot{min-height:92px!important;padding:12px 16px!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .tot .trow{left:22px!important;bottom:18px!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .paybox .paymini .pm:is(.efectivo,.yape){min-height:68px!important;height:68px!important;font-size:19px!important}
+}
+@media (min-width:960px){
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot{min-height:122px!important;grid-template-columns:minmax(0,max-content) minmax(0,1fr)!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot > span{padding-bottom:36px!important;align-self:center!important;max-width:200px}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot > span small{white-space:normal!important;line-height:1.35!important;border-radius:10px!important;padding:3px 8px!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .tot .trow{bottom:20px!important}
+}
+@media (min-width:960px) and (max-width:1099px){
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot{min-height:116px!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot > span{max-width:150px}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot b{font-size:min(58px,15cqi)!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot b[data-n="9"]{font-size:min(52px,13.5cqi)!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot b[data-n="10"]{font-size:min(46px,12cqi)!important}
+}
+@media (min-width:960px){
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot > span{max-width:200px!important;min-width:0!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot > span small{max-width:100%!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+}
+@media (min-width:960px) and (max-width:1099px){
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot > span{max-width:140px!important}
+}
+@media (min-width:1100px){html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot > span{max-width:250px!important}}
+/* ===== «Supermercado»: visor tipo pantalla de caja (fondo oscuro, números de caja), columnas con títulos, filas alternadas ===== */
+@media (min-width:960px){
+/* visor */
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot{background:linear-gradient(180deg,#0E2219,#0A1A12)!important;box-shadow:inset 0 0 0 1px rgba(143,217,174,.18),inset 0 1px 0 rgba(255,255,255,.06),0 12px 24px -18px rgba(5,20,12,.9)!important;border-radius:16px!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot::before{background:repeating-linear-gradient(0deg,rgba(143,217,174,.035) 0 1px,transparent 1px 3px)!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot::after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(80% 120% at 85% 50%,rgba(120,230,160,.10),transparent 60%);pointer-events:none}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot > span{color:#8FD9AE!important;font:700 12.5px var(--f)!important;letter-spacing:.14em!important;text-transform:uppercase}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot > span small{letter-spacing:0!important;text-transform:none!important;background:rgba(143,217,174,.10)!important;color:#A9DDBF!important;box-shadow:inset 0 0 0 1px rgba(143,217,174,.15)!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot b{font-family:"Geist Mono",ui-monospace,monospace!important;font-weight:600!important;letter-spacing:-.04em!important;color:#E4FAEC!important;text-shadow:0 0 18px rgba(120,230,160,.35),0 0 2px rgba(200,255,220,.4)!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .tot .link[data-a=showdisc]{background:rgba(143,217,174,.12)!important;color:#CFEFDC!important;box-shadow:inset 0 0 0 1px rgba(143,217,174,.2)!important}
+/* títulos de columnas como en las cajas grandes */
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .lines{padding-top:0!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .lines > .lh.lh{display:grid!important;grid-template-columns:52px minmax(0,1fr) 108px 30px!important;align-items:center;position:sticky!important;top:0;z-index:2;margin:0 -8px 4px!important;padding:9px 8px 8px!important;background:#F6F9F7!important;border-bottom:1px solid #E6EDE8!important;color:#7A8C81!important;font:700 11px var(--f)!important;letter-spacing:.08em!important;text-transform:uppercase}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .lines > .lh.lh span:nth-child(1){text-align:center}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .lines > .lh.lh span:nth-child(3){display:none}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .lines > .lh.lh span:nth-child(4){text-align:right;padding-right:2px}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln:not(.sel){grid-template-columns:52px minmax(0,1fr) 108px 30px!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln .amt{text-align:right!important;justify-self:end}
+/* filas alternadas, como el papel de las cajas */
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln:not(.sel):nth-child(odd of .ln){background:#FAFCFB!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln:not(.sel)::after{display:none!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln{border-radius:12px!important}
+/* números de la línea en letra de caja */
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln .amt{font-family:"Geist Mono",ui-monospace,monospace!important;font-weight:600!important;letter-spacing:-.03em!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln .pu{font-family:"Geist Mono",ui-monospace,monospace!important;font-size:12.5px!important;letter-spacing:-.02em}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln:not(.sel) .qc .qv{font-family:"Geist Mono",ui-monospace,monospace!important;font-weight:600!important}
+/* botones como teclas de caja */
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .paybox .paymini .pm:is(.efectivo,.yape){justify-content:flex-start!important;padding:0 18px!important;font:750 21px var(--f)!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .paybox .paymini .pm:is(.efectivo,.yape)::after{font-family:"Geist Mono",ui-monospace,monospace!important;margin-left:auto!important}
+}
+@media (min-width:960px) and (max-width:1099px){
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .lines > .lh.lh{grid-template-columns:48px minmax(0,1fr) 92px 26px!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln:not(.sel){grid-template-columns:48px minmax(0,1fr) 92px 26px!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .paybox .paymini .pm:is(.efectivo,.yape){padding:0 12px!important;font-size:18px!important}
+}
+@media (min-width:960px){
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot b{font-size:min(56px,11.5cqi)!important;letter-spacing:-.06em!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot b[data-n="9"]{font-size:min(50px,10.2cqi)!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot b[data-n="10"]{font-size:min(46px,9.2cqi)!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot b:is([data-n="11"],[data-n="12"],[data-n="13"]){font-size:min(40px,8.2cqi)!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot > span{max-width:190px!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .lines > .lh.lh span{font:inherit!important;letter-spacing:inherit!important;text-transform:inherit!important;color:inherit!important}
+}
+@media (min-width:960px) and (max-width:1099px){
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .lines > .lh.lh{grid-template-columns:48px minmax(0,1fr) 92px 26px!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot b{font-size:min(50px,13cqi)!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot b[data-n="9"]{font-size:min(44px,11.5cqi)!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot b[data-n="10"]{font-size:min(40px,10.4cqi)!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot > span{max-width:140px!important}
+}
+@media (min-width:960px){
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .lines > .lh.lh{padding:9px 16px 8px!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .lines > .lh.lh span:nth-child(3){display:none!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .lines > .lh.lh span:nth-child(4){text-align:right!important}
+}
+/* Efectivo y Yape más bajos para que quepan más productos (David) */
+@media (min-width:960px){
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .paybox{padding:6px 8px 8px!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .paybox .paymini.pay2.pay2{gap:6px!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .paybox .paymini .pm:is(.efectivo,.yape){min-height:52px!important;height:52px!important;border-radius:14px!important;font-size:18px!important;padding:0 14px!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .paybox .paymini .pm:is(.efectivo,.yape) img,html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .paybox .paymini .pm:is(.efectivo,.yape) svg{max-height:26px!important}
+}
+@media (min-width:960px) and (max-width:1099px){
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .paybox .paymini .pm:is(.efectivo,.yape){min-height:50px!important;height:50px!important;font-size:17px!important}
+}
+/* ===== Ticket «profesional» (tipo Lightspeed / Shopify POS): una tabla limpia, números alineados, visor sobrio ===== */
+@media (min-width:960px){
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .cart-in{background:#E9EEEB!important;box-shadow:0 0 0 1px #D9E1DC!important;border-radius:18px!important}
+/* cabecera */
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .rhead{margin:8px 8px 0!important;border-radius:12px 12px 0 0!important;border-bottom:1px solid #E7ECE9!important;padding:10px 12px!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .rhead .tkn{font:750 19px var(--f)!important;letter-spacing:-.02em!important}
+/* visor: sólido, sin brillo */
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .tot{margin:0 8px!important;padding:10px 12px!important;background:#fff!important;border-bottom:1px solid #E7ECE9!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot{background:#12291D!important;box-shadow:none!important;border-radius:12px!important;min-height:96px!important;padding:14px 20px!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot::before,html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot::after{display:none!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot > span{color:#9DB8A8!important;font:650 12px var(--f)!important;letter-spacing:.08em!important;text-transform:uppercase;padding-bottom:30px!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot > span small{background:transparent!important;box-shadow:none!important;padding:0!important;color:#C6D8CD!important;font:500 13px var(--f)!important;letter-spacing:0!important;text-transform:none!important;white-space:nowrap!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot b{font-family:var(--f)!important;font-weight:750!important;font-variant-numeric:tabular-nums!important;color:#fff!important;text-shadow:none!important;letter-spacing:-.035em!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .tot .link[data-a=showdisc]{background:transparent!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)!important;color:#E4EFE8!important;border-radius:8px!important}
+/* tabla */
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .lines{margin:0 8px!important;padding:0 0 8px!important;border-radius:0 0 12px 12px!important;background:#fff!important;box-shadow:none!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .lines > .lh.lh{margin:0 0 0!important;padding:8px 14px!important;background:#F7F9F8!important;border-bottom:1px solid #E7ECE9!important;color:#6F8177!important;font:650 11.5px var(--f)!important;letter-spacing:.04em!important;text-transform:uppercase}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln,html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln:not(.sel),html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln:not(.sel):nth-child(odd of .ln),html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln.sel{margin:0!important;border-radius:0!important;background:#fff!important;box-shadow:none!important;border-bottom:1px solid #EEF2F0!important;min-height:58px!important;padding-left:14px!important;padding-right:6px!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln:not(.sel)::after,html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln:not(.sel)::before{display:none!important}
+@media (hover:hover) and (pointer:fine){html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln:not(.sel):hover{background:#F7FAF8!important}}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln .nm b{font:650 16.5px/1.25 var(--f)!important;color:#15241B!important;text-transform:none!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln .amt,html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln .pu,html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln .qc .qv{font-family:var(--f)!important;font-variant-numeric:tabular-nums!important;letter-spacing:-.01em!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln .amt{font-weight:700!important;font-size:18px!important;color:#15241B!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln .pu{font-size:13px!important;color:#7A8C81!important;font-weight:500!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln:not(.sel) .qc .qv{min-width:38px!important;height:34px!important;border-radius:8px!important;background:#F2F5F3!important;box-shadow:none!important;color:#15241B!important;font-weight:700!important;font-size:15.5px!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln .rm{color:#AAB8AF!important}
+/* fila elegida */
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln.sel{background:#EFF7F2!important;box-shadow:inset 3px 0 0 #2F8A59!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln.sel::before{display:none!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln.sel .qc{background:#2F8A59!important;box-shadow:none!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln.sel .amt{color:#1F6E46!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .lines:has(.ln)::after{margin:10px 10px 0!important;border:1px dashed #D6DFDA!important;border-radius:10px!important;background:#FAFBFA!important;color:#8A9C91!important;font-weight:550!important}
+/* botones planos y sobrios */
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .paybox .paymini .pm:is(.efectivo,.yape){border-radius:12px!important;box-shadow:none!important;font:700 17px var(--f)!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .paybox .paymini .pm.efectivo{background:#2F8A59!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .paybox .paymini .pm.yape{background:#6E2381!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .paybox .paymini .pm .kbd{background:rgba(255,255,255,.18)!important;box-shadow:none!important;font-family:var(--f)!important;font-weight:650!important}
+}
+@media (min-width:960px){html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .lines > .lh.lh{padding:8px 6px 8px 14px!important}}
+@media (min-width:960px) and (max-width:1099px){
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot > span small{white-space:normal!important;line-height:1.3!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot > span{max-width:150px!important}
+}
+
+/* ===== Vitrina: al buscar, colores suaves con ficha del marcado abajo («Agregar al ticket») ===== */
+/* D v3: lista con más vida — fotitos con fondo de color, el marcado en verde oscuro bien visible, teclas como teclitas y abajo la ficha del marcado con Agregar */
+@media (min-width:960px){
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres{display:flex!important;flex-direction:column!important;gap:10px!important;padding-bottom:12px!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vlist{order:0;padding:0 8px 8px!important;overflow:hidden;align-self:stretch!important;width:auto!important;max-width:none!important}
+/* cabecera de la lista: teclas */
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vlist::before{content:"↑  ↓   para elegir            Enter   para agregar"!important;display:block!important;margin:0 -8px 8px!important;padding:11px 18px!important;background:linear-gradient(90deg,#F2F8F4,#fff)!important;border-bottom:1px solid #E6EEE9!important;color:#3B5144!important;font:700 12.5px var(--f)!important;white-space:pre!important;word-spacing:1px}
+/* fotitos con fondo de color que se turna */
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr .vth{width:56px!important;height:56px!important;border-radius:16px!important;box-shadow:none!important;background:#E5F4EA!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr:nth-child(5n+2) .vth{background:#FFEBD9!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr:nth-child(5n+3) .vth{background:#E3EFFC!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr:nth-child(5n+4) .vth{background:#FFF5CC!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr:nth-child(5n+5) .vth{background:#F2E6FA!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr .vth img{transform:scale(.86)}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr{grid-template-columns:56px minmax(0,1fr) auto!important;min-height:72px!important;background:#fff!important;border-bottom:1px solid #EEF3F0!important;border-radius:16px!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr:last-child{border-bottom:0!important}
+/* el marcado: verde oscuro, letras blancas, precio en verde limón */
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr.on{background:linear-gradient(100deg,#0F4D32,#17663F)!important;box-shadow:0 14px 26px -16px rgba(15,77,50,.9)!important;border-bottom-color:transparent!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr.on::before{display:none!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr.on b{color:#fff!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr.on mark{background:linear-gradient(transparent 55%,rgba(182,242,122,.45) 55%)!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr.on .vth{background:#fff!important;box-shadow:none!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr.on span.num{background:#B6F27A!important;color:#0F2A1C!important;font-size:24px!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr.on::after{right:20px!important;top:-8px!important;background:#B6F27A!important;color:#0F2A1C!important;box-shadow:0 0 0 2px #fff!important}
+/* abajo, la ficha del marcado (siempre a la vista) */
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vpv{order:1;align-self:stretch!important;max-width:none!important;position:sticky!important;bottom:0;z-index:3;display:grid!important;grid-template-columns:64px minmax(0,1fr) auto!important;grid-template-areas:"img h btn" "img c btn";column-gap:16px!important;row-gap:6px!important;align-items:center;margin:0 128px 0 0!important;padding:12px 12px 12px 12px!important;border:0!important;border-radius:22px!important;background:#10261A!important;box-shadow:0 0 0 10px var(--bgv,#F2F3F5),130px 0 0 10px var(--bgv,#F2F3F5),0 18px 34px -20px rgba(8,30,18,.9)!important;height:auto!important;width:auto!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vpv .vbig{grid-area:img;width:64px!important;height:64px!important;aspect-ratio:1!important;margin:0!important;border-radius:16px!important;background:#fff!important;padding:4px}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vpv h3{grid-area:h;margin:0!important;color:#fff!important;font:750 18px/1.2 var(--f)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vpv .vpp{display:none!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vpv .vch{grid-area:c;display:flex!important;flex-wrap:nowrap;overflow:hidden;gap:6px!important;margin:0!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vpv .vch span{white-space:nowrap;padding:3px 9px!important;border-radius:99px!important;border:0!important;background:rgba(255,255,255,.1)!important;color:#CFE3D6!important;font:650 12px var(--f)!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vpv .vbtn{grid-area:btn;min-height:56px!important;margin:0!important;padding:0 18px!important;border-radius:16px!important;background:#B6F27A!important;color:#0F2A1C!important;font:800 16px var(--f)!important;white-space:nowrap}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vpv .vbtn .kbd{background:rgba(15,42,28,.12)!important;color:#0F2A1C!important;border:0!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vpv .vbtn:active{transform:scale(.97)}
+}
+@media (min-width:960px) and (max-width:1099px){
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vlist::before{content:"↑ ↓ elegir     Enter agregar"!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr{grid-template-columns:46px minmax(0,1fr) auto!important;min-height:64px!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr .vth{width:46px!important;height:46px!important;border-radius:13px!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr.on span.num{font-size:20px!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vpv{grid-template-columns:52px minmax(0,1fr) auto!important;margin-right:118px!important;padding:10px!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vpv .vbig{width:52px!important;height:52px!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vpv .vch{display:none!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vpv{grid-template-areas:"img h btn" "img h btn"!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vpv .vbtn{padding:0 14px!important;font-size:15px!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vpv .vbtn .kbd{display:none!important}
+}
+@media (min-width:960px){html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vpv .vch span:nth-child(n+3){display:none!important}}
+/* ===== v4: colores suaves (pedido de David: «no pongas colores fuertes») ===== */
+@media (min-width:960px){
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vlist{border-radius:22px!important;background:#fff!important;box-shadow:0 1px 2px rgba(15,42,29,.05),0 12px 30px -22px rgba(15,42,29,.35)!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vlist::before{background:#FAFCFB!important;color:#6B7F73!important;font-weight:650!important}
+/* fotitos en tonos pastel más suaves */
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr .vth{background:#EEF7F1!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr:nth-child(5n+2) .vth{background:#FDF1E6!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr:nth-child(5n+3) .vth{background:#EDF3FB!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr:nth-child(5n+4) .vth{background:#FBF6E2!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr:nth-child(5n+5) .vth{background:#F5EFFA!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr b{font-weight:650!important;color:#1B2B22!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr span.num{background:#F7FAF8!important;box-shadow:inset 0 0 0 1px #E1E9E4!important;color:#1B2B22!important;font-weight:750!important}
+/* el marcado: menta suave con borde verde */
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr.on{background:#EDF7F1!important;box-shadow:inset 0 0 0 2px #7CC49B!important;border:0!important;outline:0!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr.on::before{display:block!important;left:-8px!important;width:4px!important;background:#3A9A66!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr.on b{color:#123222!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr.on mark{background:linear-gradient(transparent 55%,#CDEFD9 55%)!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr.on .vth{background:#fff!important;box-shadow:inset 0 0 0 1px #CFE6D8!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr.on span.num{background:#fff!important;box-shadow:inset 0 0 0 1.5px #7CC49B!important;color:#17603A!important;font-size:22px!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr.on::after{background:#DDF1E5!important;color:#17603A!important;box-shadow:0 0 0 2px #fff!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid mark{background:linear-gradient(transparent 58%,#DDF3E5 58%)!important}
+/* abajo: ficha blanca, botón verde tranquilo */
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vpv{background:#fff!important;box-shadow:0 0 0 10px #F2F3F5,130px 0 0 10px #F2F3F5,0 0 0 11px #F2F3F5,inset 0 0 0 1px #E1E9E4,0 16px 30px -22px rgba(15,42,29,.45)!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vpv .vbig{background:#F4F8F5!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vpv h3{color:#1B2B22!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vpv .vch span{background:#F1F5F2!important;color:#4F6457!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vpv .vbtn{background:#3A9A66!important;color:#fff!important;font-weight:750!important;box-shadow:0 8px 16px -10px rgba(58,154,102,.8)!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vpv .vbtn .kbd{background:rgba(255,255,255,.2)!important;color:#fff!important}
+}
+
+/* ===== Cobro «panel» (opción 2 mejorada): panel verde/morado a la izquierda con el total y los medios; un solo botón grande
+   «Cobrar S/ X» (Enter) y los billetes chicos en una fila; Yape con el número grande y «Ya llegó el Yape» ===== */
+/* 2 «Panel de cobro» (como Clover/Toast): a la izquierda un panel del color del medio con el total y los 2 medios uno encima del otro; a la derecha el vuelto */
+html body #modal .sheet.paym.paym:has(.paybody){--mc:#1D8A4E;--md:#0F4D32;width:min(840px,96vw)!important;max-width:96vw!important;display:grid!important;grid-template-columns:260px minmax(0,1fr)!important;grid-template-rows:auto auto 1fr auto!important;column-gap:22px!important;row-gap:0!important;padding:0 22px 0 0!important;border-radius:28px!important;overflow:hidden;background:#fff!important}
+html body #modal .sheet.paym.paym:has(.paybody):has(.mth.yape.on){--mc:#8A2C9C;--md:#5B1668}
+html body #modal .sheet.paym.paym:has(.paybody)::before{content:"";grid-column:1;grid-row:1/-1;background:linear-gradient(170deg,var(--mc),var(--md));transition:background .2s}
+html body #modal .sheet.paym.paym:has(.paybody) .payhead{grid-column:1;grid-row:1;z-index:1;display:block!important;margin:0!important;padding:26px 22px 18px!important;background:none!important;border:0!important;box-shadow:none!important}
+html body #modal .sheet.paym.paym:has(.paybody) .payhead .paytot span{color:rgba(255,255,255,.8)!important;font:650 15px var(--f)!important}
+html body #modal .sheet.paym.paym:has(.paybody) .payhead .paytot b{display:block;color:#fff!important;font:800 50px/1.05 var(--f)!important;letter-spacing:-.04em!important;margin-top:4px}
+html body #modal .sheet.paym.paym:has(.paybody) .payhead .tag{display:inline-block!important;margin-top:10px!important;background:rgba(255,255,255,.16)!important;color:#fff!important;border:0!important}
+html body #modal .sheet.paym.paym:has(.paybody) .methods{grid-column:1;grid-row:2;z-index:1;display:grid!important;grid-template-columns:1fr!important;gap:10px!important;margin:0!important;padding:0 18px 22px!important;border:0!important;background:none!important;box-shadow:none!important}
+html body #modal .sheet.paym.paym:has(.paybody) .mth{position:relative;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;height:66px!important;min-height:66px!important;padding:0 14px!important;border-radius:16px!important;border:0!important;background:rgba(255,255,255,.12)!important;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.22)!important;color:#fff!important}
+html body #modal .sheet.paym.paym:has(.paybody) .mth::before{width:36px!important;height:36px!important;flex:none}
+html body #modal .sheet.paym.paym:has(.paybody) .mth span{font:800 19px var(--f)!important;color:inherit!important}
+html body #modal .sheet.paym.paym:has(.paybody) .mth.efectivo::after{content:"F9"!important}
+html body #modal .sheet.paym.paym:has(.paybody) .mth.yape::after{content:"F10"!important}
+html body #modal .sheet.paym.paym:has(.paybody) .mth::after{display:block!important;position:static!important;margin-left:auto!important;width:auto!important;height:auto!important;padding:3px 7px!important;border-radius:6px!important;background:rgba(255,255,255,.18)!important;color:#fff!important;font:700 11.5px/1.2 var(--f)!important}
+html body #modal .sheet.paym.paym:has(.paybody) .mth.on{background:#fff!important;color:var(--md)!important;box-shadow:0 10px 24px -12px rgba(0,0,0,.5)!important}
+html body #modal .sheet.paym.paym:has(.paybody) .mth.on::after{background:var(--mc)!important;color:#fff!important}
+html body #modal .sheet.paym.paym:has(.paybody) .paybody{grid-column:2;grid-row:1/4;padding:26px 0 0!important;background:none!important;border:0!important;align-self:start}
+html body #modal .sheet.paym.paym:has(.paybody) .paybody::before{content:"¿Con cuánto paga?";display:block;margin:0 0 12px;color:#0F1F16;font:800 20px var(--f)}
+html body #modal .sheet.paym.paym:has(.paybody):has(.mth.yape.on) .paybody::before{content:"Yapea a este número"}
+html body #modal .sheet.paym.paym:has(.paybody) .bills{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important}
+html body #modal .sheet.paym.paym:has(.paybody) .bill{min-height:74px!important;border-radius:16px!important;border:0!important;background:#F6F9F7!important;box-shadow:inset 0 0 0 1.5px #DCE5DF!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:1px!important;text-align:left!important;padding:10px 16px!important}
+html body #modal .sheet.paym.paym:has(.paybody) .bill small{color:#5A6E62!important;font:650 13px var(--f)!important}
+html body #modal .sheet.paym.paym:has(.paybody) .bill b{font:800 24px/1.1 var(--f)!important;color:#0F1F16!important}
+html body #modal .sheet.paym.paym:has(.paybody) .bill em{font:750 14px var(--f)!important;color:#1D8A4E!important;font-style:normal!important;}
+html body #modal .sheet.paym.paym:has(.paybody) .bill.exact{grid-column:1/-1;min-height:78px!important;background:#1D8A4E!important;box-shadow:0 12px 22px -16px #1D8A4E!important}
+html body #modal .sheet.paym.paym:has(.paybody) .bill.exact small,html body #modal .sheet.paym.paym:has(.paybody) .bill.exact b,html body #modal .sheet.paym.paym:has(.paybody) .bill.exact em{color:#fff!important}
+html body #modal .sheet.paym.paym:has(.paybody) .bill.exact{flex-direction:row!important;align-items:center!important;gap:14px!important}
+html body #modal .sheet.paym.paym:has(.paybody) .bill.exact small{font-size:16px!important;font-weight:750!important}
+html body #modal .sheet.paym.paym:has(.paybody) .bill.exact em{margin-left:auto}
+html body #modal .sheet.paym.paym:has(.paybody) .bill.exact em::after{content:"Enter";margin-left:10px;padding:3px 7px;border-radius:6px;background:rgba(255,255,255,.22);color:#fff;font:700 11px var(--f)}
+html body #modal .sheet.paym.paym:has(.paybody) .payto{border-radius:20px!important;border:0!important;background:#F6EEF8!important;box-shadow:none!important;padding:22px!important}
+html body #modal .sheet.paym.paym:has(.paybody) #payok{min-height:66px!important;border-radius:18px!important;font:800 18px var(--f)!important;margin-top:14px!important}
+html body #modal .sheet.paym.paym:has(.paybody) .payfoot{grid-column:2;grid-row:4;margin:0!important;padding:14px 0 18px!important}
+@media (max-width:700px){
+html body #modal .sheet.paym.paym:has(.paybody){grid-template-columns:1fr!important;padding:0!important}
+html body #modal .sheet.paym.paym:has(.paybody)::before{grid-row:1/3}
+html body #modal .sheet.paym.paym:has(.paybody) .methods{grid-template-columns:1fr 1fr!important}
+html body #modal .sheet.paym.paym:has(.paybody) .paybody,html body #modal .sheet.paym.paym:has(.paybody) .payfoot{grid-column:1;grid-row:auto;padding-left:16px!important;padding-right:16px!important}
+}
+html body #modal .sheet.paym.paym:has(.paybody) .mth{grid-column:auto!important;grid-row:auto!important;flex:none!important;width:auto!important}
+html body #modal .sheet.paym.paym:has(.paybody) .bill.exact::after,html body #modal .sheet.paym.paym:has(.paybody) .bill.exact::before{all:unset!important}
+html body #modal .sheet.paym.paym:has(.paybody) .payto b{font-size:40px!important;white-space:nowrap!important;letter-spacing:.02em!important}
+html body #modal .sheet.paym.paym:has(.paybody) #payok{font-size:17px!important;white-space:nowrap}
+html body #modal .sheet.paym.paym:has(.paybody) .bill.exact{padding:10px 18px!important}
+html body #modal .sheet.paym.paym:has(.paybody) .payhead .tag{max-width:none!important;overflow:visible!important;white-space:nowrap!important}
+/* ===== mejoras ===== */
+html body #modal .sheet.paym.paym:has(.paybody){grid-template-columns:280px minmax(0,1fr)!important;column-gap:26px!important;padding-right:26px!important;border-radius:30px!important;box-shadow:0 40px 80px -30px rgba(8,30,18,.55)!important}
+/* panel: luz suave y círculos de fondo */
+html body #modal .sheet.paym.paym:has(.paybody)::before{background:radial-gradient(circle at 110% -10%,rgba(255,255,255,.22) 0 120px,transparent 121px),radial-gradient(circle at -20% 105%,rgba(255,255,255,.10) 0 150px,transparent 151px),linear-gradient(165deg,var(--mc),var(--md))!important}
+html body #modal .sheet.paym.paym:has(.paybody) .payhead{padding:30px 24px 20px!important}
+html body #modal .sheet.paym.paym:has(.paybody) .payhead .paytot span{font:700 14px var(--f)!important;letter-spacing:.01em;color:rgba(255,255,255,.85)!important}
+html body #modal .sheet.paym.paym:has(.paybody) .payhead .paytot b{font-size:56px!important;margin-top:6px!important;text-shadow:0 2px 0 rgba(0,0,0,.08)}
+html body #modal .sheet.paym.paym:has(.paybody) .payhead .tag{margin-top:12px!important;padding:5px 11px!important;border-radius:99px!important;font:700 12px var(--f)!important}
+html body #modal .sheet.paym.paym:has(.paybody) .methods{padding:4px 20px 26px!important;gap:10px!important}
+html body #modal .sheet.paym.paym:has(.paybody) .methods::before{content:"Paga con";display:block;margin:0 2px 2px;color:rgba(255,255,255,.7);font:700 12.5px var(--f)}
+html body #modal .sheet.paym.paym:has(.paybody) .mth{height:70px!important;min-height:70px!important;border-radius:18px!important;padding:0 14px 0 12px!important}
+html body #modal .sheet.paym.paym:has(.paybody) .mth::before{width:42px!important;height:42px!important;border-radius:12px!important}
+html body #modal .sheet.paym.paym:has(.paybody) .mth span{font-size:20px!important}
+html body #modal .sheet.paym.paym:has(.paybody) .mth.on{transform:translateX(4px);box-shadow:0 14px 28px -14px rgba(0,0,0,.55),0 0 0 3px rgba(255,255,255,.35)!important}
+html body #modal .sheet.paym.paym:has(.paybody) .mth:not(.on):hover{background:rgba(255,255,255,.2)!important}
+html body #modal .sheet.paym.paym:has(.paybody) .mth:active{transform:scale(.97)}
+/* derecha */
+html body #modal .sheet.paym.paym:has(.paybody) .paybody{padding-top:30px!important}
+html body #modal .sheet.paym.paym:has(.paybody) .paybody::before{margin-bottom:14px!important;font:800 22px var(--f)!important;letter-spacing:-.01em}
+html body #modal .sheet.paym.paym:has(.paybody) .bill.exact{min-height:86px!important;border-radius:20px!important;padding:12px 20px!important;background:linear-gradient(135deg,#22A35B,#16794A)!important;box-shadow:0 16px 28px -18px #16794A,inset 0 1px 0 rgba(255,255,255,.2)!important}
+html body #modal .sheet.paym.paym:has(.paybody) .bill.exact small{font:700 15px var(--f)!important;opacity:.9}
+html body #modal .sheet.paym.paym:has(.paybody) .bill.exact b{font:800 32px/1 var(--f)!important;letter-spacing:-.03em!important}
+html body #modal .sheet.paym.paym:has(.paybody) .bill.exact em{font:700 14px var(--f)!important}
+html body #modal .sheet.paym.paym:has(.paybody) .bill.exact em::after{padding:4px 8px!important;background:#fff!important;color:#16794A!important;font-weight:800!important}
+html body #modal .sheet.paym.paym:has(.paybody) .bills{gap:12px!important}
+html body #modal .sheet.paym.paym:has(.paybody) .bill:not(.exact){--bc:#B9A77A;position:relative;min-height:88px!important;border-radius:18px!important;padding:12px 16px 12px 24px!important;background:#fff!important;box-shadow:inset 0 0 0 1.5px #E1E9E4,0 6px 14px -12px rgba(15,42,29,.5)!important;overflow:hidden;gap:6px!important}
+html body #modal .sheet.paym.paym:has(.paybody) .bill:not(.exact)::before{all:unset!important;content:""!important;position:absolute!important;left:0!important;top:0!important;bottom:0!important;width:8px!important;background:var(--bc)!important}
+html body #modal .sheet.paym.paym:has(.paybody) .bill.b10{--bc:#3FA35A}
+html body #modal .sheet.paym.paym:has(.paybody) .bill.b20{--bc:#D9822B}
+html body #modal .sheet.paym.paym:has(.paybody) .bill.b50{--bc:#D2513A}
+html body #modal .sheet.paym.paym:has(.paybody) .bill.b100{--bc:#2F7FC1}
+html body #modal .sheet.paym.paym:has(.paybody) .bill.b200{--bc:#C2479B}
+html body #modal .sheet.paym.paym:has(.paybody) .bill:not(.exact) small{font:700 12px var(--f)!important;color:#6B8275!important}
+html body #modal .sheet.paym.paym:has(.paybody) .bill:not(.exact) b{font:800 28px/1 var(--f)!important;letter-spacing:-.02em!important}
+html body #modal .sheet.paym.paym:has(.paybody) .bill:not(.exact) em{display:inline-block!important;padding:4px 9px!important;border-radius:99px!important;background:#E6F4EA!important;color:#16794A!important;font:750 13.5px var(--f)!important}
+@media (hover:hover) and (pointer:fine){html body #modal .sheet.paym.paym:has(.paybody) .bill:not(.exact):hover{box-shadow:inset 0 0 0 2px var(--bc),0 10px 20px -14px rgba(15,42,29,.6)!important}}
+html body #modal .sheet.paym.paym:has(.paybody) .bill:active{transform:scale(.97)}
+html body #modal .sheet.paym.paym:has(.paybody) .paybody > .link[data-a=payother]{display:block!important;width:100%!important;margin:12px 0 0!important;padding:14px!important;border-radius:16px!important;border:1.5px dashed #BFD1C5!important;background:#F8FBF9!important;color:#0F4D32!important;font:750 15px var(--f)!important;text-align:center!important}
+/* yape */
+html body #modal .sheet.paym.paym:has(.paybody) .payto{position:relative;overflow:hidden;padding:24px 22px!important;border-radius:22px!important;background:linear-gradient(140deg,#8A2C9C,#5B1668)!important;color:#fff!important;text-align:center}
+html body #modal .sheet.paym.paym:has(.paybody) .payto::after{content:"";position:absolute;right:-40px;top:-40px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.1)}
+html body #modal .sheet.paym.paym:has(.paybody) .payto span{color:rgba(255,255,255,.85)!important;font:650 14px var(--f)!important}
+html body #modal .sheet.paym.paym:has(.paybody) .payto b{color:#fff!important;font:800 44px/1.15 var(--f)!important;letter-spacing:.04em!important}
+html body #modal .sheet.paym.paym:has(.paybody) .payto small{color:rgba(255,255,255,.8)!important;font:650 14px var(--f)!important}
+html body #modal .sheet.paym.paym:has(.paybody) #payok{min-height:72px!important;border-radius:20px!important;background:#00C48C!important;color:#08321F!important;font:800 18px var(--f)!important;box-shadow:0 16px 28px -18px #00A878!important}
+html body #modal .sheet.paym.paym:has(.paybody) #payok::before{content:"✓";display:inline-grid;place-items:center;width:28px;height:28px;margin-right:10px;border-radius:50%;background:#fff;color:#00A878;font:900 16px/1 var(--f);vertical-align:-5px}
+/* pie */
+html body #modal .sheet.paym.paym:has(.paybody) .payfoot{padding:16px 0 22px!important;display:flex!important;justify-content:space-between!important;align-items:center!important}
+html body #modal .sheet.paym.paym:has(.paybody) .payfoot .link[data-a=close]{padding:12px 16px!important;border-radius:14px!important;background:#F1F5F2!important;color:#3B5144!important;font:750 15px var(--f)!important}
+html body #modal .sheet.paym.paym:has(.paybody) .payfoot .link[data-a=split]{padding:12px 16px!important;border-radius:14px!important;border:1.5px solid #CFDDD4!important;background:#fff!important;font:750 15px var(--f)!important}
+@media (max-width:1099px){
+html body #modal .sheet.paym.paym:has(.paybody) .mth span{font-size:18px!important}
+html body #modal .sheet.paym.paym:has(.paybody) .mth::after{padding:2px 5px!important;font-size:10.5px!important}
+html body #modal .sheet.paym.paym:has(.paybody) .mth{gap:10px!important;padding:0 10px!important}
+html body #modal .sheet.paym.paym:has(.paybody){grid-template-columns:250px minmax(0,1fr)!important;column-gap:20px!important;padding-right:20px!important}
+html body #modal .sheet.paym.paym:has(.paybody) .payhead .paytot b{font-size:46px!important}
+html body #modal .sheet.paym.paym:has(.paybody) .bill:not(.exact){min-height:76px!important}
+html body #modal .sheet.paym.paym:has(.paybody) .bill:not(.exact) b{font-size:24px!important}
+html body #modal .sheet.paym.paym:has(.paybody) .payto b{font-size:36px!important}
+}
+@media (max-width:700px){
+html body #modal .sheet.paym.paym:has(.paybody){grid-template-columns:1fr!important;padding:0!important}
+html body #modal .sheet.paym.paym:has(.paybody) .mth.on{transform:none}
+html body #modal .sheet.paym.paym:has(.paybody) .payhead .paytot b{font-size:44px!important}
+html body #modal .sheet.paym.paym:has(.paybody) .methods::before{grid-column:1/-1}
+html body #modal .sheet.paym.paym:has(.paybody) .mth::after{display:none!important}
+html body #modal .sheet.paym.paym:has(.paybody) .mth span{font-size:17px!important}
+html body #modal .sheet.paym.paym:has(.paybody) .mth::before{width:34px!important;height:34px!important}
+html body #modal .sheet.paym.paym:has(.paybody) #payok{white-space:normal!important;font-size:16px!important}
+html body #modal .sheet.paym.paym:has(.paybody) .payto b{font-size:32px!important}
+html body #modal .sheet.paym.paym:has(.paybody) .paybody,html body #modal .sheet.paym.paym:has(.paybody) .payfoot{min-width:0!important;max-width:100%!important;box-sizing:border-box}
+html body #modal .sheet.paym.paym:has(.paybody) > *{min-width:0}
+}
+/* ===== v3: un solo botón principal, lo demás más chico (más rápido, menos confuso) ===== */
+html body #modal .sheet.paym.paym:has(.paybody) .paybody::before{content:none!important}
+html body #modal .sheet.paym.paym:has(.paybody):has(.mth.yape.on) .paybody::before{content:none!important}
+html body #modal .sheet.paym.paym:has(.paybody) .paybody{padding-top:26px!important}
+html body #modal .sheet.paym.paym:has(.paybody) .bills{grid-template-columns:repeat(4,1fr)!important;gap:8px!important}
+/* el botón principal: Cobrar exacto */
+html body #modal .sheet.paym.paym:has(.paybody) .bill.exact{order:0;grid-column:1/-1;display:grid!important;grid-template-columns:1fr auto!important;grid-template-areas:"b k" "e k";align-items:center!important;row-gap:4px!important;min-height:118px!important;padding:18px 22px!important;border-radius:22px!important;text-align:left!important}
+html body #modal .sheet.paym.paym:has(.paybody) .bill.exact small{display:none!important}
+html body #modal .sheet.paym.paym:has(.paybody) .bill.exact b{grid-area:b;font:800 40px/1 var(--f)!important;letter-spacing:-.035em!important}
+html body #modal .sheet.paym.paym:has(.paybody) .bill.exact b::before{content:"Cobrar ";font-weight:700;font-size:26px;letter-spacing:-.01em;opacity:.92}
+html body #modal .sheet.paym.paym:has(.paybody) .bill.exact em{grid-area:e;margin:0!important;font:650 15px var(--f)!important;opacity:.9}
+html body #modal .sheet.paym.paym:has(.paybody) .bill.exact em::after{content:none!important}
+html body #modal .sheet.paym.paym:has(.paybody) .bill.exact::after{all:unset!important;grid-area:k!important;display:grid!important;place-items:center!important;width:74px!important;height:74px!important;border-radius:18px!important;background:rgba(255,255,255,.18)!important;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35)!important;color:#fff!important;font:800 15px/1.1 var(--f)!important;text-align:center!important;content:"⏎\A Enter"!important;white-space:pre!important}
+/* billetes: secundarios, en una fila */
+html body #modal .sheet.paym.paym:has(.paybody) .bills::before{all:unset!important;order:1!important;grid-column:1/-1!important;display:block!important;margin:10px 2px 0!important;content:"¿Te dio billete? Toca y ve el vuelto"!important;color:#5A6E62!important;font:700 14px var(--f)!important}
+html body #modal .sheet.paym.paym:has(.paybody) .bill:not(.exact){order:2;min-height:78px!important;padding:10px 8px 10px 14px!important;border-radius:16px!important;gap:4px!important;align-items:flex-start!important}
+html body #modal .sheet.paym.paym:has(.paybody) .bill:not(.exact)::before{width:6px!important}
+html body #modal .sheet.paym.paym:has(.paybody) .bill:not(.exact) small{display:none!important}
+html body #modal .sheet.paym.paym:has(.paybody) .bill:not(.exact) b{font-size:24px!important}
+html body #modal .sheet.paym.paym:has(.paybody) .bill:not(.exact) em{padding:3px 7px!important;font-size:12.5px!important;white-space:nowrap}
+html body #modal .sheet.paym.paym:has(.paybody) .paybody > .link[data-a=payother]{margin-top:10px!important;padding:11px!important;font-size:14px!important;border-width:1.5px!important}
+/* pie más liviano */
+html body #modal .sheet.paym.paym:has(.paybody) .payfoot .link[data-a=close]{background:transparent!important;padding:10px 4px!important;color:#5A6E62!important}
+html body #modal .sheet.paym.paym:has(.paybody) .payfoot .link[data-a=close]::after{content:"Esc";margin-left:8px;padding:2px 6px;border-radius:5px;background:#EEF3F0;color:#5A6E62;font:700 11px var(--f)}
+html body #modal .sheet.paym.paym:has(.paybody) .payfoot .link[data-a=split]{border:0!important;background:#F1F5F2!important;padding:10px 14px!important;font-size:14px!important}
+/* Yape: número grande y el botón principal igual de grande */
+html body #modal .sheet.paym.paym:has(.paybody) .payto{padding:20px!important}
+html body #modal .sheet.paym.paym:has(.paybody) .payto b{font-size:46px!important}
+html body #modal .sheet.paym.paym:has(.paybody) #payok{min-height:96px!important;border-radius:22px!important;font-size:20px!important}
+/* el panel: medios más grandes, total aún más grande */
+html body #modal .sheet.paym.paym:has(.paybody) .payhead .paytot b{font-size:54px!important;white-space:nowrap!important}
+html body #modal .sheet.paym.paym:has(.paybody) .mth{height:76px!important;min-height:76px!important}
+@media (max-width:1099px){
+html body #modal .sheet.paym.paym:has(.paybody) .payhead .paytot b{font-size:48px!important}
+html body #modal .sheet.paym.paym:has(.paybody) .bill.exact b{font-size:34px!important}
+html body #modal .sheet.paym.paym:has(.paybody) .bill.exact b::before{font-size:22px}
+html body #modal .sheet.paym.paym:has(.paybody) .bill:not(.exact) b{font-size:21px!important}
+html body #modal .sheet.paym.paym:has(.paybody) .bill:not(.exact) em{font-size:11.5px!important;padding:3px 5px!important}
+html body #modal .sheet.paym.paym:has(.paybody) .payto b{font-size:38px!important}
+}
+@media (max-width:700px){
+html body #modal .sheet.paym.paym:has(.paybody) .bills{grid-template-columns:1fr 1fr!important}
+html body #modal .sheet.paym.paym:has(.paybody) .bill.exact{min-height:96px!important}
+html body #modal .sheet.paym.paym:has(.paybody) .bill.exact::after{width:56px!important;height:56px!important;content:"⏎"!important;font-size:22px!important}
+html body #modal .sheet.paym.paym:has(.paybody) .payhead .paytot b{font-size:44px!important}
+html body #modal .sheet.paym.paym:has(.paybody) .mth{height:64px!important;min-height:64px!important}
+html body #modal .sheet.paym.paym:has(.paybody) .payto b{font-size:32px!important}
+html body #modal .sheet.paym.paym:has(.paybody) #payok{min-height:76px!important;font-size:17px!important}
+}
+
+/* ===== Barra de arriba «de caja» (opción 1 «el negro», reemplaza al toldo; topBar() en 10-ui) ===== */
+@media (min-width:960px){
+body{--tld:44px!important}
+body::after,body[data-tienda]::before{display:none!important}
+#topbar{position:fixed;top:0;left:0;right:0;height:var(--tld);z-index:50;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:0 18px;font-family:var(--f)}
+#topbar .tb-l{display:flex;align-items:center;gap:10px;min-width:0}
+#topbar .tb-c{display:flex;align-items:center;gap:10px}
+#topbar .tb-r{display:flex;align-items:center;justify-content:flex-end;gap:14px}
+#topbar .tb-logo{display:none!important;place-items:center;width:28px;height:28px;border-radius:8px;font:850 12px var(--f)}
+#topbar .tb-name{font:800 15px "Archivo",var(--f);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#topbar .tb-chip,#topbar .tb-user,#topbar .tb-net{display:inline-flex;align-items:center;gap:7px;font:600 13px var(--f);white-space:nowrap}
+#topbar .tb-dot{width:8px;height:8px;border-radius:50%;background:#3DDC84}
+#topbar .tb-av{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;font:750 11px var(--f)}
+#topbar .tb-date{font:550 13px var(--f);white-space:nowrap}
+#topbar .tb-time{font:700 20px "Geist Mono",ui-monospace,monospace;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+/* el nombre y el estado ya van en la barra */
+html body[data-tab=venta] .brandrow{display:none!important}
+}
+@media (min-width:960px) and (max-width:1099px){#topbar .tb-date{display:none}#topbar .tb-user{display:none}}
+/* 1 «Barra de caja» (NCR / Toshiba de supermercado): oscura, nombre a la izquierda, cajero al centro, reloj grande a la derecha */
+@media (min-width:960px){
+#topbar{background:linear-gradient(180deg,#123A28,#0B2A1C);color:#E4F1E9;box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 2px 8px rgba(0,0,0,.25)}
+#topbar .tb-logo{background:#8BD448;color:#0B2A1C}
+#topbar .tb-chip{padding:5px 12px;border-radius:99px;background:rgba(139,212,72,.14);color:#CFF0B0}
+#topbar .tb-user{color:#BFD8C9}#topbar .tb-av{background:#2E6B4C;color:#fff}
+#topbar .tb-net{color:#9FCFB3}#topbar .tb-date{color:#9FB8A9}
+#topbar .tb-time{color:#fff;padding:3px 10px;border-radius:8px;background:rgba(0,0,0,.28);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+}
+@media (max-width:959px){#topbar{display:none}}
+@media (min-width:960px){
+#topbar .tb-chip.off{background:rgba(255,255,255,.08);color:#BFD0C6}#topbar .tb-chip.off .tb-dot{background:#9AA9A0}
+#topbar .tb-net.off{color:#FFB4A8}#topbar .tb-net.off .tb-dot{background:#FF6B57}
+html.rem #topbar .tb-c{visibility:hidden}
+}

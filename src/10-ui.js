@@ -308,7 +308,21 @@ function render() {
   document.body.dataset.tab = ui.tab;
   document.body.dataset.tienda = (DB.biz && DB.biz.name) || "Caja Fácil"; // cartel del toldo (CSS body::before)
   VIEWS[ui.tab]($("#view"));
+  topBar();
 }
+// Barra de arriba «de caja» (opción 1 elegida por David, 4 dic 2026; reemplaza al toldo; solo PC ≥960 px):
+// tienda a la izquierda, caja y cajero al centro, internet + fecha + hora a la derecha (como las cajas NCR de supermercado).
+const F_TBD = new Intl.DateTimeFormat("es-PE", { weekday: "long", day: "numeric", month: "long" });
+function topBar() {
+  let b = $("#topbar"); if (!b) { b = document.createElement("div"); b.id = "topbar"; document.body.appendChild(b); }
+  const u = typeof me === "function" ? me() : null, ab = typeof openShifts === "function" && openShifts().length > 0, on = navigator.onLine;
+  const d = F_TBD.format(new Date()), h = `<div class="tb-l"><b class="tb-name">${esc((DB.biz && DB.biz.name) || "Caja Fácil")}</b></div>
+    <div class="tb-c"><span class="tb-chip${ab ? "" : " off"}"><i class="tb-dot"></i>${ab ? "Caja abierta" : "Caja cerrada"}</span>${u ? `<span class="tb-user"><span class="tb-av">${esc((u.name || "?").charAt(0).toUpperCase())}</span>${esc(u.name || "")}</span>` : ""}</div>
+    <div class="tb-r"><span class="tb-net${on ? "" : " off"}"><i class="tb-dot"></i>${on ? "En línea" : "Sin internet"}</span><span class="tb-date">${d.charAt(0).toUpperCase() + d.slice(1)}</span><b class="tb-time num">${hhmm(Date.now())}</b></div>`;
+  if (b._h !== h) { b._h = h; b.innerHTML = h; }
+}
+setInterval(() => { if ($("#topbar") && !document.hidden) topBar(); }, 15000);
+window.addEventListener("online", () => topBar()); window.addEventListener("offline", () => topBar());
 function moreMenu() {
   const items = [["cli", "Clientes"], ["prov", "Proveedores", "caja"], ["rep", "Reportes", "reportes"], ["aj", "Ajustes", "ajustes"]].filter((x) => !x[2] || can(x[2]));
   openModal(`<h2>Más opciones</h2><div class="menu">${items.map(([t, l]) => `<button class="mi" data-a="tab" data-t="${t}"><span class="ic">${svg(t)}</span>${l}</button>`).join("")}

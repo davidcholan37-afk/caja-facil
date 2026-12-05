@@ -28,7 +28,7 @@ VIEWS.venta = function viewSale(v) {
   <div class="cartbar" id="cartbar" hidden></div>`;
   paintSale(); focusQ();
 };
-function paintSale() { if (ui.tab !== "venta" || !$("#grid")) return; paintCats(); paintGrid(); paintCart(); }
+function paintSale() { if (typeof topBar === "function") topBar(); if (ui.tab !== "venta" || !$("#grid")) return; paintCats(); paintGrid(); paintCart(); }
 // Más vendidos (30 días). Se recuerda mientras no cambien las ventas: antes recorría toda la historia en cada pintada.
 let topMemo = { k: "", v: [] };
 function topIds() {
