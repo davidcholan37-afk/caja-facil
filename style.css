@@ -2246,7 +2246,7 @@ html body.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .brandrow b{
 @media (min-width:960px){body{--tldg:var(--fv2,#1D8A4E);--tldw:#F7F3E8;--tldr:#0A3524}
 html[data-theme=dark] body{--tldg:#1F7A49;--tldw:#D9D4C6;--tldr:#06140D}
 #app{padding-top:var(--tld)}
-body::after{content:"";position:fixed;top:0;left:0;right:0;height:var(--tld);z-index:50;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.28) 0,rgba(255,255,255,0) 2px,rgba(0,0,0,.30) 5px) 0 0/100% 5px no-repeat,
+body::after{content:"";position:fixed;top:0;left:0;right:0;z-index:50;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.28) 0,rgba(255,255,255,0) 2px,rgba(0,0,0,.30) 5px) 0 0/100% 5px no-repeat,
       linear-gradient(var(--tldr),var(--tldr)) 0 0/100% 5px no-repeat,
       repeating-linear-gradient(45deg,rgba(255,255,255,.07) 0 1px,transparent 1px 3px) 0 5px/100% 17px no-repeat,
       repeating-linear-gradient(-45deg,rgba(0,0,0,.05) 0 1px,transparent 1px 3px) 0 5px/100% 17px no-repeat,
@@ -2257,8 +2257,8 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:var(--tld);z-i
       radial-gradient(ellipse 22px 10px at 66px 0,rgba(255,255,255,.16) 0,rgba(255,255,255,0) 45%,rgba(0,0,0,.14) 88%,rgba(0,0,0,0) 95%) 0 22px/88px 10px repeat-x,
       radial-gradient(ellipse 22px 10px at 22px 0,var(--tldg) 95%,transparent 100%) 0 22px/88px 10px repeat-x,
       radial-gradient(ellipse 22px 10px at 66px 0,var(--tldw) 95%,transparent 100%) 0 22px/88px 10px repeat-x,
-      repeating-linear-gradient(90deg,var(--tldg) 0 44px,var(--tldw) 44px 88px) 0 5px/100% 17px no-repeat;filter:drop-shadow(0 4px 4px rgba(0,0,0,.18))}
-body[data-tienda]::before{content:attr(data-tienda);position:fixed;top:3px;left:50%;transform:translateX(-50%);z-index:51;pointer-events:none;max-width:min(60vw,560px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-sizing:border-box;padding:3px 18px 4px;border-radius:0 0 10px 10px;background:linear-gradient(#FFFDF6,#F1EAD6);color:#0F4D32;font:800 13px/1.2 "Archivo",var(--f);letter-spacing:.06em;text-transform:uppercase;box-shadow:0 0 0 1.5px var(--tldr),0 4px 8px rgba(0,0,0,.25)}
+      repeating-linear-gradient(90deg,var(--tldg) 0 44px,var(--tldw) 44px 88px) 0 5px/100% 17px no-repeat}
+body[data-tienda]::before{content:attr(data-tienda);position:fixed;left:50%;transform:translateX(-50%);z-index:51;pointer-events:none;max-width:min(60vw,560px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-sizing:border-box;text-transform:uppercase}
 html[data-theme=dark] body[data-tienda]::before{background:linear-gradient(#E9E3D2,#D6CDB6);color:#0B2A1D}
 html body.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .brandrow b{display:none!important}}
 .fullbtn .fsout{display:none!important}
@@ -3570,9 +3570,7 @@ html body #modal .sheet.paym.paym:has(.paybody) .payhead .paytot b{font-size:44p
 html body #modal .sheet.paym.paym:has(.paybody) .mth{height:64px!important;min-height:64px!important}
 html body #modal .sheet.paym.paym:has(.paybody) .payto b{font-size:32px!important}
 html body #modal .sheet.paym.paym:has(.paybody) #payok{min-height:76px!important;font-size:17px!important}}
-@media (min-width:960px){body{--tld:44px!important}
-body::after,body[data-tienda]::before{display:none!important}
-#topbar{position:fixed;top:0;left:0;right:0;height:var(--tld);z-index:50;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:0 18px;font-family:var(--f)}
+@media (min-width:960px){#topbar{position:fixed;top:0;left:0;right:0;height:var(--tld);z-index:50;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:0 18px;font-family:var(--f)}
 #topbar .tb-l{display:flex;align-items:center;gap:10px;min-width:0}
 #topbar .tb-c{display:flex;align-items:center;gap:10px}
 #topbar .tb-r{display:flex;align-items:center;justify-content:flex-end;gap:14px}
@@ -3582,8 +3580,7 @@ body::after,body[data-tienda]::before{display:none!important}
 #topbar .tb-dot{width:8px;height:8px;border-radius:50%;background:#3DDC84}
 #topbar .tb-av{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;font:750 11px var(--f)}
 #topbar .tb-date{font:550 13px var(--f);white-space:nowrap}
-#topbar .tb-time{font:700 20px "Geist Mono",ui-monospace,monospace;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-html body[data-tab=venta] .brandrow{display:none!important}}
+#topbar .tb-time{font:700 20px "Geist Mono",ui-monospace,monospace;letter-spacing:-.02em;font-variant-numeric:tabular-nums}}
 @media (min-width:960px) and (max-width:1099px){#topbar .tb-date{display:none}
 #topbar .tb-user{display:none}}
 @media (min-width:960px){#topbar{background:linear-gradient(180deg,#123A28,#0B2A1C);color:#E4F1E9;box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 2px 8px rgba(0,0,0,.25)}
@@ -3617,3 +3614,29 @@ html:not([data-theme=dark]) body[data-tab] #app .side .sidefoot :is(.sidehide,.t
 html:not([data-theme=dark]) body[data-tab] #app .side .sidefoot :is(.sidehide,.themebtn) > span,html:not([data-theme=dark]) body[data-tab] #app .side .sidefoot .uchip .un{display:none!important}}
 @media (min-width:960px) and (max-height:760px){html:not([data-theme=dark]) body[data-tab] #app #sideNav .tab{min-height:50px!important}
 html:not([data-theme=dark]) body[data-tab] #app #sideNav .tab .ic{height:30px!important}}
+@media (min-width:960px){#topbar{display:none!important}
+html body[data-tab=venta] .brandrow{display:flex!important}
+body::after,body[data-tienda]::before{display:block!important}}
+@media (min-width:960px){body{--tld:38px!important}
+body::after{height:var(--tld)!important;filter:drop-shadow(0 5px 6px rgba(0,0,0,.22))!important;background:radial-gradient(circle 2px at 44px 4px,#E8F2EC 0,#9FB8A9 60%,transparent 75%) 0 0/88px 8px repeat-x,
+      
+      linear-gradient(180deg,#3E6B55 0,#12402B 35%,#062619 70%,#031A10 100%) 0 0/100% 8px no-repeat,
+      
+      linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,0)) 0 8px/100% 6px no-repeat,
+      
+      linear-gradient(180deg,rgba(255,255,255,0) 0,rgba(255,255,255,.14) 55%,rgba(0,0,0,.10) 100%) 0 8px/100% 19px no-repeat,
+      
+      repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 4px,transparent 4px 8px) 0 25px/100% 1px no-repeat,
+      linear-gradient(rgba(0,0,0,.22),rgba(0,0,0,.22)) 0 27px/100% 1px no-repeat,
+      
+      radial-gradient(ellipse 22px 11px at 22px 0,rgba(255,255,255,.22) 0,rgba(255,255,255,0) 40%,rgba(0,0,0,.18) 85%,transparent 96%) 0 27px/88px 11px repeat-x,
+      radial-gradient(ellipse 22px 11px at 66px 0,rgba(255,255,255,.22) 0,rgba(255,255,255,0) 40%,rgba(0,0,0,.14) 85%,transparent 96%) 0 27px/88px 11px repeat-x,
+      radial-gradient(ellipse 22px 11px at 22px 0,var(--tldg) 95%,transparent 100%) 0 27px/88px 11px repeat-x,
+      radial-gradient(ellipse 22px 11px at 66px 0,var(--tldw) 95%,transparent 100%) 0 27px/88px 11px repeat-x,
+      
+      repeating-linear-gradient(90deg,
+        color-mix(in srgb,var(--tldg) 70%,#000) 0,var(--tldg) 7px,color-mix(in srgb,var(--tldg) 78%,#fff) 20px,var(--tldg) 34px,color-mix(in srgb,var(--tldg) 72%,#000) 44px,
+        color-mix(in srgb,var(--tldw) 82%,#000) 44px,var(--tldw) 51px,#fff 64px,var(--tldw) 78px,color-mix(in srgb,var(--tldw) 84%,#000) 88px) 0 8px/100% 19px no-repeat!important}
+body[data-tienda]::before{top:6px!important;padding:4px 22px 5px!important;border-radius:6px!important;background:radial-gradient(circle 2.2px at 9px 50%,#7C8B83 0,#C9D3CD 55%,transparent 70%) 0 0/100% 100% no-repeat,
+      radial-gradient(circle 2.2px at calc(100% - 9px) 50%,#7C8B83 0,#C9D3CD 55%,transparent 70%) 0 0/100% 100% no-repeat,
+      linear-gradient(180deg,#FFFFFF,#F3EEDF 55%,#E6DEC6)!important;color:#0C3E28!important;font:850 13.5px/1.2 "Archivo",var(--f)!important;font-stretch:108%!important;letter-spacing:.09em!important;box-shadow:0 0 0 1.5px #0A3524,inset 0 1px 0 #fff,inset 0 -2px 0 rgba(0,0,0,.08),0 6px 10px -2px rgba(0,0,0,.35)!important}}

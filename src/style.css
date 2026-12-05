@@ -4563,3 +4563,43 @@ html.rem #topbar .tb-c{visibility:hidden}
   html:not([data-theme=dark]) body[data-tab] #app #sideNav .tab{min-height:50px!important}
   html:not([data-theme=dark]) body[data-tab] #app #sideNav .tab .ic{height:30px!important}
 }
+
+/* ===== Vuelve el toldo, mejorado («Lona de verdad»; David, 5 dic 2026: «mejor un toldo como el anterior pero mejorado»).
+   La barra «de caja» (#topbar) queda escondida; el nombre y «En línea» vuelven arriba del buscador. ===== */
+@media (min-width:960px){
+  #topbar{display:none!important}
+  html body[data-tab=venta] .brandrow{display:flex!important}
+  body::after,body[data-tienda]::before{display:block!important}
+}
+@media (min-width:960px){
+  body{--tld:38px!important}
+  body::after{height:var(--tld)!important;filter:drop-shadow(0 5px 6px rgba(0,0,0,.22))!important;
+    background:
+      /* remaches del fierro */
+      radial-gradient(circle 2px at 44px 4px,#E8F2EC 0,#9FB8A9 60%,transparent 75%) 0 0/88px 8px repeat-x,
+      /* fierro */
+      linear-gradient(180deg,#3E6B55 0,#12402B 35%,#062619 70%,#031A10 100%) 0 0/100% 8px no-repeat,
+      /* sombra del fierro sobre la lona */
+      linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,0)) 0 8px/100% 6px no-repeat,
+      /* brillo de la tela */
+      linear-gradient(180deg,rgba(255,255,255,0) 0,rgba(255,255,255,.14) 55%,rgba(0,0,0,.10) 100%) 0 8px/100% 19px no-repeat,
+      /* costura del faldón */
+      repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 4px,transparent 4px 8px) 0 25px/100% 1px no-repeat,
+      linear-gradient(rgba(0,0,0,.22),rgba(0,0,0,.22)) 0 27px/100% 1px no-repeat,
+      /* ondas del faldón con relieve */
+      radial-gradient(ellipse 22px 11px at 22px 0,rgba(255,255,255,.22) 0,rgba(255,255,255,0) 40%,rgba(0,0,0,.18) 85%,transparent 96%) 0 27px/88px 11px repeat-x,
+      radial-gradient(ellipse 22px 11px at 66px 0,rgba(255,255,255,.22) 0,rgba(255,255,255,0) 40%,rgba(0,0,0,.14) 85%,transparent 96%) 0 27px/88px 11px repeat-x,
+      radial-gradient(ellipse 22px 11px at 22px 0,var(--tldg) 95%,transparent 100%) 0 27px/88px 11px repeat-x,
+      radial-gradient(ellipse 22px 11px at 66px 0,var(--tldw) 95%,transparent 100%) 0 27px/88px 11px repeat-x,
+      /* rayas con curva de luz */
+      repeating-linear-gradient(90deg,
+        color-mix(in srgb,var(--tldg) 70%,#000) 0,var(--tldg) 7px,color-mix(in srgb,var(--tldg) 78%,#fff) 20px,var(--tldg) 34px,color-mix(in srgb,var(--tldg) 72%,#000) 44px,
+        color-mix(in srgb,var(--tldw) 82%,#000) 44px,var(--tldw) 51px,#fff 64px,var(--tldw) 78px,color-mix(in srgb,var(--tldw) 84%,#000) 88px) 0 8px/100% 19px no-repeat!important}
+  body[data-tienda]::before{top:6px!important;padding:4px 22px 5px!important;border-radius:6px!important;
+    background:
+      radial-gradient(circle 2.2px at 9px 50%,#7C8B83 0,#C9D3CD 55%,transparent 70%) 0 0/100% 100% no-repeat,
+      radial-gradient(circle 2.2px at calc(100% - 9px) 50%,#7C8B83 0,#C9D3CD 55%,transparent 70%) 0 0/100% 100% no-repeat,
+      linear-gradient(180deg,#FFFFFF,#F3EEDF 55%,#E6DEC6)!important;
+    color:#0C3E28!important;font:850 13.5px/1.2 "Archivo",var(--f)!important;font-stretch:108%!important;letter-spacing:.09em!important;
+    box-shadow:0 0 0 1.5px #0A3524,inset 0 1px 0 #fff,inset 0 -2px 0 rgba(0,0,0,.08),0 6px 10px -2px rgba(0,0,0,.35)!important}
+}
