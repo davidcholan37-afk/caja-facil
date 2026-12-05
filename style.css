@@ -3917,3 +3917,40 @@ html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .amt{font-siz
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .paybox .paymini .pm:is(.efectivo,.yape){font-size:17px!important;padding:0 10px!important}
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot .trow{top:14px!important;right:14px!important}
 }
+
+/* ===== Vitrina «Lista de precios» (opción D elegida por David, 4 dic 2026; solo tema claro, ≥960 px) =====
+   Sin buscar: 6 fotos en un marco verde. Al buscar: una sola lista con letras grandes, precio en etiqueta,
+   el marcado en verde con «Enter ⏎» y lo escrito con resaltador. Sin la vista previa de la derecha. */
+@media (min-width:960px){
+/* inicio: 6 fotos dentro de un marco verde como vitrina de tienda */
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .vmos{grid-template-columns:repeat(3,1fr)!important;grid-template-rows:repeat(2,1fr)!important;gap:10px!important;padding:10px!important;border-radius:28px!important;background:linear-gradient(160deg,#16603F,#0B3F28)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 24px 40px -30px rgba(8,40,25,.9)!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .vmos i{border-radius:18px!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),inset 0 -50px 40px -30px rgba(0,0,0,.25)!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .vmos i:nth-child(n+7){display:none}
+/* al buscar */
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres{display:block!important;padding-bottom:74px!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vpv{display:none!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vlist{display:grid!important;grid-template-columns:1fr!important;gap:6px!important;padding:8px!important;border-radius:24px!important;background:#fff!important;box-shadow:inset 0 0 0 1px #DDE7E0,0 18px 34px -28px rgba(8,40,25,.5)!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vlist::before{content:"↑ ↓ para elegir  ·  Enter para agregar";display:block;padding:6px 12px 4px;color:#6B8275;font:650 12.5px var(--f);letter-spacing:.01em}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr{position:relative;display:grid!important;grid-template-columns:52px minmax(0,1fr) auto!important;align-items:center!important;gap:16px!important;min-height:68px!important;padding:8px 10px 8px 8px!important;border:0!important;border-radius:16px!important;background:#F6F9F7!important;box-shadow:none!important;transition:transform .12s var(--ease-out,ease-out)}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr .vth{width:52px!important;height:52px!important;border-radius:14px!important;background:#fff!important;box-shadow:inset 0 0 0 1px #E3EAE5!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr b{font:750 20px/1.2 var(--f)!important;color:#0F1F16!important;letter-spacing:-.01em;white-space:normal!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr span.num{min-width:118px;padding:9px 14px!important;border-radius:12px!important;background:#fff!important;box-shadow:inset 0 0 0 1.5px #D5E2D9!important;color:#0F1F16!important;font:800 22px/1 var(--f)!important;letter-spacing:-.02em;text-align:center}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr.out{opacity:.55}
+@media (hover:hover) and (pointer:fine){html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr:not(.on):hover{background:#EEF5F0!important}}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr:active{transform:scale(.985)}
+/* el marcado */
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr.on{background:linear-gradient(90deg,#E2F5E8,#F3FBF5)!important;box-shadow:inset 0 0 0 2px #1D8A4E,0 10px 22px -16px rgba(29,138,78,.8)!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr.on::before{content:"";position:absolute;left:-8px;top:14px;bottom:14px;width:5px;border-radius:0 4px 4px 0;background:#1D8A4E}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr.on .vth{box-shadow:inset 0 0 0 2px #1D8A4E!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr.on span.num{background:#0F4D32!important;box-shadow:none!important;color:#B6F27A!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr.on::after{content:"Enter ⏎";position:absolute;right:20px;top:-7px;padding:4px 8px;border-radius:7px;background:#1D8A4E;color:#fff;font:750 11.5px/1 var(--f);box-shadow:0 0 0 2px #fff}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vlist{padding-top:4px!important}
+/* letras que coinciden: resaltador */
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid mark{background:linear-gradient(transparent 55%,#C9F29A 55%)!important;color:inherit!important;border-radius:2px;padding:0 1px}
+}
+@media (min-width:960px) and (max-width:1099px){
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr{grid-template-columns:44px minmax(0,1fr) auto!important;gap:12px!important;min-height:62px!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr .vth{width:44px!important;height:44px!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr b{font-size:18px!important}
+html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr span.num{min-width:0;padding:8px 11px!important;font-size:19px!important}
+}
