@@ -4822,10 +4822,12 @@ html body #topbar .tb-time{font-size:18px!important;margin-left:9px!important;pa
 @media (min-width:960px){html body #topbar .tb-seg b{min-height:21px}}
 
 /* ===== Franja de arriba «pantalla de caja» (David, 5 dic 2026: la «ultra» le pareció fea por las píldoras, los visores y sus
-   colores; de 4 opciones (en `franja2/` del scratchpad) eligió la D «pero mejórala más»): sin cajitas; costados en verde muy
-   oscuro con corte en diagonal y una raya amarilla siguiendo el corte, centro verde con brillo suave y el nombre, letras blancas
-   con etiqueta verde clara, la hora grande en amarillo y línea amarilla abajo. Pisa al bloque «ultra» (el inicial del cajero
-   y los dos puntos que laten se apagan aquí). ===== */
+   colores; de 4 opciones (en `franja2/` del scratchpad) eligió la D; una versión con raya amarilla gruesa y brillos le pareció
+   peor; de 3 mejoras finas eligió la 1 «D limpia» «y hazlo ver más caja de supermercado»): plano y sin cajitas; costados en
+   verde muy oscuro con corte en diagonal y un filo blanco finito en el corte, centro verde con el logo y el nombre, etiquetas
+   verde claro (CAJA, CAJERO, TICKET, RED, FECHA, HORA) y los datos en MAYÚSCULAS; ticket, fecha y hora con letra de máquina
+   (Geist Mono), la hora grande en amarillo y línea amarilla abajo. Pisa al bloque «ultra» (inicial del cajero y dos puntos que
+   laten apagados). ===== */
 @media (min-width:960px){
 html body #topbar{background-image:none!important}
 html body #topbar :is(.tb-caja,.tb-net) b,html body #topbar .tb-tk b .num{padding:0!important;background:none!important;box-shadow:none!important;border-radius:0!important}
@@ -4839,45 +4841,59 @@ html body #topbar .tb-name{text-shadow:none!important}
 html body #topbar .tb-logo{box-shadow:none!important}
 }
 @media (min-width:960px){
-html body #topbar{padding:0!important;gap:0!important;
- background:
-  linear-gradient(rgba(255,255,255,.16),rgba(255,255,255,0)) 0 0/100% 1px no-repeat,
-  radial-gradient(30% 140% at 50% 0,rgba(255,255,255,.13),rgba(255,255,255,0) 70%),
-  linear-gradient(180deg,#2B774C 0,#22663F 55%,#1D5A37 100%)!important;
- box-shadow:0 -1px 0 #0B2A19 inset,0 3px 0 #FFC83D,0 4px 0 #C98F00,0 6px 12px rgba(0,25,12,.22)!important}
-/* Costados oscuros con corte en diagonal y raya amarilla siguiendo el corte */
-html body #topbar :is(.tb-l,.tb-r){position:relative;align-self:stretch;display:flex!important;align-items:center;
- background:linear-gradient(180deg,#123F27 0,#0D3320 100%)}
-html body #topbar .tb-l{justify-self:start;padding:0 44px 0 16px;clip-path:polygon(0 0,100% 0,calc(100% - 22px) 100%,0 100%)}
-html body #topbar .tb-r{justify-self:end;padding:0 16px 0 44px;clip-path:polygon(22px 0,100% 0,100% 100%,0 100%)}
-html body #topbar .tb-l::after,html body #topbar .tb-r::before{content:"";position:absolute;top:0;bottom:0;width:30px;pointer-events:none;
- background:linear-gradient(90deg,#FFD24D,#F2B705)}
-html body #topbar .tb-l::after{right:0;clip-path:polygon(22px 0,30px 0,8px 100%,0 100%)}
-html body #topbar .tb-r::before{left:0;clip-path:polygon(22px 0,30px 0,8px 100%,0 100%)}
-/* Datos */
-html body #topbar .tb-seg{border-left:1px solid rgba(255,255,255,.12)!important;padding:0 15px!important;gap:3px!important}
-html body #topbar .tb-l .tb-seg:first-child{border-left:0!important;padding-left:0!important}
-html body #topbar .tb-seg small{color:#9ED9B6!important;font:700 9px/1 var(--f)!important;letter-spacing:.12em!important}
+html body #topbar{background:#22633F!important;box-shadow:0 3px 0 #FFC83D,0 4px 10px rgba(0,0,0,.18)!important;padding:0!important;gap:0!important}
+html body #topbar :is(.tb-l,.tb-r){align-self:stretch;display:flex!important;align-items:center;background:#0F3A24}
+html body #topbar .tb-l{justify-self:start;padding:0 34px 0 14px;clip-path:polygon(0 0,100% 0,calc(100% - 20px) 100%,0 100%)}
+html body #topbar .tb-r{justify-self:end;padding:0 14px 0 34px;clip-path:polygon(20px 0,100% 0,100% 100%,0 100%)}
+html body #topbar .tb-seg{border-left:1px solid rgba(255,255,255,.14)!important;padding:0 14px!important}
+html body #topbar .tb-seg small{color:#8FD3AC!important;font-weight:700!important;letter-spacing:.1em!important}
 html body #topbar .tb-seg b,html body #topbar :is(.tb-caja,.tb-net) b{color:#fff!important;font:700 14px/1.1 var(--f)!important}
+html body #topbar :is(.tb-caja,.tb-net) .tb-dot{background:#6EE7A0!important;box-shadow:none!important;width:8px!important;height:8px!important}
+html body #topbar .tb-caja.off .tb-dot{background:#FFC83D!important}
+html body #topbar .tb-time{color:#FFC83D!important;font:800 24px/1 var(--f)!important;margin-left:14px!important;padding-left:14px!important;border-left:1px solid rgba(255,255,255,.14)!important}
+html body #topbar .tb-ap{color:#FFC83D!important}
+html body #topbar .tb-name{font-size:19px!important}
+}
+@media (min-width:960px){
+/* sobre la D original: datos un poco más grandes y la hora con su etiqueta como los demás */
+html body #topbar .tb-seg{padding:0 16px!important;gap:4px!important}
+html body #topbar .tb-l .tb-seg:first-child{padding-left:2px!important}
+html body #topbar .tb-seg small{font:700 9px/1 var(--f)!important;letter-spacing:.12em!important}
+html body #topbar .tb-seg b,html body #topbar :is(.tb-caja,.tb-net) b{font:700 15px/1.1 var(--f)!important}
 html body #topbar .tb-tk b .num{font-variant-numeric:tabular-nums!important;letter-spacing:.04em!important}
-html body #topbar :is(.tb-caja,.tb-net) .tb-dot{width:8px!important;height:8px!important;background:#5BE08F!important;box-shadow:0 0 0 3px rgba(91,224,143,.18)!important}
-html body #topbar .tb-caja.off .tb-dot{background:#FFC83D!important;box-shadow:0 0 0 3px rgba(255,200,61,.2)!important}
-html body #topbar .tb-caja.off b{color:#FFE29A!important}
-html body #topbar .tb-net.off .tb-dot{background:#FF8A75!important;box-shadow:0 0 0 3px rgba(255,138,117,.2)!important}
-/* Centro */
-html body #topbar .tb-c{gap:10px!important}
-html body #topbar .tb-logo{width:30px!important;height:30px!important;background-size:30px 30px!important;box-shadow:0 2px 6px rgba(0,0,0,.25)!important;border-radius:50%}
-html body #topbar .tb-name{font-size:20px!important;letter-spacing:.005em!important;text-shadow:0 1px 0 rgba(0,0,0,.28)!important}
-/* Hora */
-html body #topbar .tb-time{display:flex!important;align-items:baseline;margin-left:15px!important;padding-left:15px!important;border-left:1px solid rgba(255,255,255,.12)!important;
- color:#FFC83D!important;font:800 26px/1 var(--f)!important;letter-spacing:.01em!important;font-variant-numeric:tabular-nums}
-html body #topbar .tb-ap{margin-left:5px;color:#FFC83D!important;font:750 11px/1 var(--f)!important;opacity:.9}
+html body #topbar .tb-time{position:relative;padding-top:13px!important;align-items:baseline}
+html body #topbar .tb-time::before{content:"HORA";position:absolute;top:0;left:14px;font:700 9px/1 var(--f);letter-spacing:.12em;color:var(--tbl,#8FD3AC)}
+html body #topbar .tb-logo{width:30px!important;height:30px!important;background-size:30px 30px!important}
+html body #topbar .tb-name{font-size:20px!important}
+html body #topbar .tb-l::after,html body #topbar .tb-r::before{content:"";position:absolute;top:0;bottom:0;width:30px;pointer-events:none;background:var(--tbe,transparent)}
+html body #topbar :is(.tb-l,.tb-r){position:relative}
+html body #topbar .tb-l::after{right:0;clip-path:polygon(27px 0,30px 0,8px 100%,5px 100%)}
+html body #topbar .tb-r::before{left:0;clip-path:polygon(22px 0,25px 0,3px 100%,0 100%)}
 }
 @media (min-width:960px) and (max-width:1099px){
-html body #topbar .tb-l{padding:0 36px 0 10px}
-html body #topbar .tb-r{padding:0 10px 0 36px}
-html body #topbar .tb-seg{padding:0 10px!important}
+html body #topbar .tb-seg{padding:0 11px!important}
 html body #topbar .tb-name{font-size:17px!important}
 html body #topbar .tb-logo{width:26px!important;height:26px!important;background-size:26px 26px!important}
-html body #topbar .tb-time{font-size:22px!important;margin-left:10px!important;padding-left:10px!important}
+html body #topbar .tb-time{font-size:22px!important}
+}
+@media (min-width:960px){html body #topbar{--tbe:rgba(255,255,255,.28)}}
+@media (min-width:960px){
+/* «más caja de supermercado»: datos en MAYÚSCULAS, números con letra de máquina (Geist Mono), fecha en números */
+html body #topbar .tb-seg b,html body #topbar :is(.tb-caja,.tb-net) b{text-transform:uppercase!important;letter-spacing:.03em!important;font-size:14px!important}
+html body #topbar :is(.tb-tk,.tb-date) b .num,html body #topbar .tb-time{font-family:"Geist Mono",ui-monospace,monospace!important;font-variant-numeric:tabular-nums!important}
+html body #topbar :is(.tb-tk,.tb-date) b .num{font-weight:600!important;font-size:15px!important;letter-spacing:.02em!important}
+html body #topbar .tb-time{font-weight:700!important;letter-spacing:-.01em!important}
+html body #topbar .tb-ap{font-family:var(--f)!important;text-transform:uppercase;letter-spacing:.04em!important}
+html body #topbar .tb-seg small{color:#8FD3AC!important}
+}
+@media (min-width:960px){html body #topbar .tb-col{margin:0 -.22em;position:relative;top:-.04em}}
+@media (min-width:960px) and (max-width:1099px){
+html body #topbar .tb-l{padding-right:30px!important}
+html body #topbar .tb-r{padding-left:30px!important}
+html body #topbar .tb-seg{padding:0 8px!important}
+html body #topbar .tb-seg b,html body #topbar :is(.tb-caja,.tb-net) b{font-size:12.5px!important;letter-spacing:.02em!important}
+html body #topbar :is(.tb-tk,.tb-date) b .num{font-size:13px!important;letter-spacing:0!important}
+html body #topbar .tb-name{font-size:16px!important}
+html body #topbar .tb-c{gap:7px!important}
+html body #topbar .tb-time{font-size:21px!important}
 }
