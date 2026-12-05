@@ -4680,3 +4680,18 @@ html:not([data-theme=dark]) body.vtk.vtk.vtk.vtk[data-tab=venta] .cart .bigtot >
 html:not([data-theme=dark]) body.vtk.vtk.vtk.vtk[data-tab=venta] .cart .bigtot > span small{color:#CFE7D9!important}
 html:not([data-theme=dark]) body.vtk.vtk.vtk.vtk[data-tab=venta] .cart .bigtot b{color:#fff!important}
 html:not([data-theme=dark]) body.vtk.vtk.vtk.vtk[data-tab=venta] .cart .tot .link[data-a=showdisc]{background:rgba(255,255,255,.08)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.32)!important;color:#E9F5EE!important}
+
+/* ===== Letrero de arriba más delgado (David, 5 dic 2026: «que la línea de arriba sea delgada y no muy gruesa»).
+   36 px en vez de 54 (46 en la NCR): fachada verde, línea blanca fina y franja amarilla de 6 px (sin dibujitos, ya no entran); logo 24 px y nombre 18 px. ===== */
+@media (min-width:960px){
+html body{--tld:36px!important}
+html body::after{filter:drop-shadow(0 3px 6px rgba(0,45,22,.22))!important;
+ background:
+  linear-gradient(rgba(120,80,0,.35),rgba(120,80,0,.35)) 0 100%/100% 1px no-repeat,
+  linear-gradient(180deg,#FFE36B 0,#FFD02A 55%,#F2BC00 100%) 0 100%/100% 6px no-repeat,
+  linear-gradient(#fff,#fff) 0 calc(100% - 6px)/100% 1.5px no-repeat,
+  linear-gradient(rgba(255,255,255,.3),rgba(255,255,255,0)) 0 0/100% 1px no-repeat,
+  linear-gradient(180deg,#3A9F68 0,#2F8A59 55%,#2A7D51 100%)!important}
+html body[data-tienda]::before{top:2px!important;font-size:18px!important;line-height:24px!important;padding-left:32px!important;background-size:24px 24px!important;
+ text-shadow:0 1px 0 #BFD6C8,0 2px 0 #1F6E46,0 3px 4px rgba(0,30,15,.35)!important}
+}
