@@ -44,6 +44,8 @@ App web estática (HTML/CSS/JS sin frameworks) publicada con GitHub Pages. Todo 
 
 - **Vitrina «Lista de precios»** (opción D elegida por David, 4 dic 2026; bloque al final de `src/style.css`, solo tema claro, ≥960 px, solo CSS): sin buscar, 6 fotos del mosaico en un marco verde; al buscar, una sola lista (sin la vista previa `.vpv`) con nombre de 20 px, precio en etiqueta blanca, el marcado en verde con su precio verde oscuro y la etiqueta «Enter ⏎», lo escrito con resaltador verde y arriba «↑ ↓ para elegir · Enter para agregar». Las otras opciones (A–F) están en `ven/vA…vF.tpl.css` del scratchpad.
 
+- **Vitrina de adorno con más fotos** (David, 5 dic 2026: «busca más fotos de verduras, frutas, víveres y ponlas de adorno pero que se vean bien»; bloque al final de `src/style.css`, tema claro, ≥960 px): 12 fotos en vez de 6 dentro del marco verde (4×3; en la NCR 3×4), más chicas y nítidas. `VIT_SETS` (31-sale) = 3 grupos de 12 de las fotos de `fotos.js`, con colores distintos lado a lado; `vitFotos()` elige el grupo según el día. No hay fotos de víveres (arroz, aceite…): desde la sesión no se pueden bajar fotos de internet; si David las manda, se suman a `fotos.js`/`VIT_SETS`.
+
 ## Nube (Supabase)
 - `src/67-cloud.js`: respaldo automático, recuperar una tienda en otro equipo y panel «Mis tiendas hoy» (Ajustes › Nube). Sin librerías: usa fetch a la API REST y a Auth de Supabase.
 - Proyecto `caja-facil` (São Paulo). URL y clave **publishable** están en el código (son públicas); NUNCA pongas la clave secret/service_role en la app.

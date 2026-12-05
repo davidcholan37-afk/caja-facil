@@ -75,7 +75,14 @@ function rowHtml(p, qn) {
 }
 // «Vitrina (prueba)»: mosaico de fotos cuando no buscas; al escribir salen los productos con foto y una vista previa (↑ ↓ elige, Enter agrega).
 const vit = () => DB.cfg.view === "vit";
-const VIT_FOTOS = ["tomate", "palta", "limon", "platano", "zanahoria", "mango", "papa", "naranja", "camote", "cebolla", "manzana", "mandarina"];
+// Fotos de adorno de la vitrina: 3 grupos de 12, cada día sale otro grupo. Se ponen colores distintos uno al lado del otro
+// (rojo junto a verde, amarillo junto a morado…) para que cada foto resalte; las de color café van pocas y repartidas.
+const VIT_SETS = [
+  ["tomate", "limon", "naranja", "berenjena", "platano", "pimiento_rojo", "manzana_verde", "cebolla", "palta", "zanahoria", "papa", "limon_amarillo"],
+  ["manzana", "pina", "pimiento", "mandarina", "col", "granada", "pimiento_amarillo", "kiwi", "ciruela", "papaya", "ajo", "sandia"],
+  ["durazno", "pimiento", "toronja", "beterraga", "mango", "esparrago", "pimiento_rojo", "pera", "zapallito", "mandarina", "camote", "platano"],
+];
+const vitFotos = () => VIT_SETS[Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5) % VIT_SETS.length];
 let quickMemo = { k: "", v: [] };
 function vitHome() {
   const lines = cartLines(), cur = lines.find(({ l }) => lineKey(l.id, l.pres) === ui.sel) || lines[lines.length - 1];
@@ -86,7 +93,7 @@ function vitHome() {
     .sort((a, b) => ((b.fav ? 1 : 0) - (a.fav ? 1 : 0)) || ((tops.indexOf(a.id) + 1 || 999) - (tops.indexOf(b.id) + 1 || 999)) || cmpEs(a.name, b.name)).slice(0, 10) };
   const quick = quickMemo.v;
 
-  const tiles = VIT_FOTOS.map((k) => { const s = FB(k); return `<i${s ? ` style="background-image:url('${s}')"` : ""}></i>`; }).join("");
+  const tiles = vitFotos().map((k) => { const s = FB(k); return `<i${s ? ` style="background-image:url('${s}')"` : ""}></i>`; }).join("");
   const sl = vitSlidesHtml(); if (sl) return sl;
   return `<div class="vit-home"><div class="vmos" aria-hidden="true">${tiles}</div></div>`;
 }
