@@ -337,6 +337,15 @@ function openPay(method, split) {
   ui.pay = { method: METHODS[method] && method !== "puntos" ? method : "efectivo", recv: "", split: !!split, parts: [], ref: "", pts: 0 };
   document.body.classList.remove("cart-open");
   paintPay();
+  // «*Maria» con productos: se anota al crédito sin tocar nada más (fiarAhora). Vale solo un momento, así no se dispara después.
+  const auto = ui.fiarYa && Date.now() - ui.fiarYa < 60000; ui.fiarYa = 0;
+  if (auto && ui.pay.method === "credito" && !split && cli(DB.cart.client)) confirmPay();
+}
+// «*Maria» + Enter con productos en el ticket: la venta se anota a la cuenta de Maria al toque (pedido de David, 5 dic 2026).
+// Pasa por el cobro de siempre (permiso de cobrar y de crédito, caja abierta, límite de crédito); con el ticket vacío solo pone el cliente.
+function fiarAhora() {
+  if (!cartLines().length || !cli(DB.cart.client)) return;
+  ui.fiarYa = Date.now(); startPay("credito");
 }
 const payDue = () => r2(cartTotals().total - ((ui.pay && ui.pay.pts) || 0));
 function payTo(method) {
@@ -668,17 +677,17 @@ function anulaCode(raw) {
 function quickClient(name) {
   if (!name) return;
   const k = norm(name), ls = DB.clients.filter((c) => nameHit(c.name, k)), c = ls.find((x) => norm(x.name) === k) || (ls.length === 1 ? ls[0] : null);
-  if (c) { setClient(c.id); toast("Cliente: " + c.name); return; }
-  if (ls.length > 1) { ui.pcq = name; pickClient(); return; }
+  if (c) { setClient(c.id); toast("Cliente: " + c.name); fiarAhora(); return; }
+  if (ls.length > 1) { ui.pcq = name; pickClient(fiarAhora); return; }
   const nm = name.replace(/\s+/g, " ").replace(/(^|\s)(\p{Ll})/gu, (a, b, ch) => b + ch.toUpperCase());
   ui.qcn = nm;
-  openModal(`<h2>¿Crear el cliente «${esc(nm)}»?</h2><p class="muted" style="margin-bottom:12px">No hay ningún cliente con ese nombre. Se crea solo con el nombre y queda en esta venta; el DNI y el celular los pones después en Clientes.</p>
-    <div class="btns h"><button class="btn sec" data-a="close">Cancelar</button><button class="btn" data-enter data-a="qcnew">Crear y poner en la venta</button></div>`);
+  openModal(`<h2>¿Crear el cliente «${esc(nm)}»?</h2><p class="muted" style="margin-bottom:12px">No hay ningún cliente con ese nombre. Se crea solo con el nombre${cartLines().length ? " y esta venta se anota a su cuenta" : " y queda en esta venta"}; el DNI y el celular los pones después en Clientes.</p>
+    <div class="btns h"><button class="btn sec" data-a="close">Cancelar</button><button class="btn" data-enter data-a="qcnew">${cartLines().length ? "Crear y fiarle" : "Crear y poner en la venta"}</button></div>`);
 }
 
 /* ---------- acciones de la pantalla de venta ---------- */
 act({
-  qcnew: () => { const nm = ui.qcn; ui.qcn = ""; if (!nm) return closeModal(); const c = { id: uid(), name: nm, dt: "", doc: "", phone: "", email: "", addr: "", limit: 0, days: 0, note: "", t: Date.now() }; DB.clients.push(c); log("Cliente creado", nm + " (rápido, desde Vender)"); save(); setClient(c.id); toast("Cliente nuevo: " + nm); focusQ(); },
+  qcnew: () => { const nm = ui.qcn; ui.qcn = ""; if (!nm) return closeModal(); const c = { id: uid(), name: nm, dt: "", doc: "", phone: "", email: "", addr: "", limit: 0, days: 0, note: "", t: Date.now() }; DB.clients.push(c); log("Cliente creado", nm + " (rápido, desde Vender)"); save(); setClient(c.id); toast("Cliente nuevo: " + nm); focusQ(); fiarAhora(); },
   xspprod: () => { const x = ui.xsp, p = x && prod(x.pid); ui.xsp = null; closeModal(); if (!p) return; addToCart(p, x.qty, x.pres || undefined); paintGrid(); focusQ(); },
   paysup: (el) => { const id = el.dataset.id, m = +el.dataset.m; ui.q = ""; ui.vsel = 0; const qi = $("#q"); if (qi) qi.value = ""; paintGrid(); suppMoney("pago", id, "", m); },
   xsppay: () => { const x = ui.xsp; ui.xsp = null; closeModal(); if (x) suppMoney("pago", x.sid, "", r2(x.qty)); },

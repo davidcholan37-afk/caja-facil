@@ -1322,6 +1322,15 @@ function openPay(method, split) {
   ui.pay = { method: METHODS[method] && method !== "puntos" ? method : "efectivo", recv: "", split: !!split, parts: [], ref: "", pts: 0 };
   document.body.classList.remove("cart-open");
   paintPay();
+  // «*Maria» con productos: se anota al crédito sin tocar nada más (fiarAhora). Vale solo un momento, así no se dispara después.
+  const auto = ui.fiarYa && Date.now() - ui.fiarYa < 60000; ui.fiarYa = 0;
+  if (auto && ui.pay.method === "credito" && !split && cli(DB.cart.client)) confirmPay();
+}
+// «*Maria» + Enter con productos en el ticket: la venta se anota a la cuenta de Maria al toque (pedido de David, 5 dic 2026).
+// Pasa por el cobro de siempre (permiso de cobrar y de crédito, caja abierta, límite de crédito); con el ticket vacío solo pone el cliente.
+function fiarAhora() {
+  if (!cartLines().length || !cli(DB.cart.client)) return;
+  ui.fiarYa = Date.now(); startPay("credito");
 }
 const payDue = () => r2(cartTotals().total - ((ui.pay && ui.pay.pts) || 0));
 function payTo(method) {
@@ -1653,17 +1662,17 @@ function anulaCode(raw) {
 function quickClient(name) {
   if (!name) return;
   const k = norm(name), ls = DB.clients.filter((c) => nameHit(c.name, k)), c = ls.find((x) => norm(x.name) === k) || (ls.length === 1 ? ls[0] : null);
-  if (c) { setClient(c.id); toast("Cliente: " + c.name); return; }
-  if (ls.length > 1) { ui.pcq = name; pickClient(); return; }
+  if (c) { setClient(c.id); toast("Cliente: " + c.name); fiarAhora(); return; }
+  if (ls.length > 1) { ui.pcq = name; pickClient(fiarAhora); return; }
   const nm = name.replace(/\s+/g, " ").replace(/(^|\s)(\p{Ll})/gu, (a, b, ch) => b + ch.toUpperCase());
   ui.qcn = nm;
-  openModal(`<h2>¿Crear el cliente «${esc(nm)}»?</h2><p class="muted" style="margin-bottom:12px">No hay ningún cliente con ese nombre. Se crea solo con el nombre y queda en esta venta; el DNI y el celular los pones después en Clientes.</p>
-    <div class="btns h"><button class="btn sec" data-a="close">Cancelar</button><button class="btn" data-enter data-a="qcnew">Crear y poner en la venta</button></div>`);
+  openModal(`<h2>¿Crear el cliente «${esc(nm)}»?</h2><p class="muted" style="margin-bottom:12px">No hay ningún cliente con ese nombre. Se crea solo con el nombre${cartLines().length ? " y esta venta se anota a su cuenta" : " y queda en esta venta"}; el DNI y el celular los pones después en Clientes.</p>
+    <div class="btns h"><button class="btn sec" data-a="close">Cancelar</button><button class="btn" data-enter data-a="qcnew">${cartLines().length ? "Crear y fiarle" : "Crear y poner en la venta"}</button></div>`);
 }
 
 /* ---------- acciones de la pantalla de venta ---------- */
 act({
-  qcnew: () => { const nm = ui.qcn; ui.qcn = ""; if (!nm) return closeModal(); const c = { id: uid(), name: nm, dt: "", doc: "", phone: "", email: "", addr: "", limit: 0, days: 0, note: "", t: Date.now() }; DB.clients.push(c); log("Cliente creado", nm + " (rápido, desde Vender)"); save(); setClient(c.id); toast("Cliente nuevo: " + nm); focusQ(); },
+  qcnew: () => { const nm = ui.qcn; ui.qcn = ""; if (!nm) return closeModal(); const c = { id: uid(), name: nm, dt: "", doc: "", phone: "", email: "", addr: "", limit: 0, days: 0, note: "", t: Date.now() }; DB.clients.push(c); log("Cliente creado", nm + " (rápido, desde Vender)"); save(); setClient(c.id); toast("Cliente nuevo: " + nm); focusQ(); fiarAhora(); },
   xspprod: () => { const x = ui.xsp, p = x && prod(x.pid); ui.xsp = null; closeModal(); if (!p) return; addToCart(p, x.qty, x.pres || undefined); paintGrid(); focusQ(); },
   paysup: (el) => { const id = el.dataset.id, m = +el.dataset.m; ui.q = ""; ui.vsel = 0; const qi = $("#q"); if (qi) qi.value = ""; paintGrid(); suppMoney("pago", id, "", m); },
   xsppay: () => { const x = ui.xsp; ui.xsp = null; closeModal(); if (x) suppMoney("pago", x.sid, "", r2(x.qty)); },
@@ -6212,7 +6221,7 @@ const HELP_KB = [
   { k: ["licencia", "suspend", "bloquead", "activar", "vencio mi"], t: "Caja bloqueada o sin activar", go: "aj.nube", s: ["Entra con tu cuenta de Google en la pantalla de activación.", "Si dice suspendida, habla con el proveedor.", "Si pasaron 15 días sin internet, conéctate un momento para revisar la licencia."] },
   { k: ["fichas", "fotos", "pantalla de venta", "minimarket", "modo escaner"], t: "Cambiar la pantalla de venta", go: "aj.venta", s: ["Entra a Ajustes › Pantalla de venta.", "Elige «Escáner (minimarket)» o «Fichas con fotos»."] },
   { k: ["anular", "f4", "quitar", "sacar", "restar", "menos"], t: "Anular algo del ticket (F4)", go: "venta", s: ["En Vender aprieta F4: el buscador se pone rojo.", "Escribe cantidad*código, por ejemplo 2.5*200, y Enter: quita 2.5 del producto 200 del ticket.", "Solo el código quita 1 unidad (si es por kilo, toda la línea). Esc cancela.", "También puedes escribir primero 2.5*200 y luego apretar F4."] },
-  { k: ["fiar", "fiado", "credito", "cuenta", "cliente rapido", "asterisco"], t: "Poner un cliente rápido (*Maria)", go: "venta", s: ["En el buscador de Vender escribe *Maria y Enter: la venta queda a nombre de Maria.", "Si no existe, te pregunta y con Enter la crea solo con el nombre.", "Luego cobra con Crédito (C dentro del cobro) para que vaya a su cuenta."] },
+  { k: ["fiar", "fiado", "credito", "cuenta", "cliente rapido", "asterisco"], t: "Fiar rápido a un cliente (*Maria)", go: "venta", s: ["Con los productos ya en el ticket, escribe *Maria en el buscador y Enter: la venta se anota sola a la cuenta de Maria (fiado).", "Si no existe, te pregunta y con Enter la crea solo con el nombre y le fía la venta.", "Con el ticket vacío, *Maria solo pone a Maria como cliente de la venta."] },
   { k: ["atajo", "tecla", "teclado", "f1", "f2"], t: "Teclas rápidas", go: "venta", s: ["F1 cliente · F3 buscar · F4 anular · F5 en espera · F6 cantidad.", "F9 (o F2) efectivo · F10 (o F8) Yape · En el cobro, flechas ← → eligen el medio de pago y ↓ los billetes; Enter cobra con el marcado · F7 dividir pago.", "Supr quita la línea elegida."] },
   { k: ["preventa", "en espera", "guardar venta", "dejar pendiente"], t: "Dejar una venta en espera", go: "venta", s: ["En Vender toca «En espera» (F5) para guardar el ticket y atender a otro.", "O usa «Guardar preventa» y luego «Cobrar preventa»."] },
   { k: ["ocultar menu", "esconder menu", "quitar menu", "menu de la izquierda", "mas espacio", "mostrar menu", "volver a poner el menu"], t: "Ocultar o mostrar el menú", s: ["En la computadora, abajo del menú de la izquierda toca «Ocultar».", "Queda una franja verde delgada al borde izquierdo: tócala para que vuelva el menú.", "La caja recuerda tu elección en ese equipo."] },
