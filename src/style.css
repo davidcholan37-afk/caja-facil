@@ -4603,3 +4603,10 @@ html.rem #topbar .tb-c{visibility:hidden}
     color:#0C3E28!important;font:850 13.5px/1.2 "Archivo",var(--f)!important;font-stretch:108%!important;letter-spacing:.09em!important;
     box-shadow:0 0 0 1.5px #0A3524,inset 0 1px 0 #fff,inset 0 -2px 0 rgba(0,0,0,.08),0 6px 10px -2px rgba(0,0,0,.35)!important}
 }
+
+/* ===== Sin «Más» al lado del buscador (David, 5 dic 2026: «ocupan espacio, quita el más nomás y deja la voz») =====
+   Solo en computadora (≥960 px). Las funciones siguen en Ctrl K y en la barra «Funciones» de abajo (Escáner/Fichas).
+   En celular se queda porque ahí no hay barra de Funciones. */
+@media (min-width:960px){
+  html body .searchbar .tool.more{display:none!important}
+}
