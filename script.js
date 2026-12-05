@@ -979,7 +979,7 @@ VIEWS.venta = function viewSale(v) {
   v.innerHTML = `<div class="pos">
     <section class="left">
       <div class="searchbar">
-        <label class="sbox">${svg("search")}<input id="q" type="search" enterkeyhint="go" placeholder="${DESK() ? (innerWidth < 1100 ? "Escanea o busca" : "Escanea o escribe un producto") : "Busca o escanea"}" autocomplete="off" value="${esc(ui.q)}" aria-label="Buscar producto o código"></label>
+        <label class="sbox${ui.anula ? " anula" : ""}">${svg("search")}<input id="q" type="search" enterkeyhint="go" placeholder="${ui.anula ? "Anular: cantidad*código y Enter (Esc cancela)" : DESK() ? (innerWidth < 1100 ? "Escanea o busca" : "Escanea o escribe un producto") : "Busca o escanea"}" autocomplete="off" value="${esc(ui.q)}" aria-label="Buscar producto o código"></label>
         <button class="tool cam" data-a="camscan" title="Escanear códigos con la cámara">${svg("scan")}<span>Cámara</span></button>
         <button class="tool xtra ${scaleState.on ? "live" : ""}" data-a="scaletool" id="scaleTool" title="Balanza">${svg("scale")}<span>${scaleState.on ? "Balanza lista" : "Balanza"}</span></button>
         ${tables ? `<button class="tool xtra" data-a="mesas" title="Mesas">${svg("mesa")}<span>Mesas</span></button>` : ""}
@@ -1231,7 +1231,7 @@ function paintCart() {
       <div class="tot">
         ${lines.length ? `<div class="trow"><div class="trl">${ui.showDisc || t.disc ? `<label class="disc"><span>Descuento S/</span><input class="inp num" id="disc" data-in="disc" inputmode="decimal" placeholder="0.00" value="${t.disc ? t.disc : ""}"></label>` : `<button class="link xs" data-a="showdisc">+ Descuento</button>`}</div>
           <div class="sumx" ${DB.cfg.igvOn || T.disc ? "" : "hidden"}><span>Subtotal <b class="num">${money(T.sub)}</b></span>${DB.cfg.igvOn ? `<span>IGV ${DB.cfg.igv}% <b class="num">${money(T.igv)}</b></span>` : ""}</div></div>` : ""}
-        <div class="bigtot"><span>Total<small>${nItems(T.count)}${T.disc ? ` · descuento ${money(T.disc)}` : ""}${T.red ? ` · redondeo ${T.red > 0 ? "−" : "+"}${money(Math.abs(T.red))}` : ""}</small></span><b class="num" id="cartTotal">${money(T.total)}</b></div>
+        <div class="bigtot"><span>Total<small>${nItems(T.count)}${T.disc ? ` · descuento ${money(T.disc)}` : ""}${T.red ? ` · redondeo ${T.red > 0 ? "−" : "+"}${money(Math.abs(T.red))}` : ""}</small></span><b class="num" id="cartTotal" data-n="${money(T.total).length}">${money(T.total)}</b></div>
       </div>
     </div>
     <div class="paybox">
@@ -1557,6 +1557,13 @@ function submitCode(raw) {
   const clear = () => { ui.q = ""; ui.vsel = 0; const qi = $("#q"); if (qi) qi.value = ""; };
   const sb = ui.ssel >= 0 && ui.sraw === raw ? $("#grid .supr.ksel") : null; // fila de proveedor marcada con las flechas: Enter paga a ese
   if (sb) { A.paysup(sb); return; }
+  if (ui.anula) { clear(); anulaCode(raw); return; }
+  // «*Maria»: esta venta es para la cuenta de Maria; si no existe, se crea con un Enter. «*3»: cantidad de la línea elegida; «*» solo: la ventana de cantidad.
+  if (raw === "*") { clear(); editLine(ui.sel); return; }
+  const qs = raw.match(/^\*\s*([\d.,\/]+)$/);
+  if (qs) { clear(); const l = DB.cart.items.find((i) => lineKey(i.id, i.pres) === ui.sel); const v = r3(parseQty(qs[1])); if (l && v > 0) setLine(l.id, l.pres, v); else editLine(ui.sel); return; }
+  const cm = raw.match(/^\*\s*(\S.*)$/);
+  if (cm) { clear(); paintGrid(); quickClient(cm[1].trim()); return; }
   const pv = raw.match(/^p\s*-?\s*(\d+)$/i);
   if (pv && can("cobrar")) { clear(); loadPrev(+pv[1]); paintGrid(); return; }
   let qty = null, code = raw;
@@ -1593,8 +1600,49 @@ function submitCode(raw) {
   paintGrid();
 }
 
+/* ---------- F4: anular del ticket («2.5*200», «200» o el nombre) (pedido de David, 4 dic 2026) ---------- */
+function anulaMark() {
+  const b = $(".sbox"), q = $("#q"); if (b) b.classList.toggle("anula", !!ui.anula);
+  if (q) { q.placeholder = ui.anula ? "Anular: cantidad*código y Enter (Esc cancela)" : (DESK() ? (innerWidth < 1100 ? "Escanea o busca" : "Escanea o escribe un producto") : "Busca o escanea"); if (ui.anula) q.focus(); }
+}
+function anulaKey() {
+  const q = $("#q"), v = q ? q.value.trim() : "";
+  if (!DB.cart.items.length) { toast("El ticket está vacío"); beep(false); return; }
+  if (v) { ui.q = ""; q.value = ""; ui.anula = false; anulaMark(); anulaCode(v); paintGrid(); return; }
+  ui.anula = !ui.anula; anulaMark();
+}
+function anulaCode(raw) {
+  ui.anula = false; anulaMark();
+  let qty = null, code = raw.trim();
+  const m = code.match(/^([\d.,\/]+\s*(?:k?g|gr)?)\s*[*xX]\s*(.+)$/i);
+  if (m) { qty = r3(parseQty(m[1])); code = m[2].trim(); if (!(qty > 0)) { toast("Cantidad no válida"); beep(false); return; } }
+  const lines = DB.cart.items, hit = codeFind(code);
+  let l = hit ? lines.find((i) => lineKey(i.id, i.pres) === lineKey(hit[0].id, hit[1] || "")) || lines.find((i) => i.id === hit[0].id) : null;
+  if (!l) { const k = norm(code), ls = lines.filter((i) => { const r = resolveLine(i); return r && nameHit(r.name, k); }); if (ls.length > 1) { toast("Hay varios así en el ticket: escribe su código"); beep(false); return; } l = ls[0]; }
+  if (!l) { toast(`«${code}» no está en este ticket`); beep(false); return; }
+  const r = resolveLine(l); if (!r) return;
+  const kg = r.unit === "kg" ? " kg" : "", q = qty == null ? (r.unit === "kg" ? l.qty : Math.min(1, l.qty)) : qty; // sin cantidad: 1 unidad (por kilo, toda la línea)
+  if (q > l.qty + 1e-9) { toast(`En el ticket solo hay ${fmtQ(l.qty)}${kg} de ${r.name}`); beep(false); return; }
+  const left = r3(l.qty - q);
+  if (l.quick) { if (left > 0) l.qty = left; else DB.cart.items = lines.filter((i) => i !== l); saveCart(); beep(true); paintSale(); }
+  else if (!setLine(l.id, l.pres, left)) return;
+  toast(`Anulado ${fmtQ(q)}${kg} de ${r.name}${left > 0 ? ` · quedan ${fmtQ(left)}${kg}` : ""}`);
+}
+/* ---------- «*Maria»: cliente de la venta en un toque; si no existe se crea con un Enter (pedido de David, 4 dic 2026) ---------- */
+function quickClient(name) {
+  if (!name) return;
+  const k = norm(name), ls = DB.clients.filter((c) => nameHit(c.name, k)), c = ls.find((x) => norm(x.name) === k) || (ls.length === 1 ? ls[0] : null);
+  if (c) { setClient(c.id); toast("Cliente: " + c.name); return; }
+  if (ls.length > 1) { ui.pcq = name; pickClient(); return; }
+  const nm = name.replace(/\s+/g, " ").replace(/(^|\s)(\p{Ll})/gu, (a, b, ch) => b + ch.toUpperCase());
+  ui.qcn = nm;
+  openModal(`<h2>¿Crear el cliente «${esc(nm)}»?</h2><p class="muted" style="margin-bottom:12px">No hay ningún cliente con ese nombre. Se crea solo con el nombre y queda en esta venta; el DNI y el celular los pones después en Clientes.</p>
+    <div class="btns h"><button class="btn sec" data-a="close">Cancelar</button><button class="btn" data-enter data-a="qcnew">Crear y poner en la venta</button></div>`);
+}
+
 /* ---------- acciones de la pantalla de venta ---------- */
 act({
+  qcnew: () => { const nm = ui.qcn; ui.qcn = ""; if (!nm) return closeModal(); const c = { id: uid(), name: nm, dt: "", doc: "", phone: "", email: "", addr: "", limit: 0, days: 0, note: "", t: Date.now() }; DB.clients.push(c); log("Cliente creado", nm + " (rápido, desde Vender)"); save(); setClient(c.id); toast("Cliente nuevo: " + nm); focusQ(); },
   xspprod: () => { const x = ui.xsp, p = x && prod(x.pid); ui.xsp = null; closeModal(); if (!p) return; addToCart(p, x.qty, x.pres || undefined); paintGrid(); focusQ(); },
   paysup: (el) => { const id = el.dataset.id, m = +el.dataset.m; ui.q = ""; ui.vsel = 0; const qi = $("#q"); if (qi) qi.value = ""; paintGrid(); suppMoney("pago", id, "", m); },
   xsppay: () => { const x = ui.xsp; ui.xsp = null; closeModal(); if (x) suppMoney("pago", x.sid, "", r2(x.qty)); },
@@ -6132,7 +6180,9 @@ const HELP_KB = [
   { k: ["instalar", "aplicacion", "programa", "escritorio", "icono"], t: "Instalar Caja Fácil", go: "aj.negocio", s: ["Entra a Ajustes › Negocio.", "Toca «Instalar Caja Fácil»."] },
   { k: ["licencia", "suspend", "bloquead", "activar", "vencio mi"], t: "Caja bloqueada o sin activar", go: "aj.nube", s: ["Entra con tu cuenta de Google en la pantalla de activación.", "Si dice suspendida, habla con el proveedor.", "Si pasaron 15 días sin internet, conéctate un momento para revisar la licencia."] },
   { k: ["fichas", "fotos", "pantalla de venta", "minimarket", "modo escaner"], t: "Cambiar la pantalla de venta", go: "aj.venta", s: ["Entra a Ajustes › Pantalla de venta.", "Elige «Escáner (minimarket)» o «Fichas con fotos»."] },
-  { k: ["atajo", "tecla", "teclado", "f1", "f2"], t: "Teclas rápidas", go: "venta", s: ["F1 cliente · F3 buscar · F5 en espera · F6 cantidad.", "F9 (o F2) efectivo · F10 (o F8) Yape · En el cobro, flechas ← → eligen el medio de pago y ↓ los billetes; Enter cobra con el marcado · F7 dividir pago.", "Supr quita la línea elegida."] },
+  { k: ["anular", "f4", "quitar", "sacar", "restar", "menos"], t: "Anular algo del ticket (F4)", go: "venta", s: ["En Vender aprieta F4: el buscador se pone rojo.", "Escribe cantidad*código, por ejemplo 2.5*200, y Enter: quita 2.5 del producto 200 del ticket.", "Solo el código quita 1 unidad (si es por kilo, toda la línea). Esc cancela.", "También puedes escribir primero 2.5*200 y luego apretar F4."] },
+  { k: ["fiar", "fiado", "credito", "cuenta", "cliente rapido", "asterisco"], t: "Poner un cliente rápido (*Maria)", go: "venta", s: ["En el buscador de Vender escribe *Maria y Enter: la venta queda a nombre de Maria.", "Si no existe, te pregunta y con Enter la crea solo con el nombre.", "Luego cobra con Crédito (C dentro del cobro) para que vaya a su cuenta."] },
+  { k: ["atajo", "tecla", "teclado", "f1", "f2"], t: "Teclas rápidas", go: "venta", s: ["F1 cliente · F3 buscar · F4 anular · F5 en espera · F6 cantidad.", "F9 (o F2) efectivo · F10 (o F8) Yape · En el cobro, flechas ← → eligen el medio de pago y ↓ los billetes; Enter cobra con el marcado · F7 dividir pago.", "Supr quita la línea elegida."] },
   { k: ["preventa", "en espera", "guardar venta", "dejar pendiente"], t: "Dejar una venta en espera", go: "venta", s: ["En Vender toca «En espera» (F5) para guardar el ticket y atender a otro.", "O usa «Guardar preventa» y luego «Cobrar preventa»."] },
   { k: ["ocultar menu", "esconder menu", "quitar menu", "menu de la izquierda", "mas espacio", "mostrar menu", "volver a poner el menu"], t: "Ocultar o mostrar el menú", s: ["En la computadora, abajo del menú de la izquierda toca «Ocultar».", "Queda una franja verde delgada al borde izquierdo: tócala para que vuelva el menú.", "La caja recuerda tu elección en ese equipo."] },
   { k: ["manejar otra caja", "cambiar desde mi laptop", "cambiar a distancia", "otra caja", "desde otra computadora", "remoto", "cambios a distancia"], t: "Manejar otra caja desde aquí", s: ["Ve a Ajustes › Nube › «Manejar otra caja» y toca «Elegir caja».", "Elige la caja y toca «Manejar». Arriba sale la barra «Manejando: …».", "Cambia productos, precios, stock, clientes, proveedores, usuarios, ajustes, la vitrina o la Caja (gastos, Yapes, turnos y cierre del día) como siempre: se envía solo.", "Su caja lo aplica en un minuto si está prendida y con internet. En «Ver» sale si ya lo aplicó.", "Para terminar toca «Salir»: vuelves a tus datos de este equipo, que no se tocaron."] },
@@ -6868,6 +6918,9 @@ document.addEventListener("keydown", (e) => {
     } else if (ui.tab === "venta") { if (!can("cobrar") && (e.key === "F2" || e.key === "F9")) savePrev(); else startPay(FM[e.key]); }
     return;
   }
+  // F4 = anular: «2.5*200» + Enter quita 2.5 del producto 200 del ticket (pedido de David, 4 dic 2026). Si ya hay algo escrito, anula eso.
+  if (e.key === "F4") { e.preventDefault(); if (!open && ui.tab === "venta") anulaKey(); return; }
+  if (e.key === "Escape" && !open && ui.tab === "venta" && ui.anula) { e.preventDefault(); ui.anula = false; anulaMark(); return; }
   if (e.key === "F1") { e.preventDefault(); if (!open && ui.tab === "venta") pickClient(); return; }
   if (e.key === "F7") { e.preventDefault(); if (ui.mk === "pay" || (!open && ui.tab === "venta")) A.split(); return; }
   if (e.key === "F5") { e.preventDefault(); if (!open && ui.tab === "venta") A.tknew(); return; }
@@ -6895,7 +6948,8 @@ document.addEventListener("keydown", (e) => {
       if (e.key === "+") { e.preventDefault(); if (ui.sel) changeQty(ui.sel, 1); return; }
       if (e.key === "-") { e.preventDefault(); if (ui.sel) changeQty(ui.sel, -1); return; }
       if (e.key === "Delete") { e.preventDefault(); A.rmsel(); return; }
-      if (e.key === "*") { e.preventDefault(); editLine(ui.sel); return; }
+      // «*» con el buscador vacío ya no abre la cantidad al toque: se escribe, para poder poner «*Maria» (cliente) o «*3» (cantidad).
+      if (e.key === "*" && !inQ) { e.preventDefault(); editLine(ui.sel); return; }
     }
     // Si el lector de códigos escribe sin que el buscador tenga el foco, se lo damos.
     if (!field && e.key.length === 1 && /[\w]/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) { const q = $("#q"); if (q) q.focus(); }

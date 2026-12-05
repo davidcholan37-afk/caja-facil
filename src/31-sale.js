@@ -8,7 +8,7 @@ VIEWS.venta = function viewSale(v) {
   v.innerHTML = `<div class="pos">
     <section class="left">
       <div class="searchbar">
-        <label class="sbox">${svg("search")}<input id="q" type="search" enterkeyhint="go" placeholder="${DESK() ? (innerWidth < 1100 ? "Escanea o busca" : "Escanea o escribe un producto") : "Busca o escanea"}" autocomplete="off" value="${esc(ui.q)}" aria-label="Buscar producto o código"></label>
+        <label class="sbox${ui.anula ? " anula" : ""}">${svg("search")}<input id="q" type="search" enterkeyhint="go" placeholder="${ui.anula ? "Anular: cantidad*código y Enter (Esc cancela)" : DESK() ? (innerWidth < 1100 ? "Escanea o busca" : "Escanea o escribe un producto") : "Busca o escanea"}" autocomplete="off" value="${esc(ui.q)}" aria-label="Buscar producto o código"></label>
         <button class="tool cam" data-a="camscan" title="Escanear códigos con la cámara">${svg("scan")}<span>Cámara</span></button>
         <button class="tool xtra ${scaleState.on ? "live" : ""}" data-a="scaletool" id="scaleTool" title="Balanza">${svg("scale")}<span>${scaleState.on ? "Balanza lista" : "Balanza"}</span></button>
         ${tables ? `<button class="tool xtra" data-a="mesas" title="Mesas">${svg("mesa")}<span>Mesas</span></button>` : ""}
@@ -260,7 +260,7 @@ function paintCart() {
       <div class="tot">
         ${lines.length ? `<div class="trow"><div class="trl">${ui.showDisc || t.disc ? `<label class="disc"><span>Descuento S/</span><input class="inp num" id="disc" data-in="disc" inputmode="decimal" placeholder="0.00" value="${t.disc ? t.disc : ""}"></label>` : `<button class="link xs" data-a="showdisc">+ Descuento</button>`}</div>
           <div class="sumx" ${DB.cfg.igvOn || T.disc ? "" : "hidden"}><span>Subtotal <b class="num">${money(T.sub)}</b></span>${DB.cfg.igvOn ? `<span>IGV ${DB.cfg.igv}% <b class="num">${money(T.igv)}</b></span>` : ""}</div></div>` : ""}
-        <div class="bigtot"><span>Total<small>${nItems(T.count)}${T.disc ? ` · descuento ${money(T.disc)}` : ""}${T.red ? ` · redondeo ${T.red > 0 ? "−" : "+"}${money(Math.abs(T.red))}` : ""}</small></span><b class="num" id="cartTotal">${money(T.total)}</b></div>
+        <div class="bigtot"><span>Total<small>${nItems(T.count)}${T.disc ? ` · descuento ${money(T.disc)}` : ""}${T.red ? ` · redondeo ${T.red > 0 ? "−" : "+"}${money(Math.abs(T.red))}` : ""}</small></span><b class="num" id="cartTotal" data-n="${money(T.total).length}">${money(T.total)}</b></div>
       </div>
     </div>
     <div class="paybox">
@@ -586,6 +586,13 @@ function submitCode(raw) {
   const clear = () => { ui.q = ""; ui.vsel = 0; const qi = $("#q"); if (qi) qi.value = ""; };
   const sb = ui.ssel >= 0 && ui.sraw === raw ? $("#grid .supr.ksel") : null; // fila de proveedor marcada con las flechas: Enter paga a ese
   if (sb) { A.paysup(sb); return; }
+  if (ui.anula) { clear(); anulaCode(raw); return; }
+  // «*Maria»: esta venta es para la cuenta de Maria; si no existe, se crea con un Enter. «*3»: cantidad de la línea elegida; «*» solo: la ventana de cantidad.
+  if (raw === "*") { clear(); editLine(ui.sel); return; }
+  const qs = raw.match(/^\*\s*([\d.,\/]+)$/);
+  if (qs) { clear(); const l = DB.cart.items.find((i) => lineKey(i.id, i.pres) === ui.sel); const v = r3(parseQty(qs[1])); if (l && v > 0) setLine(l.id, l.pres, v); else editLine(ui.sel); return; }
+  const cm = raw.match(/^\*\s*(\S.*)$/);
+  if (cm) { clear(); paintGrid(); quickClient(cm[1].trim()); return; }
   const pv = raw.match(/^p\s*-?\s*(\d+)$/i);
   if (pv && can("cobrar")) { clear(); loadPrev(+pv[1]); paintGrid(); return; }
   let qty = null, code = raw;
@@ -622,8 +629,49 @@ function submitCode(raw) {
   paintGrid();
 }
 
+/* ---------- F4: anular del ticket («2.5*200», «200» o el nombre) (pedido de David, 4 dic 2026) ---------- */
+function anulaMark() {
+  const b = $(".sbox"), q = $("#q"); if (b) b.classList.toggle("anula", !!ui.anula);
+  if (q) { q.placeholder = ui.anula ? "Anular: cantidad*código y Enter (Esc cancela)" : (DESK() ? (innerWidth < 1100 ? "Escanea o busca" : "Escanea o escribe un producto") : "Busca o escanea"); if (ui.anula) q.focus(); }
+}
+function anulaKey() {
+  const q = $("#q"), v = q ? q.value.trim() : "";
+  if (!DB.cart.items.length) { toast("El ticket está vacío"); beep(false); return; }
+  if (v) { ui.q = ""; q.value = ""; ui.anula = false; anulaMark(); anulaCode(v); paintGrid(); return; }
+  ui.anula = !ui.anula; anulaMark();
+}
+function anulaCode(raw) {
+  ui.anula = false; anulaMark();
+  let qty = null, code = raw.trim();
+  const m = code.match(/^([\d.,\/]+\s*(?:k?g|gr)?)\s*[*xX]\s*(.+)$/i);
+  if (m) { qty = r3(parseQty(m[1])); code = m[2].trim(); if (!(qty > 0)) { toast("Cantidad no válida"); beep(false); return; } }
+  const lines = DB.cart.items, hit = codeFind(code);
+  let l = hit ? lines.find((i) => lineKey(i.id, i.pres) === lineKey(hit[0].id, hit[1] || "")) || lines.find((i) => i.id === hit[0].id) : null;
+  if (!l) { const k = norm(code), ls = lines.filter((i) => { const r = resolveLine(i); return r && nameHit(r.name, k); }); if (ls.length > 1) { toast("Hay varios así en el ticket: escribe su código"); beep(false); return; } l = ls[0]; }
+  if (!l) { toast(`«${code}» no está en este ticket`); beep(false); return; }
+  const r = resolveLine(l); if (!r) return;
+  const kg = r.unit === "kg" ? " kg" : "", q = qty == null ? (r.unit === "kg" ? l.qty : Math.min(1, l.qty)) : qty; // sin cantidad: 1 unidad (por kilo, toda la línea)
+  if (q > l.qty + 1e-9) { toast(`En el ticket solo hay ${fmtQ(l.qty)}${kg} de ${r.name}`); beep(false); return; }
+  const left = r3(l.qty - q);
+  if (l.quick) { if (left > 0) l.qty = left; else DB.cart.items = lines.filter((i) => i !== l); saveCart(); beep(true); paintSale(); }
+  else if (!setLine(l.id, l.pres, left)) return;
+  toast(`Anulado ${fmtQ(q)}${kg} de ${r.name}${left > 0 ? ` · quedan ${fmtQ(left)}${kg}` : ""}`);
+}
+/* ---------- «*Maria»: cliente de la venta en un toque; si no existe se crea con un Enter (pedido de David, 4 dic 2026) ---------- */
+function quickClient(name) {
+  if (!name) return;
+  const k = norm(name), ls = DB.clients.filter((c) => nameHit(c.name, k)), c = ls.find((x) => norm(x.name) === k) || (ls.length === 1 ? ls[0] : null);
+  if (c) { setClient(c.id); toast("Cliente: " + c.name); return; }
+  if (ls.length > 1) { ui.pcq = name; pickClient(); return; }
+  const nm = name.replace(/\s+/g, " ").replace(/(^|\s)(\p{Ll})/gu, (a, b, ch) => b + ch.toUpperCase());
+  ui.qcn = nm;
+  openModal(`<h2>¿Crear el cliente «${esc(nm)}»?</h2><p class="muted" style="margin-bottom:12px">No hay ningún cliente con ese nombre. Se crea solo con el nombre y queda en esta venta; el DNI y el celular los pones después en Clientes.</p>
+    <div class="btns h"><button class="btn sec" data-a="close">Cancelar</button><button class="btn" data-enter data-a="qcnew">Crear y poner en la venta</button></div>`);
+}
+
 /* ---------- acciones de la pantalla de venta ---------- */
 act({
+  qcnew: () => { const nm = ui.qcn; ui.qcn = ""; if (!nm) return closeModal(); const c = { id: uid(), name: nm, dt: "", doc: "", phone: "", email: "", addr: "", limit: 0, days: 0, note: "", t: Date.now() }; DB.clients.push(c); log("Cliente creado", nm + " (rápido, desde Vender)"); save(); setClient(c.id); toast("Cliente nuevo: " + nm); focusQ(); },
   xspprod: () => { const x = ui.xsp, p = x && prod(x.pid); ui.xsp = null; closeModal(); if (!p) return; addToCart(p, x.qty, x.pres || undefined); paintGrid(); focusQ(); },
   paysup: (el) => { const id = el.dataset.id, m = +el.dataset.m; ui.q = ""; ui.vsel = 0; const qi = $("#q"); if (qi) qi.value = ""; paintGrid(); suppMoney("pago", id, "", m); },
   xsppay: () => { const x = ui.xsp; ui.xsp = null; closeModal(); if (x) suppMoney("pago", x.sid, "", r2(x.qty)); },

@@ -3953,3 +3953,10 @@ html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr .vth{wi
 html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr b{font-size:18px!important}
 html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #grid .vres .vr span.num{min-width:0;padding:8px 11px!important;font-size:19px!important}
 }
+
+/* ===== F4 «Anular» (4 dic 2026): el buscador se pone rojo mientras espera «cantidad*código» ===== */
+html body .sbox.anula{box-shadow:inset 0 0 0 2px #C62828,0 0 0 4px rgba(198,40,40,.12)!important;background:#FFF6F6!important;border-color:#C62828!important}
+html body .sbox.anula svg{color:#C62828!important}
+html body .sbox.anula input::placeholder{color:#B23A3A!important;opacity:1}
+html[data-theme=dark] body .sbox.anula{background:#3A1A1A!important}
+html body .sbox.anula #q,html body .sbox.anula #q:focus,html body .sbox.anula #q:focus-visible{outline:2px solid #C62828!important;outline-offset:0!important;box-shadow:none!important;border-color:#C62828!important;background:#FFF6F6!important;border-radius:inherit}

@@ -216,6 +216,9 @@ document.addEventListener("keydown", (e) => {
     } else if (ui.tab === "venta") { if (!can("cobrar") && (e.key === "F2" || e.key === "F9")) savePrev(); else startPay(FM[e.key]); }
     return;
   }
+  // F4 = anular: «2.5*200» + Enter quita 2.5 del producto 200 del ticket (pedido de David, 4 dic 2026). Si ya hay algo escrito, anula eso.
+  if (e.key === "F4") { e.preventDefault(); if (!open && ui.tab === "venta") anulaKey(); return; }
+  if (e.key === "Escape" && !open && ui.tab === "venta" && ui.anula) { e.preventDefault(); ui.anula = false; anulaMark(); return; }
   if (e.key === "F1") { e.preventDefault(); if (!open && ui.tab === "venta") pickClient(); return; }
   if (e.key === "F7") { e.preventDefault(); if (ui.mk === "pay" || (!open && ui.tab === "venta")) A.split(); return; }
   if (e.key === "F5") { e.preventDefault(); if (!open && ui.tab === "venta") A.tknew(); return; }
@@ -243,7 +246,8 @@ document.addEventListener("keydown", (e) => {
       if (e.key === "+") { e.preventDefault(); if (ui.sel) changeQty(ui.sel, 1); return; }
       if (e.key === "-") { e.preventDefault(); if (ui.sel) changeQty(ui.sel, -1); return; }
       if (e.key === "Delete") { e.preventDefault(); A.rmsel(); return; }
-      if (e.key === "*") { e.preventDefault(); editLine(ui.sel); return; }
+      // «*» con el buscador vacío ya no abre la cantidad al toque: se escribe, para poder poner «*Maria» (cliente) o «*3» (cantidad).
+      if (e.key === "*" && !inQ) { e.preventDefault(); editLine(ui.sel); return; }
     }
     // Si el lector de códigos escribe sin que el buscador tenga el foco, se lo damos.
     if (!field && e.key.length === 1 && /[\w]/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) { const q = $("#q"); if (q) q.focus(); }
