@@ -3655,3 +3655,4 @@ html:not([data-theme=dark]) body.vtk.vit.vtk.vit[data-tab=venta] section.left:ha
 @media (min-width:960px) and (max-width:1099px){html:not([data-theme=dark]) body.vtk.vit.vtk.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .vmos{grid-template-columns:repeat(2,1fr)!important;grid-template-rows:repeat(4,1fr)!important}
 html:not([data-theme=dark]) body.vtk.vit.vtk.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .vmos i:first-child{grid-column:span 2;grid-row:span 1}
 html:not([data-theme=dark]) body.vtk.vit.vtk.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .vmos i:nth-child(n+8){display:none!important}}
+html body.vtk[data-tab=venta] .cart .lines:has(.ln)::after,html:not([data-theme=dark]) body.vtk.vtk.vtk.vtk[data-tab=venta] .cart .lines:has(.ln)::after{content:none!important;display:none!important}

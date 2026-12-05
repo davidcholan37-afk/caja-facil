@@ -4640,3 +4640,6 @@ html:not([data-theme=dark]) body.vtk.vit.vtk.vit[data-tab=venta] section.left:ha
 html:not([data-theme=dark]) body.vtk.vit.vtk.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .vmos i:first-child{grid-column:span 2;grid-row:span 1}
 html:not([data-theme=dark]) body.vtk.vit.vtk.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .vmos i:nth-child(n+8){display:none!important}
 }
+
+/* ===== Sin «Escanea el siguiente producto» (David, 5 dic 2026: «no es necesario») ===== */
+html body.vtk[data-tab=venta] .cart .lines:has(.ln)::after,html:not([data-theme=dark]) body.vtk.vtk.vtk.vtk[data-tab=venta] .cart .lines:has(.ln)::after{content:none!important;display:none!important}
