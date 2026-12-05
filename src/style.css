@@ -4728,3 +4728,18 @@ html.rem body #topbar .tb-c{visibility:hidden}
 }
 /* Con el nombre, el cajero y «En línea» ya en la franja de arriba, la fila del nombre encima del buscador sobra en Vender (más espacio). */
 @media (min-width:960px){html body[data-tab=venta] .brandrow{display:none!important}}
+
+/* ===== Franja de arriba «verde oscuro y dorado» (David, 5 dic 2026: no le gustaban el verde claro y el amarillo; de 4 opciones
+   (en `franja/` del scratchpad) eligió la A «pero el dorado un poco más fuerte»): verde oscuro del total y línea dorada de 3 px. ===== */
+@media (min-width:960px){
+html body #topbar{padding-bottom:3px!important;box-shadow:0 2px 8px rgba(0,30,15,.2)!important;
+ background:
+  linear-gradient(90deg,#B8860B 0%,#E9B826 22%,#FFD75A 50%,#E9B826 78%,#B8860B 100%) 0 100%/100% 3px no-repeat,
+  linear-gradient(rgba(255,255,255,.10),rgba(255,255,255,0)) 0 0/100% 1px no-repeat,
+  linear-gradient(180deg,#22633F 0,#1B5535 100%)!important}
+html body #topbar .tb-chip{background:rgba(255,255,255,.12)!important;color:#EAF4EE!important}
+html body #topbar .tb-user,html body #topbar .tb-net,html body #topbar .tb-date{color:#DCEBE2!important}
+html body #topbar .tb-time{background:#fff!important;color:#1B5535!important;box-shadow:0 0 0 1.5px #E9B826,0 1px 0 rgba(0,0,0,.2)!important}
+html body #topbar .tb-chip .tb-dot,html body #topbar .tb-net .tb-dot{background:#7EE0A8!important;box-shadow:0 0 0 2px rgba(126,224,168,.22)!important}
+html body #topbar .tb-chip.off .tb-dot{background:#FFD75A!important;box-shadow:0 0 0 2px rgba(255,215,90,.25)!important}
+}
