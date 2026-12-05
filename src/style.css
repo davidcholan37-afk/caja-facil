@@ -4743,3 +4743,19 @@ html body #topbar .tb-time{background:#fff!important;color:#1B5535!important;box
 html body #topbar .tb-chip .tb-dot,html body #topbar .tb-net .tb-dot{background:#7EE0A8!important;box-shadow:0 0 0 2px rgba(126,224,168,.22)!important}
 html body #topbar .tb-chip.off .tb-dot{background:#FFD75A!important;box-shadow:0 0 0 2px rgba(255,215,90,.25)!important}
 }
+
+/* ===== Franja de arriba «como caja de supermercado» (David, 5 dic 2026): bloques con etiqueta dorada chiquita arriba y el dato
+   debajo, separados por líneas finas: Caja · Cajero · Ticket (n.º que saldrá) | letrero | Red · Fecha · Hora. ===== */
+@media (min-width:960px){
+html body #topbar .tb-l,html body #topbar .tb-r{gap:0!important}
+html body #topbar .tb-seg{display:flex!important;flex-direction:column!important;justify-content:center;align-items:flex-start!important;text-align:left;gap:1px!important;padding:0 12px!important;border-left:1px solid rgba(255,255,255,.16);line-height:1.1;white-space:nowrap;background:none!important;box-shadow:none!important}
+html body #topbar .tb-l .tb-seg:first-child{border-left:0;padding-left:2px!important}
+html body #topbar .tb-seg small{font:750 9px/1 var(--f);letter-spacing:.11em;text-transform:uppercase;color:#E9C56A}
+html body #topbar .tb-seg b{display:flex;align-items:center;gap:6px;font:650 13px/1.15 var(--f);color:#fff;opacity:1}
+html body #topbar .tb-tk b .num{font-variant-numeric:tabular-nums;letter-spacing:.02em}
+html body #topbar .tb-seg .tb-dot{width:7px;height:7px;background:#7EE0A8;box-shadow:0 0 0 2px rgba(126,224,168,.22)}
+html body #topbar .tb-caja.off .tb-dot{background:#FFD75A;box-shadow:0 0 0 2px rgba(255,215,90,.25)}
+html body #topbar .tb-net.off b{color:#FFD2C8}html body #topbar .tb-net.off .tb-dot{background:#FF8A75}
+html body #topbar .tb-time{margin-left:12px}
+}
+@media (min-width:960px) and (max-width:1099px){html body #topbar .tb-seg{padding:0 9px!important}html body #topbar .tb-net{display:none!important}}

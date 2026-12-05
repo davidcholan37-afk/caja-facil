@@ -696,13 +696,19 @@ function render() {
 // Barra de arriba «de caja» (opción 1 elegida por David, 4 dic 2026; reemplaza al toldo; solo PC ≥960 px):
 // tienda a la izquierda, caja y cajero al centro, internet + fecha + hora a la derecha (como las cajas NCR de supermercado).
 const F_TBD = new Intl.DateTimeFormat("es-PE", { weekday: "long", day: "numeric", month: "long" });
+const F_TBS = new Intl.DateTimeFormat("es-PE", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" });
 function topBar() {
   let b = $("#topbar"); if (!b) { b = document.createElement("div"); b.id = "topbar"; document.body.appendChild(b); }
   const u = typeof me === "function" ? me() : null, ab = typeof openShifts === "function" && openShifts().length > 0, on = navigator.onLine;
-  // 5 dic 2026 (David: «que la franja de arriba tenga la hora»): la caja y el cajero a la izquierda, el letrero (logo + nombre) al centro.
-  const d = F_TBD.format(new Date()), h = `<div class="tb-l"><span class="tb-chip${ab ? "" : " off"}"><i class="tb-dot"></i>${ab ? "Caja abierta" : "Caja cerrada"}</span>${u ? `<span class="tb-user"><span class="tb-av">${esc((u.name || "?").charAt(0).toUpperCase())}</span>${esc(u.name || "")}</span>` : ""}</div>
+  // 5 dic 2026 (David: «que la franja de arriba tenga la hora» y «que parezca una caja de supermercado»): bloques con su
+  // etiqueta como en las cajas de súper: Caja · Cajero · Ticket (el número que saldrá) a la izquierda, el letrero al centro,
+  // Red · Fecha · Hora a la derecha.
+  const ty = (DB.cart && DB.cart.doc) || DB.cfg.docDef || "NV", ser = (DB.cfg.series || {})[ty] || (DB.cfg.series || {}).NV;
+  const tk = ser ? `${ser.s}-${String((ser.n || 0) + 1).padStart(6, "0")}` : "";
+  const seg = (cls, lab, val) => `<span class="tb-seg ${cls}"><small>${lab}</small><b>${val}</b></span>`;
+  const h = `<div class="tb-l">${seg("tb-caja" + (ab ? "" : " off"), "Caja", `<i class="tb-dot"></i>${ab ? "Abierta" : "Cerrada"}`)}${u ? seg("tb-user", "Cajero", esc(u.name || "")) : ""}${tk ? seg("tb-tk", "Ticket", `<span class="num">${esc(tk)}</span>`) : ""}</div>
     <div class="tb-c"><i class="tb-logo"></i><b class="tb-name">${esc((DB.biz && DB.biz.name) || "Caja Fácil")}</b></div>
-    <div class="tb-r"><span class="tb-net${on ? "" : " off"}"><i class="tb-dot"></i>${on ? "En línea" : "Sin internet"}</span><span class="tb-date">${d.charAt(0).toUpperCase() + d.slice(1)}</span><b class="tb-time num">${hhmm(Date.now())}</b></div>`;
+    <div class="tb-r">${seg("tb-net" + (on ? "" : " off"), "Red", `<i class="tb-dot"></i>${on ? "En línea" : "Sin internet"}`)}${seg("tb-date", "Fecha", F_TBS.format(new Date()))}<b class="tb-time num">${hhmm(Date.now())}</b></div>`;
   if (b._h !== h) { b._h = h; b.innerHTML = h; }
 }
 setInterval(() => { if ($("#topbar") && !document.hidden) topBar(); }, 15000);
