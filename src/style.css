@@ -4820,3 +4820,64 @@ html body #topbar .tb-logo{width:24px!important;height:24px!important;background
 html body #topbar .tb-time{font-size:18px!important;margin-left:9px!important;padding:2px 8px!important}
 }
 @media (min-width:960px){html body #topbar .tb-seg b{min-height:21px}}
+
+/* ===== Franja de arriba «pantalla de caja» (David, 5 dic 2026: la «ultra» le pareció fea por las píldoras, los visores y sus
+   colores; de 4 opciones (en `franja2/` del scratchpad) eligió la D «pero mejórala más»): sin cajitas; costados en verde muy
+   oscuro con corte en diagonal y una raya amarilla siguiendo el corte, centro verde con brillo suave y el nombre, letras blancas
+   con etiqueta verde clara, la hora grande en amarillo y línea amarilla abajo. Pisa al bloque «ultra» (el inicial del cajero
+   y los dos puntos que laten se apagan aquí). ===== */
+@media (min-width:960px){
+html body #topbar{background-image:none!important}
+html body #topbar :is(.tb-caja,.tb-net) b,html body #topbar .tb-tk b .num{padding:0!important;background:none!important;box-shadow:none!important;border-radius:0!important}
+html body #topbar .tb-c::before,html body #topbar .tb-c::after{display:none!important}
+html body #topbar .tb-user .tb-av{display:none!important}
+html body #topbar .tb-time{background:none!important;box-shadow:none!important;text-shadow:none!important;padding:0!important;border-radius:0!important}
+html body #topbar .tb-col{animation:none!important}
+html body #topbar .tb-seg{box-shadow:none!important}
+html body #topbar .tb-tk b .num{font:inherit!important;color:inherit!important;letter-spacing:.03em!important}
+html body #topbar .tb-name{text-shadow:none!important}
+html body #topbar .tb-logo{box-shadow:none!important}
+}
+@media (min-width:960px){
+html body #topbar{padding:0!important;gap:0!important;
+ background:
+  linear-gradient(rgba(255,255,255,.16),rgba(255,255,255,0)) 0 0/100% 1px no-repeat,
+  radial-gradient(30% 140% at 50% 0,rgba(255,255,255,.13),rgba(255,255,255,0) 70%),
+  linear-gradient(180deg,#2B774C 0,#22663F 55%,#1D5A37 100%)!important;
+ box-shadow:0 -1px 0 #0B2A19 inset,0 3px 0 #FFC83D,0 4px 0 #C98F00,0 6px 12px rgba(0,25,12,.22)!important}
+/* Costados oscuros con corte en diagonal y raya amarilla siguiendo el corte */
+html body #topbar :is(.tb-l,.tb-r){position:relative;align-self:stretch;display:flex!important;align-items:center;
+ background:linear-gradient(180deg,#123F27 0,#0D3320 100%)}
+html body #topbar .tb-l{justify-self:start;padding:0 44px 0 16px;clip-path:polygon(0 0,100% 0,calc(100% - 22px) 100%,0 100%)}
+html body #topbar .tb-r{justify-self:end;padding:0 16px 0 44px;clip-path:polygon(22px 0,100% 0,100% 100%,0 100%)}
+html body #topbar .tb-l::after,html body #topbar .tb-r::before{content:"";position:absolute;top:0;bottom:0;width:30px;pointer-events:none;
+ background:linear-gradient(90deg,#FFD24D,#F2B705)}
+html body #topbar .tb-l::after{right:0;clip-path:polygon(22px 0,30px 0,8px 100%,0 100%)}
+html body #topbar .tb-r::before{left:0;clip-path:polygon(22px 0,30px 0,8px 100%,0 100%)}
+/* Datos */
+html body #topbar .tb-seg{border-left:1px solid rgba(255,255,255,.12)!important;padding:0 15px!important;gap:3px!important}
+html body #topbar .tb-l .tb-seg:first-child{border-left:0!important;padding-left:0!important}
+html body #topbar .tb-seg small{color:#9ED9B6!important;font:700 9px/1 var(--f)!important;letter-spacing:.12em!important}
+html body #topbar .tb-seg b,html body #topbar :is(.tb-caja,.tb-net) b{color:#fff!important;font:700 14px/1.1 var(--f)!important}
+html body #topbar .tb-tk b .num{font-variant-numeric:tabular-nums!important;letter-spacing:.04em!important}
+html body #topbar :is(.tb-caja,.tb-net) .tb-dot{width:8px!important;height:8px!important;background:#5BE08F!important;box-shadow:0 0 0 3px rgba(91,224,143,.18)!important}
+html body #topbar .tb-caja.off .tb-dot{background:#FFC83D!important;box-shadow:0 0 0 3px rgba(255,200,61,.2)!important}
+html body #topbar .tb-caja.off b{color:#FFE29A!important}
+html body #topbar .tb-net.off .tb-dot{background:#FF8A75!important;box-shadow:0 0 0 3px rgba(255,138,117,.2)!important}
+/* Centro */
+html body #topbar .tb-c{gap:10px!important}
+html body #topbar .tb-logo{width:30px!important;height:30px!important;background-size:30px 30px!important;box-shadow:0 2px 6px rgba(0,0,0,.25)!important;border-radius:50%}
+html body #topbar .tb-name{font-size:20px!important;letter-spacing:.005em!important;text-shadow:0 1px 0 rgba(0,0,0,.28)!important}
+/* Hora */
+html body #topbar .tb-time{display:flex!important;align-items:baseline;margin-left:15px!important;padding-left:15px!important;border-left:1px solid rgba(255,255,255,.12)!important;
+ color:#FFC83D!important;font:800 26px/1 var(--f)!important;letter-spacing:.01em!important;font-variant-numeric:tabular-nums}
+html body #topbar .tb-ap{margin-left:5px;color:#FFC83D!important;font:750 11px/1 var(--f)!important;opacity:.9}
+}
+@media (min-width:960px) and (max-width:1099px){
+html body #topbar .tb-l{padding:0 36px 0 10px}
+html body #topbar .tb-r{padding:0 10px 0 36px}
+html body #topbar .tb-seg{padding:0 10px!important}
+html body #topbar .tb-name{font-size:17px!important}
+html body #topbar .tb-logo{width:26px!important;height:26px!important;background-size:26px 26px!important}
+html body #topbar .tb-time{font-size:22px!important;margin-left:10px!important;padding-left:10px!important}
+}
