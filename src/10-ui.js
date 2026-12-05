@@ -316,8 +316,9 @@ const F_TBD = new Intl.DateTimeFormat("es-PE", { weekday: "long", day: "numeric"
 function topBar() {
   let b = $("#topbar"); if (!b) { b = document.createElement("div"); b.id = "topbar"; document.body.appendChild(b); }
   const u = typeof me === "function" ? me() : null, ab = typeof openShifts === "function" && openShifts().length > 0, on = navigator.onLine;
-  const d = F_TBD.format(new Date()), h = `<div class="tb-l"><b class="tb-name">${esc((DB.biz && DB.biz.name) || "Caja Fácil")}</b></div>
-    <div class="tb-c"><span class="tb-chip${ab ? "" : " off"}"><i class="tb-dot"></i>${ab ? "Caja abierta" : "Caja cerrada"}</span>${u ? `<span class="tb-user"><span class="tb-av">${esc((u.name || "?").charAt(0).toUpperCase())}</span>${esc(u.name || "")}</span>` : ""}</div>
+  // 5 dic 2026 (David: «que la franja de arriba tenga la hora»): la caja y el cajero a la izquierda, el letrero (logo + nombre) al centro.
+  const d = F_TBD.format(new Date()), h = `<div class="tb-l"><span class="tb-chip${ab ? "" : " off"}"><i class="tb-dot"></i>${ab ? "Caja abierta" : "Caja cerrada"}</span>${u ? `<span class="tb-user"><span class="tb-av">${esc((u.name || "?").charAt(0).toUpperCase())}</span>${esc(u.name || "")}</span>` : ""}</div>
+    <div class="tb-c"><i class="tb-logo"></i><b class="tb-name">${esc((DB.biz && DB.biz.name) || "Caja Fácil")}</b></div>
     <div class="tb-r"><span class="tb-net${on ? "" : " off"}"><i class="tb-dot"></i>${on ? "En línea" : "Sin internet"}</span><span class="tb-date">${d.charAt(0).toUpperCase() + d.slice(1)}</span><b class="tb-time num">${hhmm(Date.now())}</b></div>`;
   if (b._h !== h) { b._h = h; b.innerHTML = h; }
 }
