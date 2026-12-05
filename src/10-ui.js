@@ -289,6 +289,7 @@ function paintNav() {
   const u = me(), tabs = TABS.filter((t) => tabOk(t[0]));
   const btn = ([id, label]) => `<button class="tab ${ui.tab === id ? "on" : ""} ${TAB_GRUPO[id] ? "g" : ""}" data-a="tab" data-t="${id}" ${ui.tab === id ? 'aria-current="page"' : ""}><span class="ic">${svg(id)}</span><span>${label}</span></button>`;
   $("#sideNav").innerHTML = tabs.map(btn).join("");
+  if ($("#topbar")) topBar(); // la franja de arriba al toque cuando se abre o cierra la caja (antes esperaba hasta 15 s)
   const mob = ["venta", "ventas", "caja", "prod"].filter((t) => tabs.some((x) => x[0] === t)).map((t) => tabs.find((x) => x[0] === t));
   const moreOn = !mob.some((x) => x[0] === ui.tab);
   $("#tabNav").innerHTML = mob.map(btn).join("") + `<button class="tab ${moreOn ? "on" : ""}" data-a="more"><span class="ic">${svg("mas")}</span><span>Más</span></button>`;
@@ -314,6 +315,8 @@ function render() {
 // tienda a la izquierda, caja y cajero al centro, internet + fecha + hora a la derecha (como las cajas NCR de supermercado).
 const F_TBD = new Intl.DateTimeFormat("es-PE", { weekday: "long", day: "numeric", month: "long" });
 const F_TBS = new Intl.DateTimeFormat("es-PE", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" });
+const F_TBW = new Intl.DateTimeFormat("es-PE", { weekday: "long" });
+const F_TBF = new Intl.DateTimeFormat("es-PE", { day: "2-digit", month: "short", year: "numeric" });
 function topBar() {
   let b = $("#topbar"); if (!b) { b = document.createElement("div"); b.id = "topbar"; document.body.appendChild(b); }
   const u = typeof me === "function" ? me() : null, ab = typeof openShifts === "function" && openShifts().length > 0, on = navigator.onLine;
@@ -323,12 +326,19 @@ function topBar() {
   const ty = (DB.cart && DB.cart.doc) || DB.cfg.docDef || "NV", ser = (DB.cfg.series || {})[ty] || (DB.cfg.series || {}).NV;
   const tk = ser ? `${ser.s}-${String((ser.n || 0) + 1).padStart(6, "0")}` : "";
   const seg = (cls, lab, val) => `<span class="tb-seg ${cls}"><small>${lab}</small><b>${val}</b></span>`;
-  const h = `<div class="tb-l">${seg("tb-caja" + (ab ? "" : " off"), "Caja", `<i class="tb-dot"></i>${ab ? "Abierta" : "Cerrada"}`)}${u ? seg("tb-user", "Cajero", esc(u.name || "")) : ""}${tk ? seg("tb-tk", "Ticket", `<span class="num">${esc(tk)}</span>`) : ""}</div>
+  // «Ultra» (5 dic 2026, David: «aún se ve simple, dale un ultra mejora»): el cajero con su inicial, el ticket en un visor
+  // oscuro, el día de la semana arriba de la fecha y la hora partida (hh, dos puntos que laten, mm y a. m./p. m.).
+  const now = new Date(), hm = /^(\d+):(\d+)\s*(.*)$/.exec(hhmm(now.getTime())), un = (u && u.name) || "";
+  const ini = un.trim().split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("").toUpperCase();
+  const time = hm ? `<span class="tb-hh">${hm[1]}</span><i class="tb-col">:</i><span class="tb-mm">${hm[2]}</span>${hm[3] ? `<small class="tb-ap">${esc(hm[3])}</small>` : ""}` : hhmm(now.getTime());
+  const h = `<div class="tb-l">${seg("tb-caja" + (ab ? "" : " off"), "Caja", `<i class="tb-dot"></i>${ab ? "Abierta" : "Cerrada"}`)}${u ? seg("tb-user", "Cajero", `<i class="tb-av">${esc(ini)}</i>${esc(un)}`) : ""}${tk ? seg("tb-tk", "Ticket", `<span class="num">${esc(tk)}</span>`) : ""}</div>
     <div class="tb-c"><i class="tb-logo"></i><b class="tb-name">${esc((DB.biz && DB.biz.name) || "Caja Fácil")}</b></div>
-    <div class="tb-r">${seg("tb-net" + (on ? "" : " off"), "Red", `<i class="tb-dot"></i>${on ? "En línea" : "Sin internet"}`)}${seg("tb-date", "Fecha", F_TBS.format(new Date()))}<b class="tb-time num">${hhmm(Date.now())}</b></div>`;
+    <div class="tb-r">${seg("tb-net" + (on ? "" : " off"), "Red", `<i class="tb-dot"></i>${on ? "En línea" : "Sin internet"}`)}${seg("tb-date", esc(F_TBW.format(now)), esc(F_TBF.format(now).replace(/\./g, "")))}<b class="tb-time num">${time}</b></div>`;
   if (b._h !== h) { b._h = h; b.innerHTML = h; }
 }
+// La hora cambia justo al pasar el minuto (y cada 15 s se revisa caja/red por si acaso).
 setInterval(() => { if ($("#topbar") && !document.hidden) topBar(); }, 15000);
+(function tbMin() { setTimeout(() => { if ($("#topbar") && !document.hidden) topBar(); tbMin(); }, 60050 - (Date.now() % 60000)); })();
 window.addEventListener("online", () => topBar()); window.addEventListener("offline", () => topBar());
 function moreMenu() {
   const items = [["cli", "Clientes"], ["prov", "Proveedores", "caja"], ["rep", "Reportes", "reportes"], ["aj", "Ajustes", "ajustes"]].filter((x) => !x[2] || can(x[2]));

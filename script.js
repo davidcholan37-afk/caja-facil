@@ -672,6 +672,7 @@ function paintNav() {
   const u = me(), tabs = TABS.filter((t) => tabOk(t[0]));
   const btn = ([id, label]) => `<button class="tab ${ui.tab === id ? "on" : ""} ${TAB_GRUPO[id] ? "g" : ""}" data-a="tab" data-t="${id}" ${ui.tab === id ? 'aria-current="page"' : ""}><span class="ic">${svg(id)}</span><span>${label}</span></button>`;
   $("#sideNav").innerHTML = tabs.map(btn).join("");
+  if ($("#topbar")) topBar(); // la franja de arriba al toque cuando se abre o cierra la caja (antes esperaba hasta 15 s)
   const mob = ["venta", "ventas", "caja", "prod"].filter((t) => tabs.some((x) => x[0] === t)).map((t) => tabs.find((x) => x[0] === t));
   const moreOn = !mob.some((x) => x[0] === ui.tab);
   $("#tabNav").innerHTML = mob.map(btn).join("") + `<button class="tab ${moreOn ? "on" : ""}" data-a="more"><span class="ic">${svg("mas")}</span><span>Más</span></button>`;
@@ -697,6 +698,8 @@ function render() {
 // tienda a la izquierda, caja y cajero al centro, internet + fecha + hora a la derecha (como las cajas NCR de supermercado).
 const F_TBD = new Intl.DateTimeFormat("es-PE", { weekday: "long", day: "numeric", month: "long" });
 const F_TBS = new Intl.DateTimeFormat("es-PE", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" });
+const F_TBW = new Intl.DateTimeFormat("es-PE", { weekday: "long" });
+const F_TBF = new Intl.DateTimeFormat("es-PE", { day: "2-digit", month: "short", year: "numeric" });
 function topBar() {
   let b = $("#topbar"); if (!b) { b = document.createElement("div"); b.id = "topbar"; document.body.appendChild(b); }
   const u = typeof me === "function" ? me() : null, ab = typeof openShifts === "function" && openShifts().length > 0, on = navigator.onLine;
@@ -706,12 +709,19 @@ function topBar() {
   const ty = (DB.cart && DB.cart.doc) || DB.cfg.docDef || "NV", ser = (DB.cfg.series || {})[ty] || (DB.cfg.series || {}).NV;
   const tk = ser ? `${ser.s}-${String((ser.n || 0) + 1).padStart(6, "0")}` : "";
   const seg = (cls, lab, val) => `<span class="tb-seg ${cls}"><small>${lab}</small><b>${val}</b></span>`;
-  const h = `<div class="tb-l">${seg("tb-caja" + (ab ? "" : " off"), "Caja", `<i class="tb-dot"></i>${ab ? "Abierta" : "Cerrada"}`)}${u ? seg("tb-user", "Cajero", esc(u.name || "")) : ""}${tk ? seg("tb-tk", "Ticket", `<span class="num">${esc(tk)}</span>`) : ""}</div>
+  // «Ultra» (5 dic 2026, David: «aún se ve simple, dale un ultra mejora»): el cajero con su inicial, el ticket en un visor
+  // oscuro, el día de la semana arriba de la fecha y la hora partida (hh, dos puntos que laten, mm y a. m./p. m.).
+  const now = new Date(), hm = /^(\d+):(\d+)\s*(.*)$/.exec(hhmm(now.getTime())), un = (u && u.name) || "";
+  const ini = un.trim().split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("").toUpperCase();
+  const time = hm ? `<span class="tb-hh">${hm[1]}</span><i class="tb-col">:</i><span class="tb-mm">${hm[2]}</span>${hm[3] ? `<small class="tb-ap">${esc(hm[3])}</small>` : ""}` : hhmm(now.getTime());
+  const h = `<div class="tb-l">${seg("tb-caja" + (ab ? "" : " off"), "Caja", `<i class="tb-dot"></i>${ab ? "Abierta" : "Cerrada"}`)}${u ? seg("tb-user", "Cajero", `<i class="tb-av">${esc(ini)}</i>${esc(un)}`) : ""}${tk ? seg("tb-tk", "Ticket", `<span class="num">${esc(tk)}</span>`) : ""}</div>
     <div class="tb-c"><i class="tb-logo"></i><b class="tb-name">${esc((DB.biz && DB.biz.name) || "Caja Fácil")}</b></div>
-    <div class="tb-r">${seg("tb-net" + (on ? "" : " off"), "Red", `<i class="tb-dot"></i>${on ? "En línea" : "Sin internet"}`)}${seg("tb-date", "Fecha", F_TBS.format(new Date()))}<b class="tb-time num">${hhmm(Date.now())}</b></div>`;
+    <div class="tb-r">${seg("tb-net" + (on ? "" : " off"), "Red", `<i class="tb-dot"></i>${on ? "En línea" : "Sin internet"}`)}${seg("tb-date", esc(F_TBW.format(now)), esc(F_TBF.format(now).replace(/\./g, "")))}<b class="tb-time num">${time}</b></div>`;
   if (b._h !== h) { b._h = h; b.innerHTML = h; }
 }
+// La hora cambia justo al pasar el minuto (y cada 15 s se revisa caja/red por si acaso).
 setInterval(() => { if ($("#topbar") && !document.hidden) topBar(); }, 15000);
+(function tbMin() { setTimeout(() => { if ($("#topbar") && !document.hidden) topBar(); tbMin(); }, 60050 - (Date.now() % 60000)); })();
 window.addEventListener("online", () => topBar()); window.addEventListener("offline", () => topBar());
 function moreMenu() {
   const items = [["cli", "Clientes"], ["prov", "Proveedores", "caja"], ["rep", "Reportes", "reportes"], ["aj", "Ajustes", "ajustes"]].filter((x) => !x[2] || can(x[2]));
@@ -6229,7 +6239,7 @@ const HELP_KB = [
   { k: ["fichas", "fotos", "pantalla de venta", "minimarket", "modo escaner"], t: "Cambiar la pantalla de venta", go: "aj.venta", s: ["Entra a Ajustes › Pantalla de venta.", "Elige «Escáner (minimarket)» o «Fichas con fotos»."] },
   { k: ["anular", "f4", "quitar", "sacar", "restar", "menos"], t: "Anular algo del ticket (F4)", go: "venta", s: ["En Vender aprieta F4: el buscador se pone rojo.", "Escribe cantidad*código, por ejemplo 2.5*200, y Enter: quita 2.5 del producto 200 del ticket.", "Solo el código quita 1 unidad (si es por kilo, toda la línea). Esc cancela.", "También puedes escribir primero 2.5*200 y luego apretar F4."] },
   { k: ["fiar", "fiado", "credito", "cuenta", "cliente rapido", "asterisco"], t: "Fiar rápido a un cliente (*Maria)", go: "venta", s: ["Con los productos ya en el ticket, escribe *Maria en el buscador y Enter: la venta se anota sola a la cuenta de Maria (fiado).", "Si no existe, te pregunta y con Enter la crea solo con el nombre y le fía la venta.", "Con el ticket vacío, *Maria solo pone a Maria como cliente de la venta."] },
-  { k: ["atajo", "tecla", "teclado", "f1", "f2"], t: "Teclas rápidas", go: "venta", s: ["F1 cliente · F3 buscar · F4 anular · F5 en espera · F6 cantidad.", "F9 (o F2) efectivo · F10 (o F8) Yape · En el cobro, flechas ← → eligen el medio de pago y ↓ los billetes; Enter cobra con el marcado · F7 dividir pago.", "Supr quita la línea elegida."] },
+  { k: ["atajo", "tecla", "teclado", "f1", "f2"], t: "Teclas rápidas", go: "venta", s: ["F1 cliente · F3 buscar · F4 anular · F5 en espera · F6 cantidad.", "F9 (o F2) efectivo · F10 (o F8) Yape · En el cobro, flechas ↑ ↓ bajan por Efectivo, Yape, Tarjeta y Crédito, → va al botón de cobrar y a los billetes, ← vuelve a los medios; Enter cobra con el marcado (en Crédito sin cliente abre «Elegir cliente») · F7 dividir pago.", "Supr quita la línea elegida."] },
   { k: ["preventa", "en espera", "guardar venta", "dejar pendiente"], t: "Dejar una venta en espera", go: "venta", s: ["En Vender toca «En espera» (F5) para guardar el ticket y atender a otro.", "O usa «Guardar preventa» y luego «Cobrar preventa»."] },
   { k: ["ocultar menu", "esconder menu", "quitar menu", "menu de la izquierda", "mas espacio", "mostrar menu", "volver a poner el menu"], t: "Ocultar o mostrar el menú", s: ["En la computadora, abajo del menú de la izquierda toca «Ocultar».", "Queda una franja verde delgada al borde izquierdo: tócala para que vuelva el menú.", "La caja recuerda tu elección en ese equipo."] },
   { k: ["manejar otra caja", "cambiar desde mi laptop", "cambiar a distancia", "otra caja", "desde otra computadora", "remoto", "cambios a distancia"], t: "Manejar otra caja desde aquí", s: ["Ve a Ajustes › Nube › «Manejar otra caja» y toca «Elegir caja».", "Elige la caja y toca «Manejar». Arriba sale la barra «Manejando: …».", "Cambia productos, precios, stock, clientes, proveedores, usuarios, ajustes, la vitrina o la Caja (gastos, Yapes, turnos y cierre del día) como siempre: se envía solo.", "Su caja lo aplica en un minuto si está prendida y con internet. En «Ver» sale si ya lo aplicó.", "Para terminar toca «Salir»: vuelves a tus datos de este equipo, que no se tocaron."] },
@@ -6842,21 +6852,30 @@ function payNav(k) {
   if (!mths.includes(cur) && !body.includes(cur)) cur = on;
   if (!cur) return;
   const pick = (el) => { if (el.classList.contains("mth")) { A.method(el); const n = $("#modal .mth.on"); if (n) n.focus(); } else el.focus(); };
+  // 5 dic 2026 (David: «que al cobrar se pueda bajar con las teclas de arriba y abajo a Yape, a Crédito»): en el cobro
+  // «panel» los medios van uno debajo del otro, así que ahí ↑ ↓ pasan de medio en medio y → va al botón de cobrar.
+  const vert = mths.length > 1 && mths[1].getBoundingClientRect().top - mths[0].getBoundingClientRect().top > 8;
+  const step = vert ? ["ArrowUp", "ArrowDown"] : ["ArrowLeft", "ArrowRight"], go = vert ? "ArrowRight" : "ArrowDown", back = vert ? "ArrowLeft" : "ArrowUp";
   if (mths.includes(cur)) {
-    if (k === "ArrowLeft" || k === "ArrowRight") { const i = mths.indexOf(cur), n = mths[(i + (k === "ArrowRight" ? 1 : -1) + mths.length) % mths.length]; return pick(n); }
-    if (k === "ArrowDown" && body.length) body[0].focus();
+    if (step.includes(k)) { const i = mths.indexOf(cur), n = mths[(i + (k === step[1] ? 1 : -1) + mths.length) % mths.length]; return pick(n); }
+    if (k === go && body.length) (body.find((b) => b.id === "payok") || body[0]).focus();
     return;
   }
   const dx = k === "ArrowRight" ? 1 : k === "ArrowLeft" ? -1 : 0, dy = k === "ArrowDown" ? 1 : k === "ArrowUp" ? -1 : 0;
   const r0 = cur.getBoundingClientRect(), cx = r0.left + r0.width / 2, cy = r0.top + r0.height / 2;
   let best = null, bd = 1e9;
+  // ↑ ↓ van a la fila más cercana (desde el botón ancho, al primer billete de la izquierda); ← → solo dentro de la misma fila.
+  const gap = (r) => (dy > 0 ? r.top - r0.bottom : r0.top - r.bottom);
+  const near = dy ? Math.min(1e9, ...body.filter((c) => c !== cur).map((c) => gap(c.getBoundingClientRect())).filter((g) => g > -4)) : 0;
   body.forEach((c) => {
     if (c === cur) return;
     const r = c.getBoundingClientRect(), x = r.left + r.width / 2 - cx, y = r.top + r.height / 2 - cy;
-    const main = dx ? x * dx : y * dy, cross = dx ? Math.abs(y) : Math.abs(x);
+    if (dx && (r.bottom <= r0.top + 2 || r.top >= r0.bottom - 2)) return;
+    if (dy) { const g = gap(r); if (g <= -4 || g > near + 8) return; const d = r0.width > r.width * 1.8 ? Math.abs(r.left - r0.left) : Math.abs(x); if (d < bd) { bd = d; best = c; } return; }
+    const main = x * dx, cross = Math.abs(y);
     if (main <= 4) return; const d = main + cross * 2.5; if (d < bd) { bd = d; best = c; }
   });
-  if (best) best.focus(); else if (k === "ArrowUp" && on) on.focus();
+  if (best) best.focus(); else if ((k === back || k === "ArrowUp") && on) on.focus();
 }
 // Toda la caja con flechas (pedido de David, 26 oct 2026): fuera de Vender, las flechas llevan el foco (borde verde) al botón,
 // campo o fila que está al lado en esa dirección, también al menú de la izquierda. Enter lo aprieta y Esc vuelve atrás o cierra.
@@ -7044,6 +7063,8 @@ document.addEventListener("keydown", (e) => {
     else if (open && (id === "recv" || id === "pref") && $("#payok")) { e.preventDefault(); if (!$("#payok").disabled) confirmPay(); }
     else if (open && id === "pamt") { e.preventDefault(); const ok = $("#payok"); if (ok && !ok.disabled && !e.target.value.trim()) confirmPay(); else A.partadd({ dataset: { m: "efectivo" } }); }
     else if (id === "qv") { e.preventDefault(); A.qok(); }
+    // Con un medio marcado por las flechas (Efectivo, Yape…), Enter cobra con ese medio (no solo lo vuelve a elegir).
+    else if (open && ui.mk === "pay" && e.target.classList && e.target.classList.contains("mth")) { const b = $("#modal [data-enter]:not(:disabled), #modal #payok:not(:disabled)") || $("#modal [data-a=pickcli]"); if (b) { e.preventDefault(); b.click(); } }
     else if (open && e.target.tagName !== "BUTTON" && e.target.tagName !== "TEXTAREA" && e.target.tagName !== "SELECT") {
       const b = $("#modal [data-enter]:not(:disabled), #modal #payok:not(:disabled)"); if (b) { e.preventDefault(); b.click(); }
     }

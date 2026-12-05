@@ -93,21 +93,30 @@ function payNav(k) {
   if (!mths.includes(cur) && !body.includes(cur)) cur = on;
   if (!cur) return;
   const pick = (el) => { if (el.classList.contains("mth")) { A.method(el); const n = $("#modal .mth.on"); if (n) n.focus(); } else el.focus(); };
+  // 5 dic 2026 (David: «que al cobrar se pueda bajar con las teclas de arriba y abajo a Yape, a Crédito»): en el cobro
+  // «panel» los medios van uno debajo del otro, así que ahí ↑ ↓ pasan de medio en medio y → va al botón de cobrar.
+  const vert = mths.length > 1 && mths[1].getBoundingClientRect().top - mths[0].getBoundingClientRect().top > 8;
+  const step = vert ? ["ArrowUp", "ArrowDown"] : ["ArrowLeft", "ArrowRight"], go = vert ? "ArrowRight" : "ArrowDown", back = vert ? "ArrowLeft" : "ArrowUp";
   if (mths.includes(cur)) {
-    if (k === "ArrowLeft" || k === "ArrowRight") { const i = mths.indexOf(cur), n = mths[(i + (k === "ArrowRight" ? 1 : -1) + mths.length) % mths.length]; return pick(n); }
-    if (k === "ArrowDown" && body.length) body[0].focus();
+    if (step.includes(k)) { const i = mths.indexOf(cur), n = mths[(i + (k === step[1] ? 1 : -1) + mths.length) % mths.length]; return pick(n); }
+    if (k === go && body.length) (body.find((b) => b.id === "payok") || body[0]).focus();
     return;
   }
   const dx = k === "ArrowRight" ? 1 : k === "ArrowLeft" ? -1 : 0, dy = k === "ArrowDown" ? 1 : k === "ArrowUp" ? -1 : 0;
   const r0 = cur.getBoundingClientRect(), cx = r0.left + r0.width / 2, cy = r0.top + r0.height / 2;
   let best = null, bd = 1e9;
+  // ↑ ↓ van a la fila más cercana (desde el botón ancho, al primer billete de la izquierda); ← → solo dentro de la misma fila.
+  const gap = (r) => (dy > 0 ? r.top - r0.bottom : r0.top - r.bottom);
+  const near = dy ? Math.min(1e9, ...body.filter((c) => c !== cur).map((c) => gap(c.getBoundingClientRect())).filter((g) => g > -4)) : 0;
   body.forEach((c) => {
     if (c === cur) return;
     const r = c.getBoundingClientRect(), x = r.left + r.width / 2 - cx, y = r.top + r.height / 2 - cy;
-    const main = dx ? x * dx : y * dy, cross = dx ? Math.abs(y) : Math.abs(x);
+    if (dx && (r.bottom <= r0.top + 2 || r.top >= r0.bottom - 2)) return;
+    if (dy) { const g = gap(r); if (g <= -4 || g > near + 8) return; const d = r0.width > r.width * 1.8 ? Math.abs(r.left - r0.left) : Math.abs(x); if (d < bd) { bd = d; best = c; } return; }
+    const main = x * dx, cross = Math.abs(y);
     if (main <= 4) return; const d = main + cross * 2.5; if (d < bd) { bd = d; best = c; }
   });
-  if (best) best.focus(); else if (k === "ArrowUp" && on) on.focus();
+  if (best) best.focus(); else if ((k === back || k === "ArrowUp") && on) on.focus();
 }
 // Toda la caja con flechas (pedido de David, 26 oct 2026): fuera de Vender, las flechas llevan el foco (borde verde) al botón,
 // campo o fila que está al lado en esa dirección, también al menú de la izquierda. Enter lo aprieta y Esc vuelve atrás o cierra.
@@ -295,6 +304,8 @@ document.addEventListener("keydown", (e) => {
     else if (open && (id === "recv" || id === "pref") && $("#payok")) { e.preventDefault(); if (!$("#payok").disabled) confirmPay(); }
     else if (open && id === "pamt") { e.preventDefault(); const ok = $("#payok"); if (ok && !ok.disabled && !e.target.value.trim()) confirmPay(); else A.partadd({ dataset: { m: "efectivo" } }); }
     else if (id === "qv") { e.preventDefault(); A.qok(); }
+    // Con un medio marcado por las flechas (Efectivo, Yape…), Enter cobra con ese medio (no solo lo vuelve a elegir).
+    else if (open && ui.mk === "pay" && e.target.classList && e.target.classList.contains("mth")) { const b = $("#modal [data-enter]:not(:disabled), #modal #payok:not(:disabled)") || $("#modal [data-a=pickcli]"); if (b) { e.preventDefault(); b.click(); } }
     else if (open && e.target.tagName !== "BUTTON" && e.target.tagName !== "TEXTAREA" && e.target.tagName !== "SELECT") {
       const b = $("#modal [data-enter]:not(:disabled), #modal #payok:not(:disabled)"); if (b) { e.preventDefault(); b.click(); }
     }

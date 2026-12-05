@@ -4759,3 +4759,64 @@ html body #topbar .tb-net.off b{color:#FFD2C8}html body #topbar .tb-net.off .tb-
 html body #topbar .tb-time{margin-left:12px}
 }
 @media (min-width:960px) and (max-width:1099px){html body #topbar .tb-seg{padding:0 9px!important}html body #topbar .tb-net{display:none!important}}
+
+/* ===== Franja de arriba «ultra» (David, 5 dic 2026: «aún se ve simple la franja de arriba, dale un ultra mejora»).
+   Mismo verde oscuro y dorado, con más detalle: fondo con rayado fino y un brillo dorado detrás del nombre, Caja y Red en
+   píldoras con su punto, el cajero con su inicial en un círculo dorado, el ticket en un visor oscuro con números dorados,
+   el nombre con dos líneas doradas a los lados, el día de la semana arriba de la fecha y la hora como reloj de caja
+   (visor oscuro, números dorados, los dos puntos laten; quietos en modo rápido o con movimiento reducido). ===== */
+@media (min-width:960px){
+html body{--tld:44px!important}
+html body #topbar{padding:0 14px 3px!important;gap:16px!important;
+ background:
+  linear-gradient(90deg,#9C7208 0%,#E0AE1F 18%,#FFE07A 50%,#E0AE1F 82%,#9C7208 100%) 0 100%/100% 3px no-repeat,
+  linear-gradient(rgba(255,255,255,.14),rgba(255,255,255,0)) 0 0/100% 1px no-repeat,
+  radial-gradient(38% 160% at 50% 0,rgba(255,214,90,.16),rgba(255,214,90,0) 70%),
+  repeating-linear-gradient(115deg,rgba(255,255,255,.028) 0 1px,rgba(255,255,255,0) 1px 7px),
+  linear-gradient(180deg,#22633F 0,#1A5233 60%,#164A2D 100%)!important;
+ box-shadow:0 1px 0 #6E4F05,0 4px 12px rgba(0,30,15,.22)!important}
+/* Bloques: etiqueta dorada chiquita y el dato debajo */
+html body #topbar .tb-seg{padding:0 13px!important;border-left:1px solid rgba(255,255,255,.12)!important;box-shadow:-1px 0 0 rgba(0,0,0,.18)!important;gap:3px!important}
+html body #topbar .tb-l .tb-seg:first-child{border-left:0!important;box-shadow:none!important;padding-left:0!important}
+html body #topbar .tb-seg small{font:800 8.5px/1 var(--f)!important;letter-spacing:.14em!important;color:#E9C56A!important}
+html body #topbar .tb-seg b{font:650 13px/1.1 var(--f)!important;color:#fff!important}
+/* Caja y Red: píldora con punto */
+html body #topbar :is(.tb-caja,.tb-net) b{padding:2px 8px 2px 6px;border-radius:99px;background:rgba(126,224,168,.14);box-shadow:inset 0 0 0 1px rgba(126,224,168,.38);color:#D6F8E3!important;font-size:12px!important;font-weight:700!important}
+html body #topbar :is(.tb-caja,.tb-net) .tb-dot{width:7px!important;height:7px!important;background:#7EE0A8!important;box-shadow:0 0 0 2px rgba(126,224,168,.25),0 0 6px rgba(126,224,168,.8)!important}
+html body #topbar .tb-caja.off b{background:rgba(255,215,90,.14);box-shadow:inset 0 0 0 1px rgba(255,215,90,.42);color:#FFEDB3!important}
+html body #topbar .tb-caja.off .tb-dot{background:#FFD75A!important;box-shadow:0 0 0 2px rgba(255,215,90,.25),0 0 6px rgba(255,215,90,.8)!important}
+html body #topbar .tb-net.off b{background:rgba(255,138,117,.14);box-shadow:inset 0 0 0 1px rgba(255,138,117,.45);color:#FFD9D1!important}
+html body #topbar .tb-net.off .tb-dot{background:#FF8A75!important;box-shadow:0 0 0 2px rgba(255,138,117,.25)!important}
+/* Cajero con su inicial */
+html body #topbar .tb-user b{gap:6px!important}
+html body #topbar .tb-user .tb-av{display:grid!important;place-items:center;width:18px!important;height:18px!important;border-radius:50%;flex:none;font:800 9px/1 var(--f)!important;font-style:normal;color:#173F28!important;background:linear-gradient(160deg,#FFF0B0,#F2C230 60%,#C9940E)!important;box-shadow:0 0 0 1.5px rgba(255,255,255,.35)}
+/* Ticket en visor oscuro */
+html body #topbar .tb-tk b .num{padding:1px 7px;border-radius:5px;background:#0E3622;box-shadow:inset 0 1px 2px rgba(0,0,0,.45),0 0 0 1px rgba(233,197,106,.35);color:#FFE07A;font:700 12.5px/1.35 var(--f);font-variant-numeric:tabular-nums;letter-spacing:.06em}
+/* Centro: logo con aro dorado y el nombre con líneas doradas a los lados */
+html body #topbar .tb-c{gap:10px!important}
+html body #topbar .tb-c::before,html body #topbar .tb-c::after{content:"";display:block;width:54px;height:8px;flex:none;
+ background:radial-gradient(circle,#FFE07A 0 2.6px,rgba(255,224,122,0) 3.2px) right center/8px 8px no-repeat,linear-gradient(90deg,rgba(233,197,106,0),#E9C56A) left center/calc(100% - 9px) 1.5px no-repeat}
+html body #topbar .tb-c::after{transform:scaleX(-1)}
+html body #topbar .tb-logo{width:28px!important;height:28px!important;background-size:28px 28px!important;box-shadow:0 0 0 2px #E0AE1F,0 2px 6px rgba(0,0,0,.35)}
+html body #topbar .tb-name{font-size:19px!important;letter-spacing:.01em!important;text-shadow:0 1px 0 #0E3622,0 2px 6px rgba(0,0,0,.3)!important}
+/* Reloj de caja */
+html body #topbar .tb-time{display:flex!important;align-items:baseline;gap:0;margin-left:13px!important;padding:3px 10px 3px 11px!important;border-radius:8px!important;
+ background:linear-gradient(180deg,#0B2C1B,#0F3A25)!important;color:#FFE07A!important;box-shadow:inset 0 1px 3px rgba(0,0,0,.55),0 0 0 1px #C9940E,0 1px 0 rgba(255,255,255,.12)!important;
+ font:800 20px/1.1 var(--f)!important;font-variant-numeric:tabular-nums;letter-spacing:.01em!important;text-shadow:0 0 8px rgba(255,214,90,.35)}
+html body #topbar .tb-col{font-style:normal;padding:0 1px;position:relative;top:-1px;animation:tbcol 1s steps(1,end) infinite}
+html body #topbar .tb-ap{margin-left:5px;font:750 10px/1 var(--f);letter-spacing:.04em;color:#E9C56A;text-shadow:none}
+}
+@keyframes tbcol{50%{opacity:.25}}
+html.lite body #topbar .tb-col{animation:none}
+@media (prefers-reduced-motion:reduce){html body #topbar .tb-col{animation:none}}
+/* NCR (960–1099 px): sin las líneas doradas ni «Red», bloques más juntos, la franja un poco más baja */
+@media (min-width:960px) and (max-width:1099px){
+html body{--tld:42px!important}
+html body #topbar{gap:10px!important;padding:0 10px 3px!important}
+html body #topbar .tb-c::before,html body #topbar .tb-c::after{display:none}
+html body #topbar .tb-seg{padding:0 9px!important}
+html body #topbar .tb-name{font-size:17px!important}
+html body #topbar .tb-logo{width:24px!important;height:24px!important;background-size:24px 24px!important}
+html body #topbar .tb-time{font-size:18px!important;margin-left:9px!important;padding:2px 8px!important}
+}
+@media (min-width:960px){html body #topbar .tb-seg b{min-height:21px}}
