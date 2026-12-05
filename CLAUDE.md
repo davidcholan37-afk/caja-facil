@@ -46,6 +46,8 @@ App web estática (HTML/CSS/JS sin frameworks) publicada con GitHub Pages. Todo 
 
 - **Vitrina de adorno con más fotos** (David, 5 dic 2026: «busca más fotos de verduras, frutas, víveres y ponlas de adorno pero que se vean bien»; bloque al final de `src/style.css`, tema claro, ≥960 px): 12 fotos en vez de 6 dentro del marco verde (4×3; en la NCR 3×4), más chicas y nítidas. `VIT_SETS` (31-sale) = 3 grupos de 12 de las fotos de `fotos.js`, con colores distintos lado a lado; `vitFotos()` elige el grupo según el día. No hay fotos de víveres (arroz, aceite…): desde la sesión no se pueden bajar fotos de internet; si David las manda, se suman a `fotos.js`/`VIT_SETS`.
 
+- **Vitrina «una foto grande, todas juntas»** (David, 5 dic 2026: no le gustaron las líneas verdes entre fotos; de 3 opciones (tarjetas sueltas, collage, una sola vitrina, en `vit6/` del scratchpad) pidió «una foto grande pero juntas»; bloque al final de `src/style.css`, encima del anterior): sin marco ni separación, la 1.ª foto del grupo del día ocupa 2×2 y 8 más pegadas alrededor (en la NCR la grande arriba a todo el ancho + 6), esquinas de 24 px por fuera y sombra suave hacia adentro (`.vit-home::after`).
+
 ## Nube (Supabase)
 - `src/67-cloud.js`: respaldo automático, recuperar una tienda en otro equipo y panel «Mis tiendas hoy» (Ajustes › Nube). Sin librerías: usa fetch a la API REST y a Auth de Supabase.
 - Proyecto `caja-facil` (São Paulo). URL y clave **publishable** están en el código (son públicas); NUNCA pongas la clave secret/service_role en la app.
