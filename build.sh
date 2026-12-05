@@ -11,10 +11,11 @@ cd "$(dirname "$0")"
 } > script.js
 # Las fuentes ya no van dentro del CSS (pesaba 370 KB): se copian a fonts/ y el navegador solo baja las que usa.
 mkdir -p fonts && cp src/fonts/*.woff2 fonts/
-cp src/style.css style.css
+# style.css sale de src/style.css sin comentarios y sin lo que nunca puede ganar (más liviano para la NCR y PCs lentas).
+python3 tools/cssmin.py src/style.css style.css
 python3 - <<'PY'
 css = open("style.css", encoding="utf-8").read()
-css = css.replace("/* Caja Fácil v5", "/* Fuentes (carpeta fonts/): Geist y Geist Mono (SIL OFL), Archivo (Omnibus-Type, OFL) y Caveat Brush (Impallari Type, OFL).\n   Caja Fácil v5", 1)
+css = "/* Caja Fácil v5. Fuentes (carpeta fonts/): Geist y Geist Mono (SIL OFL), Archivo (Omnibus-Type, OFL) y Caveat Brush (Impallari Type, OFL). Generado desde src/style.css. */\n" + css
 open("style.css", "w", encoding="utf-8").write(css)
 PY
 

@@ -4536,3 +4536,5 @@ html body[data-tab=venta] .brandrow{display:none!important}
 #topbar .tb-net.off{color:#FFB4A8}#topbar .tb-net.off .tb-dot{background:#FF6B57}
 html.rem #topbar .tb-c{visibility:hidden}
 }
+/* Ventas con muchas filas: el navegador no dibuja las que están fuera de la pantalla (más rápido en PCs lentas) */
+.vgrp .vrow{content-visibility:auto;contain-intrinsic-size:auto 70px}
