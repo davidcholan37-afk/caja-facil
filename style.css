@@ -3878,7 +3878,7 @@ html:not([data-theme=dark]) body #view#view .cart .paybox .pm .pmx{display:none!
 html:not([data-theme=dark]) body #view#view .cart .paybox>.cobrar{height:100%!important;min-height:0!important;border-radius:16px!important;font:800 19px var(--f)!important;margin:0!important}
 html:not([data-theme=dark]) body #view#view .cart .paybox>.phint{display:none!important}
 html:not([data-theme=dark]) body[data-tab=venta] #helpLauncher.help-launcher{bottom:140px!important}
-html:not([data-theme=dark]) body.vit[data-tab=venta] #view#view section.left #grid .vit-home{height:calc(100dvh - var(--tld,0px) - 150px - 126px)!important}
+html:not([data-theme=dark]) body.vit[data-tab=venta] #view#view section.left #grid .vit-home{height:100%!important;min-height:0!important}
 html:not([data-theme=dark]):root:has(body[data-tab]),html:not([data-theme=dark]) body[data-tab][data-tab].vtk.vtk.vtk,html:not([data-theme=dark]) body[data-tab][data-tab] #app#app,html:not([data-theme=dark]) body main#view#view#view,html:not([data-theme=dark]) body #view#view .pos{background:#D3D8DC!important}
 html:not([data-theme=dark]) body[data-tab] #app#app>aside.side.side{background:#E3E6E9!important;box-shadow:inset -1px 0 0 #C9CED3!important}
 html:not([data-theme=dark]) body #view#view .cart .lines,html:not([data-theme=dark]) body #view#view .cart .lines .ln:not(.sel){background:#F1F2F4!important}
@@ -3906,3 +3906,15 @@ html:not([data-theme=dark]) body #view#view .cart .tot .trow{top:8px!important}
 html:not([data-theme=dark]) body #view#view .cart .tot .trow .disc .inp{height:24px!important}
 html:not([data-theme=dark]) body #view#view .cart .tot .bigtot{min-height:118px!important;height:118px!important}
 html:not([data-theme=dark]) body[data-tab=venta] #toast{bottom:140px!important}}
+@media (min-width:960px){html:not([data-theme=dark]) body #view#view #tks .tk{font-weight:800!important;display:inline-flex!important;flex-direction:row!important;align-items:center!important;gap:6px!important;white-space:nowrap!important}
+html:not([data-theme=dark]) body #view#view #tks .tk small{margin:0!important}
+html:not([data-theme=dark]) body #view#view #tks .tk.esp{background:#FFE9A8!important;border-color:#E0A800!important;color:#4A3600!important;box-shadow:0 2px 0 #E0A800!important}
+html:not([data-theme=dark]) body #view#view #tks .tk.esp small{color:#6B5000!important;font-weight:700!important}
+html:not([data-theme=dark]) body #view#view #tks .tk.esp::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#D97706;margin:0!important;flex:none}
+html:not([data-theme=dark]) body #view#view#view .pos .searchbar{padding:6px!important;gap:6px!important;min-height:0!important;height:auto!important}
+html:not([data-theme=dark]) body #view#view#view .pos .searchbar .sbox{height:40px!important;min-height:0!important;padding:0 10px 0 12px!important;gap:10px!important}
+html:not([data-theme=dark]) body #view#view .pos .searchbar .sbox::before{content:none!important;display:none!important}
+html:not([data-theme=dark]) body #view#view .pos .searchbar .sbox>svg{display:block!important;flex:none;width:20px!important;height:20px!important;color:#6B747C!important;stroke:#6B747C!important}
+html:not([data-theme=dark]) body #view#view .pos .searchbar .sbox input#q{font-size:17px!important}
+html:not([data-theme=dark]) body #view#view .pos .searchbar .sbox input#q::placeholder{font-size:16px!important}}
+html[data-theme=dark] body #tks .tk.esp{box-shadow:inset 0 0 0 2px #E0A800!important}
