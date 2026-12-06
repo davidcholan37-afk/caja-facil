@@ -246,7 +246,7 @@ const qLbl = () => DESK() && document.documentElement.dataset.theme !== "dark";
 const qPh = () => ui.anula ? (qLbl() ? "Cantidad*código · Esc cancela" : "Anular: cantidad*código y Enter (Esc cancela)") : DESK() ? "Código o nombre" : "Busca o escanea";
 function paintTickets() {
   const el = $("#tks"); if (!el) return;
-  el.innerHTML = DB.tickets.map((t, i) => `<button class="tk ${i === DB.cur ? "on" : t.items.length ? "esp" : ""} ${t.mesa ? "mesa" : ""}" data-a="tk" data-i="${i}">${esc(t.mesa || t.prev || t.name ? ticketLabel(t) : "T" + t.n)}<small class="num">${t.items.length ? money(ticketTotal(t)) : "vacío"}</small></button>`).join("");
+  el.innerHTML = DB.tickets.map((t, i) => `<button class="tk ${i === DB.cur ? "on" : t.items.length ? "esp" : ""} ${t.mesa ? "mesa" : ""}" data-a="tk" data-i="${i}">${esc(t.mesa || t.prev || t.name ? ticketLabel(t) : "T" + t.n)}<small class="num">${t.items.length ? money(ticketTotal(t)).replace(/^S\/ /, '<i class="cu">S/ </i>') : "vacío"}</small></button>`).join("");
 }
 const nItems = (n) => `${n} ${n === 1 ? "producto" : "productos"}`;
 function paintCart() {
