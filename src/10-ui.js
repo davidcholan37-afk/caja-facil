@@ -345,7 +345,7 @@ function topBar() {
   const now = new Date(), hm = /^(\d+):(\d+)\s*(.*)$/.exec(hhmm(now.getTime())), un = (u && u.name) || "";
   const ini = un.trim().split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("").toUpperCase();
   const time = hm ? `<span class="tb-hh">${hm[1]}</span><i class="tb-col">:</i><span class="tb-mm">${hm[2]}</span>${hm[3] ? `<small class="tb-ap">${esc(hm[3])}</small>` : ""}` : hhmm(now.getTime());
-  const h = `<div class="tb-l">${seg("tb-caja" + (ab ? "" : " off"), "Caja", `<i class="tb-dot"></i>${ab ? "Abierta" : "Cerrada"}`)}${u ? seg("tb-user", "Cajero", `<i class="tb-av">${esc(ini)}</i>${esc(un)}`) : ""}${tk ? seg("tb-tk", "Ticket", `<span class="num">${esc(tk)}</span>`) : ""}</div>
+  const h = `<div class="tb-l"><button class="tb-menu" data-a="menu" title="Menú (F12)" aria-label="Menú"><i class="tb-hb"><b></b><b></b><b></b></i><span>Menú</span></button>${seg("tb-caja" + (ab ? "" : " off"), "Caja", `<i class="tb-dot"></i>${ab ? "Abierta" : "Cerrada"}`)}${u ? seg("tb-user", "Cajero", `<i class="tb-av">${esc(ini)}</i>${esc(un)}`) : ""}${tk ? seg("tb-tk", "Ticket", `<span class="num">${esc(tk)}</span>`) : ""}</div>
     <div class="tb-c"><i class="tb-logo"></i><b class="tb-name">${esc((DB.biz && DB.biz.name) || "Caja Fácil")}</b></div>
     <div class="tb-r">${seg("tb-net" + (on ? "" : " off"), "Red", `<i class="tb-dot"></i>${on ? "En línea" : "Sin internet"}`)}${seg("tb-date", "Fecha", `<span class="num">${esc(F_TBS.format(now).replace(/\./g, "").replace(",", ""))}</span>`)}<b class="tb-time num">${time}</b></div>`;
   if (b._h !== h) { b._h = h; b.innerHTML = h; }
@@ -354,6 +354,17 @@ function topBar() {
 setInterval(() => { if ($("#topbar") && !document.hidden) topBar(); }, 15000);
 (function tbMin() { setTimeout(() => { if ($("#topbar") && !document.hidden) topBar(); tbMin(); }, 60050 - (Date.now() % 60000)); })();
 window.addEventListener("online", () => topBar()); window.addEventListener("offline", () => topBar());
+// Menú «B» (David, 6 dic 2026: de 4 lugares para el menú (teclas abajo, botón «Menú», pestañas arriba, teclas a la izquierda;
+// `menu/` del scratchpad) eligió la B): en PC con tema claro el menú de la izquierda se va (CSS) y queda el botón «MENÚ» de la
+// franja de arriba, como el ☰ de Square y el «More…» de Oracle Xstore. Abre las secciones en teclas grandes; F12 lo abre y cierra.
+const FS_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg>';
+function mainMenu() {
+  const u = me(), dark = document.documentElement.dataset.theme === "dark";
+  const key = ([id, label]) => `<button class="mk${ui.tab === id ? " on" : ""}" data-a="tab" data-t="${id}"${ui.tab === id ? ' aria-current="page" autofocus' : ""}><span class="ic">${svg(id)}</span><span>${label}</span></button>`;
+  openModal(`<div class="mnuh"><b>Menú</b><small>F12 abre y cierra · Esc vuelve</small></div><div class="mnug">${TABS.filter((t) => tabOk(t[0])).map(key).join("")}</div>
+    <div class="mnuf"><button data-a="mnufull">${FS_IC}<span>${fsOn() ? "Salir de pantalla completa" : "Pantalla completa"}</span></button><button data-a="mnutheme">${svg("moon")}<span>${dark ? "Tema claro" : "Tema oscuro"}</span></button>${u ? `<button class="mnuo" data-a="switchuser">${svg("lock")}<span>Salir · ${esc(u.name)}</span></button>` : ""}</div>`, "mnu");
+}
+act({ menu: mainMenu, mnufull: () => { closeModal(); A.fulltoggle(); }, mnutheme: () => { closeModal(); toggleTheme(); } });
 function moreMenu() {
   const items = [["cli", "Clientes"], ["prov", "Proveedores", "caja"], ["rep", "Reportes", "reportes"], ["aj", "Ajustes", "ajustes"]].filter((x) => !x[2] || can(x[2]));
   openModal(`<h2>Más opciones</h2><div class="menu">${items.map(([t, l]) => `<button class="mi" data-a="tab" data-t="${t}"><span class="ic">${svg(t)}</span>${l}</button>`).join("")}

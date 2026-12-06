@@ -125,7 +125,7 @@ const GN_SEL = 'button, a[href], input:not([type=hidden]), select, textarea, sum
 function gnScope() {
   if (modalOpen()) return [$("#modal")];
   const h = $(".help-chat:not([hidden])"); if (h && h.contains(document.activeElement)) return [h];
-  return [$("#view"), $("aside.side"), $("#tabNav")].filter(Boolean);
+  return [$("#view"), $("aside.side"), $("#tabNav"), $("#topbar")].filter(Boolean); // #topbar: el botón «MENÚ»
 }
 const gnVis = (el) => { if (el.disabled || el.closest("[hidden],[inert],[aria-hidden=true]")) return false; const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false; const cs = getComputedStyle(el); return cs.visibility !== "hidden" && cs.display !== "none" && !(el.matches("input,select") && +cs.opacity === 0); };
 function gnItems() {
@@ -225,6 +225,8 @@ document.addEventListener("keydown", (e) => {
     } else if (ui.tab === "venta") { if (!can("cobrar") && (e.key === "F2" || e.key === "F9")) savePrev(); else startPay(FM[e.key]); }
     return;
   }
+  // F12: abre/cierra el Menú (solo donde se ve el botón «MENÚ» de la franja: PC con tema claro).
+  if (e.key === "F12") { const mb = $("#topbar .tb-menu"); if (mb && mb.offsetParent) { e.preventDefault(); if (open && $("#modal .sheet.mnu")) closeModal(); else if (!open) mainMenu(); } return; }
   // F4 = anular: «2.5*200» + Enter quita 2.5 del producto 200 del ticket (pedido de David, 4 dic 2026). Si ya hay algo escrito, anula eso.
   if (e.key === "F4") { e.preventDefault(); if (!open && ui.tab === "venta") anulaKey(); return; }
   if (e.key === "Escape" && !open && ui.tab === "venta" && ui.anula) { e.preventDefault(); ui.anula = false; anulaMark(); return; }
