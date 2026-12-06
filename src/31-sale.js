@@ -247,6 +247,8 @@ const qPh = () => ui.anula ? (qLbl() ? "Cantidad*código · Esc cancela" : "Anul
 function paintTickets() {
   const el = $("#tks"); if (!el) return;
   el.innerHTML = DB.tickets.map((t, i) => `<button class="tk ${i === DB.cur ? "on" : t.items.length ? "esp" : ""} ${t.mesa ? "mesa" : ""}" data-a="tk" data-i="${i}">${esc(t.mesa || t.prev || t.name ? ticketLabel(t) : "T" + t.n)}<small class="num">${t.items.length ? money(ticketTotal(t)).replace(/^S\/ /, '<i class="cu">S/ </i>') : "vacío"}</small></button>`).join("");
+  // Si las fichas no entran (se deslizan), la del ticket que estás usando siempre queda a la vista.
+  const on = el.querySelector(".tk.on"); if (on && el.scrollWidth > el.clientWidth + 2) el.scrollLeft = Math.max(0, on.offsetLeft - el.offsetLeft - el.clientWidth + on.offsetWidth + 4);
 }
 const nItems = (n) => `${n} ${n === 1 ? "producto" : "productos"}`;
 function paintCart() {
@@ -271,6 +273,7 @@ function paintCart() {
         <div class="who">
           <button class="cl ${c ? "set" : ""}" data-a="pickcli">${c ? `<span class="av" style="--h:${avHue(c)}">${esc(initials(c.name))}</span>` : `<span class="av none">${svg("user")}</span>`}<span><b>${c ? esc(c.name) : "Público general"}</b><small>${c ? `${c.doc ? esc(c.dt) + " " + esc(c.doc) : "Sin documento"}${debt > 0 ? " · debe " + money(debt) : ""}${pts ? ` · ${pts} pts` : ""}` : "Elegir cliente"}</small></span></button>
           <div class="seg" role="group" aria-label="Comprobante">${Object.keys(DOCS).map((d) => `<button class="${doc === d ? "on" : ""}" data-a="doc" data-d="${d}" title="${DOCS[d]}">${d === "NV" ? "Nota" : DOCS[d]}</button>`).join("")}</div>
+          <button class="docb" data-a="tkmenu" title="Comprobante, cliente y ticket">${doc === "NV" ? "Nota" : DOCS[doc]}<i>▾</i></button>
         </div>
       </div>
       <div class="lines">${lines.length ? `<div class="lh" aria-hidden="true"><span>Cant.</span><span>Producto</span><span>P. unit.</span><span>Importe</span><span></span></div>` + lines.map(({ l, r }) => { const k = lineKey(l.id, l.pres); return `<div class="ln ${ui.sel === k ? "sel" : ""} ${fresh === k ? "fresh" : ""}" data-a="sel" data-k="${k}">
@@ -734,6 +737,18 @@ act({
     const t = DB.cart; if (t.prev) { const pv = DB.prev.find((x) => x.no === t.prev); if (pv) toast(`La preventa N° ${pv.no} sigue pendiente`); }
     dropCurrentTicket(); saveCart(); paintSale(); focusQ();
   }),
+  // Menú del ticket (David, 6 dic 2026: quitó de la cabecera el cliente, Nota/Boleta/Factura y los íconos para que entren más
+  // tickets en espera). En PC con tema claro todo eso queda aquí, detrás del botón «Nota ▾» (`.docb`); las teclas F1 y F5 siguen.
+  tkmenu: () => {
+    const doc = DB.cart.doc || DB.cfg.docDef || "NV", c = cli(DB.cart.client), many = DB.tickets.length > 1;
+    const f = (act, ic, name, key) => `<button class="fb" data-a="fn" data-f="${act}">${svg(ic)}<span>${name}</span>${key ? `<kbd>${key}</kbd>` : ""}</button>`;
+    openModal(`<h2>Este ticket</h2>
+      <h3 class="fh">Comprobante</h3><div class="tkmdocs">${Object.keys(DOCS).map((d) => `<button class="btn ${doc === d ? "pri" : "sec"}" data-a="tkmdoc" data-d="${d}">${DOCS[d]}</button>`).join("")}</div>
+      <h3 class="fh">Cliente y ticket</h3><div class="fgrid">
+      ${f("pickcli", "cli", c ? esc(c.name) : "Elegir cliente", "F1")}${f("tknew", "hold", "Poner en espera", "F5")}${f("tkname", "edit", "Ponerle nombre")}${DB.cart.items.length || many ? f("clear", "trash", many ? "Quitar este ticket" : "Vaciar el ticket") : ""}
+      </div>`);
+  },
+  tkmdoc: (el) => { closeModal(); A.doc(el); },
   tknew: () => { if (!DB.cart.items.length) { toast("Este ticket ya está vacío: úsalo"); return; } newTicketNow(); paintSale(); focusQ(); toast("Ticket nuevo. El anterior quedó en espera"); },
   tk: (el) => { const i = +el.dataset.i; if (i === DB.cur) return; DB.cur = i; ui.sel = null; saveCart(); paintSale(); focusQ(); },
   tkname: () => promptBox({ title: "Nombre del ticket", text: "Ayuda a reconocerlo cuando hay varios en espera. Ej: señora de azul.", label: "Nombre", value: DB.cart.name, max: 24 }, (v) => { DB.cart.name = v; save(); paintSale(); }),

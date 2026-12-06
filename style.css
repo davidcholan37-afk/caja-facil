@@ -3965,3 +3965,31 @@ html:not([data-theme=dark]) body #view#view#view#view .cart .rhead #tks{gap:3px!
 html:not([data-theme=dark]) body #view#view#view#view .cart .rhead #tks .tk.esp::before{display:none!important}
 html:not([data-theme=dark]) body #view#view#view#view .cart .rhead #tks .tk{padding:0 6px!important}
 html:not([data-theme=dark]) body #view#view#view#view .cart .rhead .seg button{padding:0 6px!important;font-size:12px!important}}
+.docb{display:none}
+.tkmdocs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
+.tkmdocs .btn{height:48px;font-weight:800}
+@media (min-width:960px){html:not([data-theme=dark]) body #view#view#view#view#view .cart .rhead{gap:6px!important;padding:0 8px!important}
+html:not([data-theme=dark]) body #view#view#view#view#view .cart .rhead .seg, html:not([data-theme=dark]) body #view#view#view#view#view .cart .rhead .racts [data-a=clear], html:not([data-theme=dark]) body #view#view#view#view#view .cart .rhead .cl:not(.set){display:none!important}
+html:not([data-theme=dark]) body #view#view#view#view#view .cart .rhead .racts{display:contents!important}
+html:not([data-theme=dark]) body #view#view#view#view#view .cart .rhead .tkn{display:none!important}
+html:not([data-theme=dark]) body #view#view#view#view#view .cart .rhead:not(:has(#tks)) .tkn{display:inline-flex!important;order:0;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:9px;background:#4A5057!important;color:#fff!important;font:800 14px var(--f)!important;border:0}
+html:not([data-theme=dark]) body #view#view#view#view#view .cart .rhead .tkn svg{width:14px;height:14px;opacity:.7}
+html:not([data-theme=dark]) body #view#view#view#view#view .cart .rhead #tks{order:1;flex:0 1 auto!important;gap:5px!important}
+html:not([data-theme=dark]) body #view#view#view#view#view .cart .rhead #tks .tk{height:36px!important;padding:0 10px!important;font-size:14px!important;border-radius:9px!important}
+html:not([data-theme=dark]) body #view#view#view#view#view .cart .rhead #tks .tk small{font-size:12.5px!important}
+html:not([data-theme=dark]) body #view#view#view#view#view .cart .rhead #tks .tk.on{min-width:44px!important;justify-content:center}
+html:not([data-theme=dark]) body #view#view#view#view#view .cart .rhead .racts [data-a=tknew]{order:2;flex:none;display:grid!important;place-items:center;width:36px!important;height:36px!important;padding:0!important;border-radius:9px!important;border:1.5px dashed #9AA3AA!important;background:transparent!important;color:#4A5057!important;font:700 22px/1 var(--f)!important}
+html:not([data-theme=dark]) body #view#view#view#view#view .cart .rhead .racts [data-a=tknew]>*{display:none!important}
+html:not([data-theme=dark]) body #view#view#view#view#view .cart .rhead .racts [data-a=tknew]::before{content:"+"}
+html:not([data-theme=dark]) body #view#view#view#view#view .cart .rhead .racts [data-a=tknew]:hover{background:#fff!important;border-color:#4A5057!important}
+html:not([data-theme=dark]) body #view#view#view#view#view .cart .rhead .cl.set{order:8;margin-left:auto;flex:0 1 auto;min-width:0;max-width:130px;height:36px;padding:0 8px 0 4px!important;border-radius:9px!important;background:#fff!important;box-shadow:0 0 0 1px #C3C9CF!important;display:flex!important;align-items:center;gap:6px}
+html:not([data-theme=dark]) body #view#view#view#view#view .cart .rhead .cl.set small{display:none!important}
+html:not([data-theme=dark]) body #view#view#view#view#view .cart .rhead .cl.set b{font:700 13px var(--f)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+html:not([data-theme=dark]) body #view#view#view#view#view .cart .rhead .docb{order:9;flex:none;display:inline-flex!important;align-items:center;gap:6px;height:36px;padding:0 10px 0 12px;border-radius:9px;border:0;background:#fff;box-shadow:0 0 0 1px #C3C9CF,0 2px 0 #B9C0C6;color:#1E2328;font:800 13.5px var(--f);cursor:pointer}
+html:not([data-theme=dark]) body #view#view#view#view#view .cart .rhead .cl:not(.set)~.docb,html:not([data-theme=dark]) body #view#view#view#view#view .cart .rhead .who>.docb{margin-left:auto}
+html:not([data-theme=dark]) body #view#view#view#view#view .cart .rhead .cl.set~.docb{margin-left:0}
+html:not([data-theme=dark]) body #view#view#view#view#view .cart .rhead .docb i{font-style:normal;font-size:11px;color:#6B747C}
+html:not([data-theme=dark]) body #view#view#view#view#view .cart .rhead .docb:active{transform:scale(.97)}
+html:not([data-theme=dark]) body #view#view#view#view#view .cart .tot .bigtot .tt-rd{background:none!important;padding:0!important;margin:2px 0 0!important;border-radius:0!important;color:#C7CFD5!important;font:600 13px/1.2 var(--f)!important}}
+@media (min-width:960px) and (max-width:1099px){html:not([data-theme=dark]) body #view#view#view#view#view .cart .rhead .cl.set{max-width:none;padding:0 3px!important;width:36px;justify-content:center}
+html:not([data-theme=dark]) body #view#view#view#view#view .cart .rhead .cl.set>span:not(.av){display:none!important}}
