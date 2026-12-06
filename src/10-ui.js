@@ -356,13 +356,17 @@ setInterval(() => { if ($("#topbar") && !document.hidden) topBar(); }, 15000);
 window.addEventListener("online", () => topBar()); window.addEventListener("offline", () => topBar());
 // Menú «B» (David, 6 dic 2026: de 4 lugares para el menú (teclas abajo, botón «Menú», pestañas arriba, teclas a la izquierda;
 // `menu/` del scratchpad) eligió la B): en PC con tema claro el menú de la izquierda se va (CSS) y queda el botón «MENÚ» de la
-// franja de arriba, como el ☰ de Square y el «More…» de Oracle Xstore. Abre las secciones en teclas grandes; F12 lo abre y cierra.
+// franja de arriba, como el ☰ de Square y el «More…» de Oracle Xstore. F12 lo abre y cierra. Al abrirlo (David: las teclas
+// grandes «les puede parecer un poco difícil como ya estaban acostumbrados al anterior»; eligió la A de 2): sale por la
+// izquierda un panel oscuro con el mismo orden, dibujos y grupos del menú de antes, en teclas de registradora.
 const FS_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg>';
 function mainMenu() {
+  if (modalOpen() && $("#modal .sheet.mnu")) return closeModal(); // tocar «MENÚ» otra vez lo cierra
   const u = me(), dark = document.documentElement.dataset.theme === "dark";
-  const key = ([id, label]) => `<button class="mk${ui.tab === id ? " on" : ""}" data-a="tab" data-t="${id}"${ui.tab === id ? ' aria-current="page" autofocus' : ""}><span class="ic">${svg(id)}</span><span>${label}</span></button>`;
-  openModal(`<div class="mnuh"><b>Menú</b><small>F12 abre y cierra · Esc vuelve</small></div><div class="mnug">${TABS.filter((t) => tabOk(t[0])).map(key).join("")}</div>
-    <div class="mnuf"><button data-a="mnufull">${FS_IC}<span>${fsOn() ? "Salir de pantalla completa" : "Pantalla completa"}</span></button><button data-a="mnutheme">${svg("moon")}<span>${dark ? "Tema claro" : "Tema oscuro"}</span></button>${u ? `<button class="mnuo" data-a="switchuser">${svg("lock")}<span>Salir · ${esc(u.name)}</span></button>` : ""}</div>`, "mnu");
+  const row = ([id, label]) => `<button class="mk${ui.tab === id ? " on" : ""}${TAB_GRUPO[id] ? " g" : ""}" data-a="tab" data-t="${id}"${ui.tab === id ? ' aria-current="page" autofocus' : ""}><span class="ic">${svg(id)}</span><span>${label}</span></button>`;
+  openModal(`<nav class="mnul" aria-label="Menú">${TABS.filter((t) => tabOk(t[0])).map(row).join("")}</nav>
+    <div class="mnuf"><div class="mnus"><button data-a="mnufull">${FS_IC}<span>${fsOn() ? "Salir de completa" : "Pantalla completa"}</span></button><button data-a="mnutheme">${svg("moon")}<span>${dark ? "Tema claro" : "Tema oscuro"}</span></button></div>
+    ${u ? `<div class="mnuu"><span class="av" style="--h:${avHue(u)}">${esc(initials(u.name))}</span><span class="un"><b>${esc(u.name)}</b><small>${esc(ROLE_LABEL[u.role] || u.role)}</small></span><button class="mnuo" data-a="switchuser">${svg("lock")}<span>Salir</span></button></div>` : ""}</div>`, "mnu");
 }
 act({ menu: mainMenu, mnufull: () => { closeModal(); A.fulltoggle(); }, mnutheme: () => { closeModal(); toggleTheme(); } });
 function moreMenu() {

@@ -5320,23 +5320,34 @@ html:not([data-theme=dark]) body #topbar#topbar .tb-menu{padding:0 14px 0 13px;g
 html:not([data-theme=dark]) body #topbar#topbar .tb-c .tb-name{font-size:17px!important}
 }
 @media (min-width:960px){
-/* la ventana del Menú: sale desde el botón (arriba a la izquierda) */
-html:not([data-theme=dark]) body #modal .sheet.mnu{position:fixed!important;left:10px!important;top:calc(var(--tld,42px) + 8px)!important;right:auto!important;bottom:auto!important;margin:0!important;width:min(600px,calc(100vw - 20px))!important;max-width:none!important;max-height:calc(100dvh - var(--tld,42px) - 20px)!important;padding:16px!important;border-radius:18px!important;background:#F3F4F6!important;transform-origin:top left!important}
-html:not([data-theme=dark]) body #modal .sheet.mnu .mnuh{display:flex;align-items:baseline;justify-content:space-between;margin:2px 4px 12px}
-html:not([data-theme=dark]) body #modal .sheet.mnu .mnuh b{font:700 12px var(--f);letter-spacing:.12em;text-transform:uppercase;color:#5B636B}
-html:not([data-theme=dark]) body #modal .sheet.mnu .mnuh small{font:500 12px var(--f);color:#8A939B}
-html:not([data-theme=dark]) body #modal .sheet.mnu .mnug{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-html:not([data-theme=dark]) body #modal .sheet.mnu .mk{height:96px;border:0;border-radius:14px;background:linear-gradient(#fff,#EEF0F2);box-shadow:inset 0 0 0 1px #C9CED3,0 3px 0 #AEB5BB;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;font:700 15px var(--f);color:#15191C;cursor:pointer;transition:transform 140ms var(--ease-out,cubic-bezier(.23,1,.32,1))}
-html:not([data-theme=dark]) body #modal .sheet.mnu .mk .ic{width:30px;height:30px;display:flex;color:#2F8A59}
+/* la ventana del Menú (opción A de 2, David 6 dic 2026: «a los clientes les puede parecer un poco difícil como ya estaban
+   acostumbrados al anterior»): sale por la izquierda, debajo de la franja, como el menú de antes (mismo orden, dibujos y
+   grupos) pero en un panel oscuro con teclas de registradora. La franja queda encima: «MENÚ» lo vuelve a cerrar. */
+html:not([data-theme=dark]) body:has(#modal:not([hidden]) .sheet.mnu) #topbar{z-index:61!important}
+html:not([data-theme=dark]) body #modal:has(.sheet.mnu){backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(24,28,32,.42)!important}
+html:not([data-theme=dark]) body #modal .sheet.mnu{position:fixed!important;left:0!important;top:var(--tld,42px)!important;bottom:0!important;right:auto!important;margin:0!important;width:272px!important;max-width:none!important;height:auto!important;max-height:none!important;padding:12px 10px 10px!important;border-radius:0!important;background:#2B3035!important;color:#E9ECEF;box-shadow:12px 0 40px rgba(0,0,0,.35)!important;display:flex!important;flex-direction:column!important;overflow-y:auto!important;animation:mnuIn 200ms var(--ease-out,cubic-bezier(.23,1,.32,1))!important}
+@keyframes mnuIn{from{transform:translateX(-100%)}}
+html[data-input=kbd]:not([data-theme=dark]) body #modal .sheet.mnu,html.lite:not([data-theme=dark]) body #modal .sheet.mnu{animation:none!important}
+html:not([data-theme=dark]) body #modal .sheet.mnu .mnul{display:flex;flex-direction:column}
+html:not([data-theme=dark]) body #modal .sheet.mnu .mk{height:50px;flex:none;display:flex;align-items:center;gap:14px;padding:0 14px;margin:0 0 6px;border:0;border-radius:10px;background:linear-gradient(#4A5057,#3B4147);color:#E9ECEF;font:600 16px var(--f);text-align:left;box-shadow:0 2px 0 #1C2024,inset 0 1px 0 rgba(255,255,255,.07);cursor:pointer;transition:transform 140ms var(--ease-out,cubic-bezier(.23,1,.32,1))}
+html:not([data-theme=dark]) body #modal .sheet.mnu .mk .ic{width:22px;height:22px;display:flex;color:#BFE8CF}
 html:not([data-theme=dark]) body #modal .sheet.mnu .mk .ic svg{width:100%;height:100%}
+html:not([data-theme=dark]) body #modal .sheet.mnu .mk.g{margin-top:14px}
+html:not([data-theme=dark]) body #modal .sheet.mnu .mk:hover{background:linear-gradient(#545B62,#434A50)}
 html:not([data-theme=dark]) body #modal .sheet.mnu .mk:active{transform:scale(.97)}
-html:not([data-theme=dark]) body #modal .sheet.mnu .mk.on{background:linear-gradient(#34975F,#2A7E50);color:#fff;box-shadow:0 3px 0 #1E6340}
+html:not([data-theme=dark]) body #modal .sheet.mnu .mk.on{background:linear-gradient(#34975F,#2A7E50);color:#fff;box-shadow:0 2px 0 #1E6340}
 html:not([data-theme=dark]) body #modal .sheet.mnu .mk.on .ic{color:#fff}
-html:not([data-theme=dark]) body #modal .sheet.mnu .mk:focus-visible{outline:3px solid #2F8A59;outline-offset:2px}
-html:not([data-theme=dark]) body #modal .sheet.mnu .mk.on:focus-visible{outline-color:#FFC83D}
-html:not([data-theme=dark]) body #modal .sheet.mnu .mnuf{display:flex;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid #DDE1E5}
-html:not([data-theme=dark]) body #modal .sheet.mnu .mnuf button{height:44px;display:flex;align-items:center;gap:8px;padding:0 14px;border:0;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1px #C9CED3;font:600 13.5px var(--f);color:#2B3035;cursor:pointer}
-html:not([data-theme=dark]) body #modal .sheet.mnu .mnuf button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-html:not([data-theme=dark]) body #modal .sheet.mnu .mnuf .mnuo{margin-left:auto;background:#FBEAEA;color:#A32626;box-shadow:inset 0 0 0 1px #F0C4C4}
-html:not([data-theme=dark]) body #modal .sheet.mnu .mnuf button:focus-visible{outline:3px solid #2F8A59;outline-offset:2px}
+html:not([data-theme=dark]) body #modal .sheet.mnu .mk:focus-visible{outline:3px solid #FFC83D;outline-offset:1px}
+html:not([data-theme=dark]) body #modal .sheet.mnu .mnuf{margin-top:auto;padding-top:10px;border-top:1px solid #3E454B;display:grid;gap:6px}
+html:not([data-theme=dark]) body #modal .sheet.mnu .mnus{display:flex;gap:6px}
+html:not([data-theme=dark]) body #modal .sheet.mnu .mnus button{flex:1;min-width:0;height:40px;display:flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:9px;background:#353B41;color:#C9CED3;font:600 12.5px var(--f);cursor:pointer}
+html:not([data-theme=dark]) body #modal .sheet.mnu .mnus button svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html:not([data-theme=dark]) body #modal .sheet.mnu .mnuu{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 4px 0 6px}
+html:not([data-theme=dark]) body #modal .sheet.mnu .mnuu .av{width:32px;height:32px;flex:none;border-radius:50%;display:grid;place-items:center;font:700 13px var(--f);background:hsl(var(--h) 70% 86%);color:hsl(var(--h) 45% 28%)}
+html:not([data-theme=dark]) body #modal .sheet.mnu .mnuu .un{min-width:0;flex:1}
+html:not([data-theme=dark]) body #modal .sheet.mnu .mnuu .un b{display:block;font:600 14px var(--f);color:#E9ECEF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html:not([data-theme=dark]) body #modal .sheet.mnu .mnuu .un small{display:block;font:500 11.5px var(--f);color:#8E979F}
+html:not([data-theme=dark]) body #modal .sheet.mnu .mnuo{height:38px;flex:none;display:flex;align-items:center;gap:6px;padding:0 12px;border:0;border-radius:9px;background:#5A2A2A;color:#FFD9D9;font:700 13px var(--f);cursor:pointer}
+html:not([data-theme=dark]) body #modal .sheet.mnu .mnuo svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html:not([data-theme=dark]) body #modal .sheet.mnu :is(.mnus button,.mnuo):focus-visible{outline:3px solid #FFC83D;outline-offset:1px}
 }
