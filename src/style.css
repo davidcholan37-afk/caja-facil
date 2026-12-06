@@ -5222,3 +5222,70 @@ html[data-theme=dark] body #tks .tk.esp{box-shadow:inset 0 0 0 2px #E0A800!impor
   html:not([data-theme=dark]) body #view#view#view#view#view .cart .rhead .cl.set{max-width:none;padding:0 3px!important;width:36px;justify-content:center}
   html:not([data-theme=dark]) body #view#view#view#view#view .cart .rhead .cl.set>span:not(.av){display:none!important}
 }
+
+/* ===== Cobro con el ticket al costado (David, 6 dic 2026: de 4 ideas (ticket a la vista, recibido y vuelto, vuelto gigante,
+   Yape con QR; `cobint/` del scratchpad) eligió la 1 «combínalo con el que ya tengo, solo agrégale el ticket al costado y mejóralo más»).
+   El cobro «panel» de siempre con una columna oscura a la izquierda (`payRcHtml` en 31-sale): lo que lleva, subtotal, descuento,
+   redondeo y total, como la pantalla de cobro de Walmart y Tottus. Billetes en 2 × 2, más grandes. Tema claro, ≥960 px. ===== */
+#modal .payrc{display:none}
+@media (min-width:960px){
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody):has(> .payrc){width:min(890px,calc(100vw - 24px))!important;max-width:none!important;grid-template-columns:262px 218px minmax(0,1fr)!important;column-gap:0!important;padding-right:20px!important;border-radius:24px!important}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody):has(> .payrc)::before{grid-column:2!important}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody):has(> .payrc) .payhead,html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody):has(> .payrc) .methods{grid-column:2!important}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody):has(> .payrc) .paybody,html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody):has(> .payrc) .payfoot{grid-column:3!important;margin-left:20px!important}
+/* el ticket: no estira la ventana (contain:size); si es largo se desliza por dentro */
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody) > .payrc{grid-column:1;grid-row:1/-1;contain:size;display:flex!important;flex-direction:column;min-height:0;padding:18px 16px 16px;background:#2B3035;color:#E9ECEF;font-family:var(--f)}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody) > .payrc .rch{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody) > .payrc .rch b{font:700 12px var(--f);letter-spacing:.12em;text-transform:uppercase;color:#FFC83D;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody) > .payrc .rch span{font:500 12px var(--fm);color:#9AA3AA;white-space:nowrap}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody) > .payrc .rcn{display:block;margin:2px 0 8px;font:500 13px var(--f);color:#9AA3AA}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody) > .payrc .rcl{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;border-top:1px dashed #4D555C;scrollbar-width:thin;scrollbar-color:#59626A transparent;-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent)}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody) > .payrc .rci{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:6px;align-items:start;padding:7px 0;border-bottom:1px dashed #4D555C}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody) > .payrc .rci .q{display:flex;flex-direction:column;font:600 13px/1.15 var(--fm);color:#E9ECEF}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody) > .payrc .rci .q small{font:500 10px var(--f);color:#9AA3AA}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody) > .payrc .rci .n{min-width:0}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody) > .payrc .rci .n b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:600 13px/1.3 var(--f);color:#fff}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody) > .payrc .rci .n small{display:flex;align-items:center;gap:6px;margin-top:2px;font:500 10.5px var(--fm);color:#9AA3AA}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody) > .payrc .rci .n small i{font:700 9.5px var(--f);font-style:normal;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:#C62828;border-radius:4px;padding:2px 5px}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody) > .payrc .rci .a{font:600 13.5px/1.15 var(--fm);color:#fff;white-space:nowrap}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody) > .payrc .rcs{padding:6px 0;border-bottom:2px solid #4D555C}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody) > .payrc .rcs:empty{padding:0}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody) > .payrc .rcs div{display:flex;justify-content:space-between;gap:8px;padding:1px 0;font:500 12px var(--f);color:#AEB6BD}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody) > .payrc .rcs b{font:500 12px var(--fm);color:#D5DADE;white-space:nowrap}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody) > .payrc .rct{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding-top:10px}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody) > .payrc .rct span{font:700 12px var(--f);letter-spacing:.12em;text-transform:uppercase;color:#FFC83D}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody) > .payrc .rct b{font:600 28px/1 var(--fm);letter-spacing:-.03em;color:#fff;white-space:nowrap}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody) > .payrc .rct b:is([data-n="10"],[data-n="11"]){font-size:23px}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody) > .payrc .rct b:is([data-n="12"],[data-n="13"],[data-n="14"]){font-size:19px}
+/* compacto (David: «¿no crees que es muy largo y ancho?»): 880 px de ancho y ~510 de alto */
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody):has(> .payrc) .payhead{padding:20px 18px 12px!important}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody):has(> .payrc) .payhead .paytot span{font-size:13px!important}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody):has(> .payrc) .payhead .paytot b{font-size:38px!important;margin-top:2px!important}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody):has(> .payrc) .payhead .tag{margin-top:8px!important;padding:4px 10px!important;font-size:11.5px!important}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody):has(> .payrc) .methods{padding:0 14px 16px!important;gap:7px!important}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody):has(> .payrc) .methods::before{font-size:12px!important;margin-bottom:0!important}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody):has(> .payrc) .mth{height:52px!important;min-height:52px!important;border-radius:14px!important;padding:0 10px!important;gap:10px!important}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody):has(> .payrc) .mth.on{transform:none!important}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody):has(> .payrc) .mth::before{width:32px!important;height:32px!important;border-radius:9px!important}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody):has(> .payrc) .mth span{font-size:16px!important}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody):has(> .payrc) .paybody{padding-top:20px!important}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody):has(> .payrc) .bill.exact{min-height:84px!important;border-radius:18px!important;padding:10px 16px!important}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody):has(> .payrc) .bill.exact b{font-size:28px!important}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody):has(> .payrc) .bill.exact b::before{font-size:19px!important}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody):has(> .payrc) .bill.exact em{font-size:13px!important}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody):has(> .payrc) .bill.exact::after{width:52px!important;height:52px!important;border-radius:14px!important}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody):has(> .payrc) .bills::before{margin-top:6px!important;font-size:12.5px!important}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody):has(> .payrc) .paybody > .link[data-a=payother]{margin-top:8px!important;padding:9px!important;font-size:13.5px!important;border-radius:14px!important}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody):has(> .payrc) .payto{padding:16px!important}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody):has(> .payrc) .payto b{font-size:30px!important}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody):has(> .payrc) #payok{min-height:68px!important;font-size:16px!important;border-radius:18px!important}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody):has(> .payrc) .payfoot{padding:10px 0 14px!important}
+/* puntos del cliente: dentro del panel, debajo de los medios (antes caían en una fila nueva abajo) */
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody):has(> .payrc) > :is(.ptsbtn,p.pts){grid-column:2;grid-row:3;align-self:start;z-index:1;width:auto!important;margin:0 14px 14px!important}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody):has(> .payrc) > p.pts{color:rgba(255,255,255,.85)!important}
+/* billetes en 2 × 2: más grandes y llenan el espacio */
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody):has(> .payrc) .bills{grid-template-columns:1fr 1fr!important;gap:8px!important}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody):has(> .payrc) .bill:not(.exact){min-height:62px!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:4px!important;padding:8px 12px 8px 18px!important}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody):has(> .payrc) .bill:not(.exact) b{font-size:21px!important}
+html:not([data-theme=dark]) body #modal .sheet.paym.paym.paym:has(.paybody):has(> .payrc) .bill:not(.exact) em{font-size:12px!important;padding:3px 8px!important}
+}

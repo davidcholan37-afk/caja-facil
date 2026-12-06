@@ -391,6 +391,15 @@ function cashOpts(due) {
 }
 const BILLS = [10, 20, 50, 100, 200];
 const billCls = (v) => (BILLS.includes(v) ? "b" + v : "coin");
+// Ticket al costado del cobro (como en Walmart y Tottus): lo que lleva, descuento, redondeo y total (sin IGV, como el ticket). Solo se ve en PC (CSS).
+function payRcHtml() {
+  const t = DB.cart, T = cartTotals(), tot = money(T.total);
+  const row = (n, v) => `<div><span>${n}</span><b class="num">${v}</b></div>`;
+  return `<aside class="payrc" aria-label="Ticket"><div class="rch"><b>${esc(t.mesa || t.prev || t.name ? ticketLabel(t) : "Ticket T" + t.n)}</b><span class="num">${hhmm(Date.now())}</span></div><small class="rcn">${nItems(T.count)}</small>
+    <div class="rcl">${T.lines.map(({ l, r }) => `<div class="rci"><span class="q num">${fmtQ(l.qty)}${r.unit === "kg" ? "<small>kg</small>" : ""}</span><span class="n"><b>${esc(r.name)}</b>${r.unit === "kg" || l.qty !== 1 || r.tier ? `<small class="num">${r.price.toFixed(2)}${r.unit === "kg" ? "/kg" : " c/u"}${r.tier ? `<i>${r.tn === "oferta" ? "oferta" : "mayor"}</i>` : ""}</small>` : ""}</span><span class="a num">${r2(r.price * l.qty).toFixed(2)}</span></div>`).join("")}</div>
+    <div class="rcs">${T.disc ? row("Subtotal", money(T.sub)) + row("Descuento", "−" + money(T.disc)) : ""}${T.red ? row("Redondeo", (T.red > 0 ? "−" : "+") + money(Math.abs(T.red))) : ""}</div>
+    <div class="rct"><span>Total</span><b class="num" data-n="${tot.length}">${tot}</b></div></aside>`;
+}
 function paintPay() {
   const p = ui.pay, total = cartTotals().total, due = payDue(), t = DB.cart, doc = t.doc || DB.cfg.docDef || "NV", c = cli(t.client);
   if (p.split) return paintSplit();
@@ -405,7 +414,7 @@ function paintPay() {
   else if (p.method === "credito") body = `${creditBlock()}<button class="btn lg" id="payok" data-a="payok" ${c ? "" : "disabled"}>Anotar ${money(due)} al crédito</button>`;
   else body = `<label class="fld"><span>${p.method === "tarjeta" ? "Pasa la tarjeta en tu POS. N° de operación (opcional)" : p.method === "bcp" ? "Cobra con BCP. N° de operación (opcional)" : p.method === "culqi" ? "Cobra con Culqi (enlace, QR o POS). N° de operación (opcional)" : "N° de operación de la transferencia (opcional)"}</span><input class="inp" id="pref" value="${esc(p.ref)}" placeholder="Ej: 004512" autocomplete="off" autofocus></label>
       <button class="btn lg${p.method === "culqi" || p.method === "bcp" ? " go " + p.method : ""}" id="payok" data-a="payok">Cobrar ${money(due)} con ${p.method === "culqi" || p.method === "bcp" ? METHODS[p.method] : METHODS[p.method].toLowerCase()}</button>`;
-  openModal(`<div class="payhead"><div class="paytot"><span>A cobrar</span><b class="num">${money(due)}</b>${p.pts ? `<small>Total ${money(total)} − puntos ${money(p.pts)}</small>` : ""}</div><span class="tag">${DOCS[doc]}${c ? " · " + esc(c.name) : ""}</span></div>
+  openModal(`${payRcHtml()}<div class="payhead"><div class="paytot"><span>A cobrar</span><b class="num">${money(due)}</b>${p.pts ? `<small>Total ${money(total)} − puntos ${money(p.pts)}</small>` : ""}</div><span class="tag">${DOCS[doc]}${c ? " · " + esc(c.name) : ""}</span></div>
     ${ptsBlock()}
     <div class="methods" role="tablist" aria-label="Medio de pago">${M.map((k) => `<button class="mth ${k} ${p.method === k ? "on" : ""}" role="tab" aria-selected="${p.method === k}" data-a="method" data-m="${k}" data-k="${KEYL[k]}"><span>${METHODS[k]}</span></button>`).join("")}</div>
     <div class="paybody">${body}</div>
