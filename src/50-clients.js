@@ -23,9 +23,19 @@ function ledgerOf(c) {
   let bal = 0; e.forEach((x) => { bal = r2(bal + x.cargo - x.abono); x.bal = bal; });
   return e;
 }
-function balanceOf(c) { if (!c) return 0; const l = ledgerOf(c); return l.length ? Math.max(0, l[l.length - 1].bal) : 0; }
+// Se recuerdan mientras el índice de ventas/abonos sea el mismo (cliIndex se rehace con cada cambio de datos).
+let agMemo = { idx: null, b: new Map(), a: new Map() };
+const agOk = () => { const idx = cliIndex(); if (agMemo.idx !== idx) agMemo = { idx, b: new Map(), a: new Map() }; return agMemo; };
+function balanceOf(c) {
+  if (!c) return 0; const M = agOk(), k = c.id + "|" + (c.ptsAdj || ""), hit = M.b.get(k); if (hit !== undefined) return hit;
+  const l = ledgerOf(c), v = l.length ? Math.max(0, l[l.length - 1].bal) : 0; M.b.set(k, v); return v;
+}
 // Antigüedad: los pagos cubren primero las compras más antiguas.
 function agingOf(c) {
+  const M = agOk(), k = c.id + "|" + c.days, hit = M.a.get(k); if (hit) return { ...hit };
+  const r = agingCalc(c); M.a.set(k, r); return { ...r };
+}
+function agingCalc(c) {
   const l = ledgerOf(c); let paid = l.reduce((a, x) => a + x.abono, 0), oldest = null;
   for (const x of l) { if (!x.cargo) continue; if (paid >= x.cargo - 0.001) { paid = r2(paid - x.cargo); continue; } oldest = x.date; break; }
   const debt = balanceOf(c), days = oldest ? Math.round((pk(dkey()) - pk(oldest)) / 864e5) : 0;

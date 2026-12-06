@@ -65,11 +65,15 @@ function imgKeyCalc(p) {
 }
 const FOTO = () => window.CF_FOTO || {};
 // "foto": fotografía real (de la tienda o del celular); "art": ilustración 3D sobre fondo de color.
+const imgKindMemo = new WeakMap();
 function imgKind(p) {
   if (!p) return "art";
   if (p.img && p.img.startsWith("data:")) return "foto";
   if (p.img && p.img.startsWith("lib:")) return "art";
-  return FOTO()[imgKey(p)] ? "foto" : "art";
+  if (!window.CF_FOTO) return "art"; // las fotos aún no llegan (arranque): todo es ilustración, sin calcular la clave de cada producto
+  const F = FOTO(), c = imgKindMemo.get(p);
+  if (c && c.F === F && c.n === p.name && c.c === p.cat && c.i === p.img) return c.k;
+  const k = F[imgKey(p)] ? "foto" : "art"; imgKindMemo.set(p, { F, n: p.name, c: p.cat, i: p.img, k }); return k;
 }
 // Las imágenes viven como texto (data:) en img.js, fotos.js y en la ficha del producto. Pegarlas tal cual en el HTML
 // obliga al navegador a leer cientos de KB en cada pintada; se convierten una sola vez en una dirección corta (blob:).
@@ -93,9 +97,13 @@ function imgSrc(p) {
   if (imgKind(p) === "foto") return FB(k);
   return IB(k) || IB("caja");
 }
-const catImg = (c) => {
+// pick (opcional) = Map categoría → producto ya elegido en una sola pasada (paintCats); sin él busca como antes.
+const catPick = () => { const f = new Map(), a = new Map();
+  for (const x of DB.products) { const c = x.cat; if (!c || f.has(c)) continue; if (!a.has(c)) a.set(c, x); if (imgKind(x) === "foto") f.set(c, x); }
+  a.forEach((x, c) => { if (!f.has(c)) f.set(c, x); }); return f; };
+const catImg = (c, pick) => {
   if (c === "__top") return IB("carrito"); if (c === "__fav") return IB("canasta");
-  const p = DB.products.find((x) => x.cat === c && imgKind(x) === "foto") || DB.products.find((x) => x.cat === c);
+  const p = pick ? pick.get(c) : DB.products.find((x) => x.cat === c && imgKind(x) === "foto") || DB.products.find((x) => x.cat === c);
   if (p) return imgSrc(p);
   const n = norm(c); for (const [re, k] of CATMAP) if (re.test(n)) return FB(k) || IB(k);
   return IB("caja");
@@ -211,7 +219,8 @@ function modalGhost(m) {
   setTimeout(() => g.remove(), 260);
 }
 function closeModal() {
-  const m = $("#modal"); modalGhost(m); m.hidden = true; m.classList.remove("na"); $(".sheet", m).innerHTML = ""; document.body.classList.remove("noscroll");
+  const m = $("#modal"), ae = document.activeElement; if (ae && ae !== document.body && m.contains(ae)) ae.blur(); // igual que en render(): soltar el foco antes de vaciar
+  modalGhost(m); m.hidden = true; m.classList.remove("na"); $(".sheet", m).innerHTML = ""; document.body.classList.remove("noscroll");
   ui.pay = null; ui.mk = ""; ui.ll = null; stopScaleRead(); stopCam(); stopVoz();
   if (ui.lost) setTimeout(() => { if (ui.lost && !ui.lostBusy && !modalOpen() && !ui.locked) lostUI(); }, 60); // la caja abrió vacía: la elección no se puede saltar
   const b = modalBack; modalBack = null; if (b) return b();
@@ -288,14 +297,15 @@ const tabOk = (t) => { const x = TABS.find((y) => y[0] === t); return x && (!x[2
 function paintNav() {
   const u = me(), tabs = TABS.filter((t) => tabOk(t[0]));
   const btn = ([id, label]) => `<button class="tab ${ui.tab === id ? "on" : ""} ${TAB_GRUPO[id] ? "g" : ""}" data-a="tab" data-t="${id}" ${ui.tab === id ? 'aria-current="page"' : ""}><span class="ic">${svg(id)}</span><span>${label}</span></button>`;
-  $("#sideNav").innerHTML = tabs.map(btn).join("");
+  const setH = (el, h) => { if (el && el._gh !== h) { el.innerHTML = h; el._gh = h; } };
+  setH($("#sideNav"), tabs.map(btn).join(""));
   if ($("#topbar")) topBar(); // la franja de arriba al toque cuando se abre o cierra la caja (antes esperaba hasta 15 s)
   const mob = ["venta", "ventas", "caja", "prod"].filter((t) => tabs.some((x) => x[0] === t)).map((t) => tabs.find((x) => x[0] === t));
   const moreOn = !mob.some((x) => x[0] === ui.tab);
-  $("#tabNav").innerHTML = mob.map(btn).join("") + `<button class="tab ${moreOn ? "on" : ""}" data-a="more"><span class="ic">${svg("mas")}</span><span>Más</span></button>`;
+  setH($("#tabNav"), mob.map(btn).join("") + `<button class="tab ${moreOn ? "on" : ""}" data-a="more"><span class="ic">${svg("mas")}</span><span>Más</span></button>`);
   $("#bizName").textContent = DB.biz.name || "Caja Fácil";
   $("#storeName").textContent = DB.biz.store || "Punto de venta";
-  $("#userChip").innerHTML = u ? `<span class="av" style="--h:${avHue(u)}">${esc(initials(u.name))}</span><span class="un"><b>${esc(u.name)}</b><small>${esc(ROLE_LABEL[u.role] || u.role)}${curShift() ? " · caja abierta" : ""}</small></span>` : "";
+  setH($("#userChip"), u ? `<span class="av" style="--h:${avHue(u)}">${esc(initials(u.name))}</span><span class="un"><b>${esc(u.name)}</b><small>${esc(ROLE_LABEL[u.role] || u.role)}${curShift() ? " · caja abierta" : ""}</small></span>` : "");
   document.title = (DB.biz.name ? DB.biz.name + " · " : "") + "Caja Fácil";
 }
 function go(tab) {
@@ -304,6 +314,10 @@ function go(tab) {
 }
 const VIEWS = {};
 function render() {
+  // 5 dic 2026 (ultra optimización): si el cursor está en un campo de la pantalla que se va a reemplazar (casi siempre el
+  // buscador de Vender), se suelta ANTES de cambiar nada. Si se quita el campo con el cursor adentro, el navegador hace un
+  // cálculo extra de toda la pantalla: cambiar de pestaña tardaba más del doble (CPU 6x, Caja 253 → 112 ms).
+  const ae = document.activeElement, vw = $("#view"); if (ae && ae !== document.body && vw && vw.contains(ae)) ae.blur();
   if (!tabOk(ui.tab)) ui.tab = REM ? "prod" : "venta";
   paintNav();
   document.body.dataset.tab = ui.tab;

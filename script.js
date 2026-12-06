@@ -245,7 +245,14 @@ const idbGetMany = (keys) => new Promise((ok, no) => {
   keys.forEach((k, i) => { const q = st.get(k); q.onsuccess = () => { out[i] = q.result; if (!--left) ok(out); }; q.onerror = () => no(q.error); });
 });
 function coreJSON() { const o = {}; Object.keys(DB).forEach((k) => { if (!BIG[k]) o[k] = DB[k]; }); return JSON.stringify(o); }
-function monthJSON(m) { const o = {}; Object.keys(BIG).forEach((k) => { o[k] = DB[k].filter((x) => mOf(BIG[k](x)) === m); }); return JSON.stringify(o); }
+// Mismo resultado que filtrar con mOf(fecha) === m, sin llamar a mOf por cada venta (con 30 000 ventas se notaba al cobrar).
+function monthJSON(m) {
+  const cur = mOf(), o = {};
+  Object.keys(BIG).forEach((k) => { const g = BIG[k], a = DB[k], r = [];
+    for (let i = 0; i < a.length; i++) { const x = a[i], d = g(x); if (d ? (typeof d === "string" ? d.startsWith(m) : String(d).slice(0, 7) === m) : cur === m) r.push(x); }
+    o[k] = r; });
+  return JSON.stringify(o);
+}
 function allMonths() { const s = new Set(); Object.keys(BIG).forEach((k) => DB[k].forEach((x) => s.add(mOf(BIG[k](x))))); s.add(mOf()); return [...s].sort(); }
 function lsSave(str) { try { localStorage.setItem(LSKEY, str); return true; } catch (e) { toast("No se pudo guardar: el almacenamiento está lleno. Descarga un respaldo."); return false; } }
 function flush(hiding) {
@@ -316,7 +323,13 @@ const prod = (id) => { const a = DB.products; if (!a) return undefined;
   const p = prodIdx.m.get(id); return p && p.id === id ? p : a.find((x) => x.id === id); };
 const cli = (id) => DB.clients.find((c) => c.id === id);
 const usr = (id) => DB.users.find((u) => u.id === id);
-const saleById = (id) => DB.sales.find((s) => s.id === +id);
+// Índice id → venta (la primera con ese id, igual que find); se rehace solo si cambia la lista de ventas.
+// Si la lista solo creció (venta nueva al final), se agregan las nuevas; si cambió de otra forma, se rehace.
+let saleIdx = { a: null, n: -1, m: null, last: null };
+const saleById = (id) => { const a = DB.sales; id = +id; const I = saleIdx;
+  if (I.a === a && I.m && a.length > I.n && I.n > 0 && a[I.n - 1] === I.last) { for (let i = I.n; i < a.length; i++) if (!I.m.has(a[i].id)) I.m.set(a[i].id, a[i]); I.n = a.length; I.last = a[a.length - 1]; }
+  else if (I.a !== a || I.n !== a.length || (a.length && a[a.length - 1] !== I.last)) { const m = new Map(); for (const s of a) if (!m.has(s.id)) m.set(s.id, s); saleIdx = { a, n: a.length, m, last: a[a.length - 1] }; }
+  const s = saleIdx.m.get(id); return s && s.id === id ? s : a.find((x) => x.id === id); };
 const nextCode = () => { const used = new Set(DB.products.map((p) => p.code)); let i = 1; while (used.has(String(i))) i++; return String(i); };
 function log(a, d) {
   const u = me();
@@ -448,11 +461,15 @@ function imgKeyCalc(p) {
 }
 const FOTO = () => window.CF_FOTO || {};
 // "foto": fotografía real (de la tienda o del celular); "art": ilustración 3D sobre fondo de color.
+const imgKindMemo = new WeakMap();
 function imgKind(p) {
   if (!p) return "art";
   if (p.img && p.img.startsWith("data:")) return "foto";
   if (p.img && p.img.startsWith("lib:")) return "art";
-  return FOTO()[imgKey(p)] ? "foto" : "art";
+  if (!window.CF_FOTO) return "art"; // las fotos aún no llegan (arranque): todo es ilustración, sin calcular la clave de cada producto
+  const F = FOTO(), c = imgKindMemo.get(p);
+  if (c && c.F === F && c.n === p.name && c.c === p.cat && c.i === p.img) return c.k;
+  const k = F[imgKey(p)] ? "foto" : "art"; imgKindMemo.set(p, { F, n: p.name, c: p.cat, i: p.img, k }); return k;
 }
 // Las imágenes viven como texto (data:) en img.js, fotos.js y en la ficha del producto. Pegarlas tal cual en el HTML
 // obliga al navegador a leer cientos de KB en cada pintada; se convierten una sola vez en una dirección corta (blob:).
@@ -476,9 +493,13 @@ function imgSrc(p) {
   if (imgKind(p) === "foto") return FB(k);
   return IB(k) || IB("caja");
 }
-const catImg = (c) => {
+// pick (opcional) = Map categoría → producto ya elegido en una sola pasada (paintCats); sin él busca como antes.
+const catPick = () => { const f = new Map(), a = new Map();
+  for (const x of DB.products) { const c = x.cat; if (!c || f.has(c)) continue; if (!a.has(c)) a.set(c, x); if (imgKind(x) === "foto") f.set(c, x); }
+  a.forEach((x, c) => { if (!f.has(c)) f.set(c, x); }); return f; };
+const catImg = (c, pick) => {
   if (c === "__top") return IB("carrito"); if (c === "__fav") return IB("canasta");
-  const p = DB.products.find((x) => x.cat === c && imgKind(x) === "foto") || DB.products.find((x) => x.cat === c);
+  const p = pick ? pick.get(c) : DB.products.find((x) => x.cat === c && imgKind(x) === "foto") || DB.products.find((x) => x.cat === c);
   if (p) return imgSrc(p);
   const n = norm(c); for (const [re, k] of CATMAP) if (re.test(n)) return FB(k) || IB(k);
   return IB("caja");
@@ -594,7 +615,8 @@ function modalGhost(m) {
   setTimeout(() => g.remove(), 260);
 }
 function closeModal() {
-  const m = $("#modal"); modalGhost(m); m.hidden = true; m.classList.remove("na"); $(".sheet", m).innerHTML = ""; document.body.classList.remove("noscroll");
+  const m = $("#modal"), ae = document.activeElement; if (ae && ae !== document.body && m.contains(ae)) ae.blur(); // igual que en render(): soltar el foco antes de vaciar
+  modalGhost(m); m.hidden = true; m.classList.remove("na"); $(".sheet", m).innerHTML = ""; document.body.classList.remove("noscroll");
   ui.pay = null; ui.mk = ""; ui.ll = null; stopScaleRead(); stopCam(); stopVoz();
   if (ui.lost) setTimeout(() => { if (ui.lost && !ui.lostBusy && !modalOpen() && !ui.locked) lostUI(); }, 60); // la caja abrió vacía: la elección no se puede saltar
   const b = modalBack; modalBack = null; if (b) return b();
@@ -671,14 +693,15 @@ const tabOk = (t) => { const x = TABS.find((y) => y[0] === t); return x && (!x[2
 function paintNav() {
   const u = me(), tabs = TABS.filter((t) => tabOk(t[0]));
   const btn = ([id, label]) => `<button class="tab ${ui.tab === id ? "on" : ""} ${TAB_GRUPO[id] ? "g" : ""}" data-a="tab" data-t="${id}" ${ui.tab === id ? 'aria-current="page"' : ""}><span class="ic">${svg(id)}</span><span>${label}</span></button>`;
-  $("#sideNav").innerHTML = tabs.map(btn).join("");
+  const setH = (el, h) => { if (el && el._gh !== h) { el.innerHTML = h; el._gh = h; } };
+  setH($("#sideNav"), tabs.map(btn).join(""));
   if ($("#topbar")) topBar(); // la franja de arriba al toque cuando se abre o cierra la caja (antes esperaba hasta 15 s)
   const mob = ["venta", "ventas", "caja", "prod"].filter((t) => tabs.some((x) => x[0] === t)).map((t) => tabs.find((x) => x[0] === t));
   const moreOn = !mob.some((x) => x[0] === ui.tab);
-  $("#tabNav").innerHTML = mob.map(btn).join("") + `<button class="tab ${moreOn ? "on" : ""}" data-a="more"><span class="ic">${svg("mas")}</span><span>Más</span></button>`;
+  setH($("#tabNav"), mob.map(btn).join("") + `<button class="tab ${moreOn ? "on" : ""}" data-a="more"><span class="ic">${svg("mas")}</span><span>Más</span></button>`);
   $("#bizName").textContent = DB.biz.name || "Caja Fácil";
   $("#storeName").textContent = DB.biz.store || "Punto de venta";
-  $("#userChip").innerHTML = u ? `<span class="av" style="--h:${avHue(u)}">${esc(initials(u.name))}</span><span class="un"><b>${esc(u.name)}</b><small>${esc(ROLE_LABEL[u.role] || u.role)}${curShift() ? " · caja abierta" : ""}</small></span>` : "";
+  setH($("#userChip"), u ? `<span class="av" style="--h:${avHue(u)}">${esc(initials(u.name))}</span><span class="un"><b>${esc(u.name)}</b><small>${esc(ROLE_LABEL[u.role] || u.role)}${curShift() ? " · caja abierta" : ""}</small></span>` : "");
   document.title = (DB.biz.name ? DB.biz.name + " · " : "") + "Caja Fácil";
 }
 function go(tab) {
@@ -687,6 +710,10 @@ function go(tab) {
 }
 const VIEWS = {};
 function render() {
+  // 5 dic 2026 (ultra optimización): si el cursor está en un campo de la pantalla que se va a reemplazar (casi siempre el
+  // buscador de Vender), se suelta ANTES de cambiar nada. Si se quita el campo con el cursor adentro, el navegador hace un
+  // cálculo extra de toda la pantalla: cambiar de pestaña tardaba más del doble (CPU 6x, Caja 253 → 112 ms).
+  const ae = document.activeElement, vw = $("#view"); if (ae && ae !== document.body && vw && vw.contains(ae)) ae.blur();
   if (!tabOk(ui.tab)) ui.tab = REM ? "prod" : "venta";
   paintNav();
   document.body.dataset.tab = ui.tab;
@@ -1032,23 +1059,34 @@ VIEWS.venta = function viewSale(v) {
 };
 function paintSale() { if (typeof topBar === "function") topBar(); if (ui.tab !== "venta" || !$("#grid")) return; paintCats(); paintGrid(); paintCart(); }
 // Más vendidos (30 días). Se recuerda mientras no cambien las ventas: antes recorría toda la historia en cada pintada.
-let topMemo = { k: "", v: [] };
+// Tras una venta nueva (mismo día, la lista solo creció) suma solo esa venta a la cuenta guardada (antes recorría 30 días).
+let topMemo = { k: "", v: [], m: null, n: 0, day: "", lid: null };
 function topIds() {
-  const last = DB.sales[DB.sales.length - 1], k = dkey() + "|" + DB.sales.length + "|" + (last ? last.id + (last.void ? "v" : "") : "");
+  const a = DB.sales, n = a.length, last = a[n - 1], day = dkey(), k = day + "|" + n + "|" + (last ? last.id + (last.void ? "v" : "") : "");
   if (topMemo.k === k) return topMemo.v;
-  topMemo = { k, v: topIdsCalc() }; return topMemo.v;
+  const t = topMemo, grow = t.m && t.a === a && t.day === day && n > t.n && t.n > 0 && a[t.n - 1] && a[t.n - 1].id === t.lid && !a[t.n - 1].void;
+  const m = grow ? t.m : {}; topAdd(m, a, grow ? t.n : 0, addD(day, -30));
+  topMemo = { k, v: topPick(m), m, a, n, day, lid: last ? last.id : null }; return topMemo.v;
 }
-function topIdsCalc() {
-  const from = addD(dkey(), -30), m = {};
-  DB.sales.forEach((x) => { if (x.void || x.date < from) return; x.items.forEach((i) => { if (!i.quick) m[i.id] = (m[i.id] || 0) + i.qty * (i.f || 1); }); });
-  return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 18).map((e) => e[0]);
+function topAdd(m, a, i0, from) {
+  for (let j = i0; j < a.length; j++) { const x = a[j]; if (x.void || x.date < from) continue; x.items.forEach((i) => { if (!i.quick) m[i.id] = (m[i.id] || 0) + i.qty * (i.f || 1); }); }
+}
+// Los 18 con más unidades, en el mismo orden que antes (ordenar de mayor a menor; con empate, el que aparece primero).
+function topPick(m) {
+  const top = [];
+  for (const e of Object.entries(m)) {
+    if (top.length === 18 && e[1] <= top[17][1]) continue;
+    let i = top.length; while (i > 0 && top[i - 1][1] < e[1]) i--;
+    top.splice(i, 0, e); if (top.length > 18) top.pop();
+  }
+  return top.map((e) => e[0]);
 }
 function paintCats() {
   const el = $("#cats"); if (!el) return;
   if (catMemo.el === el && catMemo.k === catKey()) return; // nada cambió: ni siquiera se recalcula (6 600 productos en la NCR)
   const cats = [...new Set(DB.products.map((p) => p.cat).filter(Boolean))].sort((a, b) => cmpEs(a, b));
   if (!cats.length && !DB.products.length) { el.innerHTML = ""; return; }
-  const im = (c) => { const s = catImg(c); return s ? `<img src="${s}" alt="">` : ""; };
+  const pick = catPick(), im = (c) => { const s = catImg(c, pick); return s ? `<img src="${s}" alt="">` : ""; };
   const chip = (c, label, img = true) => `<button class="chip ${ui.cat === c ? "on" : ""}" data-a="cat" data-c="${esc(c)}"${img ? ` style="--cc:${tintOf({ cat: c, name: c })}"` : ""}>${img ? im(c) : ""}${label}</button>`;
   const h = chip("", "Todo", false) + (DB.products.some((p) => p.fav) ? chip("__fav", "★ Favoritos", false) : "") + chip("__top", "Más vendidos", false) + cats.map((c) => chip(c, esc(c))).join("");
   if (el._gh !== h) { el.innerHTML = h; el._gh = h; } // igual que antes: no se rehace (las fotos de las categorías no parpadean)
@@ -3078,9 +3116,19 @@ function ledgerOf(c) {
   let bal = 0; e.forEach((x) => { bal = r2(bal + x.cargo - x.abono); x.bal = bal; });
   return e;
 }
-function balanceOf(c) { if (!c) return 0; const l = ledgerOf(c); return l.length ? Math.max(0, l[l.length - 1].bal) : 0; }
+// Se recuerdan mientras el índice de ventas/abonos sea el mismo (cliIndex se rehace con cada cambio de datos).
+let agMemo = { idx: null, b: new Map(), a: new Map() };
+const agOk = () => { const idx = cliIndex(); if (agMemo.idx !== idx) agMemo = { idx, b: new Map(), a: new Map() }; return agMemo; };
+function balanceOf(c) {
+  if (!c) return 0; const M = agOk(), k = c.id + "|" + (c.ptsAdj || ""), hit = M.b.get(k); if (hit !== undefined) return hit;
+  const l = ledgerOf(c), v = l.length ? Math.max(0, l[l.length - 1].bal) : 0; M.b.set(k, v); return v;
+}
 // Antigüedad: los pagos cubren primero las compras más antiguas.
 function agingOf(c) {
+  const M = agOk(), k = c.id + "|" + c.days, hit = M.a.get(k); if (hit) return { ...hit };
+  const r = agingCalc(c); M.a.set(k, r); return { ...r };
+}
+function agingCalc(c) {
   const l = ledgerOf(c); let paid = l.reduce((a, x) => a + x.abono, 0), oldest = null;
   for (const x of l) { if (!x.cargo) continue; if (paid >= x.cargo - 0.001) { paid = r2(paid - x.cargo); continue; } oldest = x.date; break; }
   const debt = balanceOf(c), days = oldest ? Math.round((pk(dkey()) - pk(oldest)) / 864e5) : 0;
@@ -7080,7 +7128,7 @@ document.addEventListener("keydown", (e) => {
 // En el programa de Windows se registra "sw.js?escritorio=1": ese service worker no usa el almacén de copias (ver sw.js).
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register(/Electron\/|CajaFacilEscritorio/.test(navigator.userAgent) ? "sw.js?escritorio=1" : "sw.js").catch(() => {});
 window.addEventListener("afterprint", () => { const p = $("#print"); if (p) p.innerHTML = ""; });
-window.CF = { get DB() { return DB; }, ui, flush, save: (...a) => save(...a), dayTotals, cartTotals, totalsOf, parseImport, splitCalc, parseWeight, parseLabel, letras, rucOk, balanceOf, pointsOf, onScaleLine, scaleState, shiftSummary, agingOf, expectedCash, suppBal, curShift, cloud, cloudLoad, cloudSetSession, cloudPush, cloudStart, cloudRecover, cloudPanel, cloudSnapshot, vzParse, vzPlan, remPull, remSend, get REM() { return REM; }, remState };
+window.CF = { get DB() { return DB; }, ui, flush, save: (...a) => save(...a), dayTotals, cartTotals, totalsOf, parseImport, splitCalc, parseWeight, parseLabel, letras, rucOk, balanceOf, pointsOf, onScaleLine, scaleState, shiftSummary, agingOf, expectedCash, suppBal, curShift, cloud, cloudLoad, cloudSetSession, cloudPush, cloudStart, cloudRecover, cloudPanel, cloudSnapshot, vzParse, vzPlan, remPull, remSend, get REM() { return REM; }, remState, saleById, topIds, monthJSON, ledgerOf };
 async function boot() {
   await loadDB();
   await remLoad(); // «Manejar otra caja»: trae esa tienda de la nube en vez de la de este equipo

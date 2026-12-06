@@ -227,7 +227,14 @@ const idbGetMany = (keys) => new Promise((ok, no) => {
   keys.forEach((k, i) => { const q = st.get(k); q.onsuccess = () => { out[i] = q.result; if (!--left) ok(out); }; q.onerror = () => no(q.error); });
 });
 function coreJSON() { const o = {}; Object.keys(DB).forEach((k) => { if (!BIG[k]) o[k] = DB[k]; }); return JSON.stringify(o); }
-function monthJSON(m) { const o = {}; Object.keys(BIG).forEach((k) => { o[k] = DB[k].filter((x) => mOf(BIG[k](x)) === m); }); return JSON.stringify(o); }
+// Mismo resultado que filtrar con mOf(fecha) === m, sin llamar a mOf por cada venta (con 30 000 ventas se notaba al cobrar).
+function monthJSON(m) {
+  const cur = mOf(), o = {};
+  Object.keys(BIG).forEach((k) => { const g = BIG[k], a = DB[k], r = [];
+    for (let i = 0; i < a.length; i++) { const x = a[i], d = g(x); if (d ? (typeof d === "string" ? d.startsWith(m) : String(d).slice(0, 7) === m) : cur === m) r.push(x); }
+    o[k] = r; });
+  return JSON.stringify(o);
+}
 function allMonths() { const s = new Set(); Object.keys(BIG).forEach((k) => DB[k].forEach((x) => s.add(mOf(BIG[k](x))))); s.add(mOf()); return [...s].sort(); }
 function lsSave(str) { try { localStorage.setItem(LSKEY, str); return true; } catch (e) { toast("No se pudo guardar: el almacenamiento está lleno. Descarga un respaldo."); return false; } }
 function flush(hiding) {
@@ -298,7 +305,13 @@ const prod = (id) => { const a = DB.products; if (!a) return undefined;
   const p = prodIdx.m.get(id); return p && p.id === id ? p : a.find((x) => x.id === id); };
 const cli = (id) => DB.clients.find((c) => c.id === id);
 const usr = (id) => DB.users.find((u) => u.id === id);
-const saleById = (id) => DB.sales.find((s) => s.id === +id);
+// Índice id → venta (la primera con ese id, igual que find); se rehace solo si cambia la lista de ventas.
+// Si la lista solo creció (venta nueva al final), se agregan las nuevas; si cambió de otra forma, se rehace.
+let saleIdx = { a: null, n: -1, m: null, last: null };
+const saleById = (id) => { const a = DB.sales; id = +id; const I = saleIdx;
+  if (I.a === a && I.m && a.length > I.n && I.n > 0 && a[I.n - 1] === I.last) { for (let i = I.n; i < a.length; i++) if (!I.m.has(a[i].id)) I.m.set(a[i].id, a[i]); I.n = a.length; I.last = a[a.length - 1]; }
+  else if (I.a !== a || I.n !== a.length || (a.length && a[a.length - 1] !== I.last)) { const m = new Map(); for (const s of a) if (!m.has(s.id)) m.set(s.id, s); saleIdx = { a, n: a.length, m, last: a[a.length - 1] }; }
+  const s = saleIdx.m.get(id); return s && s.id === id ? s : a.find((x) => x.id === id); };
 const nextCode = () => { const used = new Set(DB.products.map((p) => p.code)); let i = 1; while (used.has(String(i))) i++; return String(i); };
 function log(a, d) {
   const u = me();

@@ -30,23 +30,34 @@ VIEWS.venta = function viewSale(v) {
 };
 function paintSale() { if (typeof topBar === "function") topBar(); if (ui.tab !== "venta" || !$("#grid")) return; paintCats(); paintGrid(); paintCart(); }
 // Más vendidos (30 días). Se recuerda mientras no cambien las ventas: antes recorría toda la historia en cada pintada.
-let topMemo = { k: "", v: [] };
+// Tras una venta nueva (mismo día, la lista solo creció) suma solo esa venta a la cuenta guardada (antes recorría 30 días).
+let topMemo = { k: "", v: [], m: null, n: 0, day: "", lid: null };
 function topIds() {
-  const last = DB.sales[DB.sales.length - 1], k = dkey() + "|" + DB.sales.length + "|" + (last ? last.id + (last.void ? "v" : "") : "");
+  const a = DB.sales, n = a.length, last = a[n - 1], day = dkey(), k = day + "|" + n + "|" + (last ? last.id + (last.void ? "v" : "") : "");
   if (topMemo.k === k) return topMemo.v;
-  topMemo = { k, v: topIdsCalc() }; return topMemo.v;
+  const t = topMemo, grow = t.m && t.a === a && t.day === day && n > t.n && t.n > 0 && a[t.n - 1] && a[t.n - 1].id === t.lid && !a[t.n - 1].void;
+  const m = grow ? t.m : {}; topAdd(m, a, grow ? t.n : 0, addD(day, -30));
+  topMemo = { k, v: topPick(m), m, a, n, day, lid: last ? last.id : null }; return topMemo.v;
 }
-function topIdsCalc() {
-  const from = addD(dkey(), -30), m = {};
-  DB.sales.forEach((x) => { if (x.void || x.date < from) return; x.items.forEach((i) => { if (!i.quick) m[i.id] = (m[i.id] || 0) + i.qty * (i.f || 1); }); });
-  return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 18).map((e) => e[0]);
+function topAdd(m, a, i0, from) {
+  for (let j = i0; j < a.length; j++) { const x = a[j]; if (x.void || x.date < from) continue; x.items.forEach((i) => { if (!i.quick) m[i.id] = (m[i.id] || 0) + i.qty * (i.f || 1); }); }
+}
+// Los 18 con más unidades, en el mismo orden que antes (ordenar de mayor a menor; con empate, el que aparece primero).
+function topPick(m) {
+  const top = [];
+  for (const e of Object.entries(m)) {
+    if (top.length === 18 && e[1] <= top[17][1]) continue;
+    let i = top.length; while (i > 0 && top[i - 1][1] < e[1]) i--;
+    top.splice(i, 0, e); if (top.length > 18) top.pop();
+  }
+  return top.map((e) => e[0]);
 }
 function paintCats() {
   const el = $("#cats"); if (!el) return;
   if (catMemo.el === el && catMemo.k === catKey()) return; // nada cambió: ni siquiera se recalcula (6 600 productos en la NCR)
   const cats = [...new Set(DB.products.map((p) => p.cat).filter(Boolean))].sort((a, b) => cmpEs(a, b));
   if (!cats.length && !DB.products.length) { el.innerHTML = ""; return; }
-  const im = (c) => { const s = catImg(c); return s ? `<img src="${s}" alt="">` : ""; };
+  const pick = catPick(), im = (c) => { const s = catImg(c, pick); return s ? `<img src="${s}" alt="">` : ""; };
   const chip = (c, label, img = true) => `<button class="chip ${ui.cat === c ? "on" : ""}" data-a="cat" data-c="${esc(c)}"${img ? ` style="--cc:${tintOf({ cat: c, name: c })}"` : ""}>${img ? im(c) : ""}${label}</button>`;
   const h = chip("", "Todo", false) + (DB.products.some((p) => p.fav) ? chip("__fav", "★ Favoritos", false) : "") + chip("__top", "Más vendidos", false) + cats.map((c) => chip(c, esc(c))).join("");
   if (el._gh !== h) { el.innerHTML = h; el._gh = h; } // igual que antes: no se rehace (las fotos de las categorías no parpadean)
