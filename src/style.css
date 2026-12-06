@@ -5108,3 +5108,23 @@ html:not([data-theme=dark]) body #view#view .cart .ln:not(.sel) .qc{justify-self
   html:not([data-theme=dark]) body #view#view .pos .searchbar .sbox input#q::placeholder{font-size:16px!important}
 }
 html[data-theme=dark] body #tks .tk.esp{box-shadow:inset 0 0 0 2px #E0A800!important}
+
+/* ===== Ticket «Recibo de súper» (David, 5 dic 2026: «mejora más el diseño del ticket»; de 3 opciones (A recibo de súper,
+   B tarjetas, C grande y limpio; en `tot5/ticket3.png` del scratchpad) eligió la A). Tema claro, ≥960 px, todos los modos:
+   títulos Cant./Producto/Importe en una franja gris oscura, la lista en una hoja blanca con filas en dos tonos (blanco y gris
+   muy claro), la cantidad sin cajita en letra de caja, nombres de 15 px y los importes en Geist Mono como un recibo; la línea
+   elegida sigue menta con la raya verde y su «− cantidad +». ===== */
+@media (min-width:960px){
+  html:not([data-theme=dark]) body #view#view#view .cart .lh{background:#4A5057!important;border-radius:8px 8px 0 0!important;margin:0!important;width:auto!important;box-shadow:none!important;border:0!important}
+  html:not([data-theme=dark]) body #view#view#view .cart .lh span{color:#E6E9EC!important;font:800 11px var(--f)!important;letter-spacing:.08em!important;text-transform:uppercase!important}
+  html:not([data-theme=dark]) body #view#view#view .cart .lines{background:#fff!important;margin:0 8px!important;border-radius:8px!important;box-shadow:0 0 0 1px #C9CED3!important}
+  html:not([data-theme=dark]) body #view#view#view .cart .lines .ln:not(.sel){background:#fff!important}
+  html:not([data-theme=dark]) body #view#view#view .cart .lines .ln:nth-child(even):not(.sel){background:#EEF0F2!important}
+  html:not([data-theme=dark]) body #view#view#view .cart .lines .ln{border-bottom:1px solid #DDE1E4!important}
+  html:not([data-theme=dark]) body #view#view#view .cart .lines .ln:not(.sel) .qv{background:transparent!important;box-shadow:none!important;border:0!important;font:800 17px "Geist Mono",ui-monospace,monospace!important;color:#1E2328!important}
+  html:not([data-theme=dark]) body #view#view#view .cart .lines .ln .nm b{font:800 15px/1.2 var(--f)!important;color:#15191C!important}
+  html:not([data-theme=dark]) body #view#view#view .cart .lines .ln .amt{font:800 17px "Geist Mono",ui-monospace,monospace!important;color:#15191C!important;letter-spacing:-.02em!important}
+  html:not([data-theme=dark]) body #view#view#view .cart .lines .ln .pu{font-family:"Geist Mono",ui-monospace,monospace!important}
+  html:not([data-theme=dark]) body #view#view#view .cart .lines .ln.sel{background:#E4F3EA!important;box-shadow:inset 4px 0 0 #2F8A59!important}
+  html:not([data-theme=dark]) body #view#view#view .cart .lines .ln.sel .amt{color:#1F6B43!important}
+}
