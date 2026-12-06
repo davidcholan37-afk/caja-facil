@@ -278,11 +278,11 @@ function paintCart() {
       <div class="tot">
         ${lines.length ? `<div class="trow"><div class="trl">${ui.showDisc || t.disc ? `<label class="disc"><span>Descuento S/</span><input class="inp num" id="disc" data-in="disc" inputmode="decimal" placeholder="0.00" value="${t.disc ? t.disc : ""}"></label>` : `<button class="link xs" data-a="showdisc">+ Descuento</button>`}</div>
           <div class="sumx" ${DB.cfg.igvOn || T.disc ? "" : "hidden"}><span>Subtotal <b class="num">${money(T.sub)}</b></span>${DB.cfg.igvOn ? `<span>IGV ${DB.cfg.igv}% <b class="num">${money(T.igv)}</b></span>` : ""}</div></div>` : ""}
-        <div class="bigtot"><span>Total<small>${nItems(T.count)}${T.disc ? ` · descuento ${money(T.disc)}` : ""}${T.red ? ` · redondeo ${T.red > 0 ? "−" : "+"}${money(Math.abs(T.red))}` : ""}</small></span><b class="num" id="cartTotal" data-n="${money(T.total).length}">${money(T.total)}</b></div>
+        <div class="bigtot"><span>Total<small>${nItems(T.count)}${T.disc ? ` · descuento ${money(T.disc)}` : ""}${T.red ? ` · redondeo ${T.red > 0 ? "−" : "+"}${money(Math.abs(T.red))}` : ""}</small><em class="tt-l">Total a pagar</em><small class="tt-n">${nItems(T.count)}${T.disc ? ` · descuento ${money(T.disc)}` : ""}</small>${T.red ? `<i class="tt-rd">Redondeo ${T.red > 0 ? "−" : "+"}${money(Math.abs(T.red))}</i>` : ""}</span><b class="num" id="cartTotal" data-n="${money(T.total).length}">${money(T.total).replace(/^S\/ /, '<i class="cur">S/ </i>')}</b></div>
       </div>
     </div>
     <div class="paybox">
-      ${cobra ? `<div class="paymini pay4 pay2"><button class="pm efectivo" data-a="pay" data-m="efectivo" ${dis}>Efectivo<span class="pmx num">${lines.length ? money(T.total) : "<small>Agrega un producto</small>"}</span><span class="kbd">F9</span></button><button class="pm yape" data-a="pay" data-m="yape" ${dis}>Yape<span class="kbd">F10</span></button></div>`
+      ${cobra ? `<div class="paymini pay4 pay2"><button class="pm efectivo" data-a="pay" data-m="efectivo" ${dis}><small class="pc">Pagar con</small>Efectivo<span class="pmx num">${lines.length ? money(T.total) : "<small>Agrega un producto</small>"}</span><span class="kbd">F9</span></button><button class="pm yape" data-a="pay" data-m="yape" ${dis}><small class="pc">Pagar con</small>Yape<span class="kbd">F10</span></button></div>`
       : `<button class="cobrar" data-a="prevsave" ${dis}><span>Guardar preventa</span><span class="kbd">F2</span></button><p class="phint">El cliente paga en caja con el número de preventa.</p>`}
     </div></div>`;
   if (el._gh !== html) { el.innerHTML = html; el._gh = html; } // si el ticket no cambió, no se rehace (sin parpadeo)
