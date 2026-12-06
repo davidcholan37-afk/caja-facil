@@ -8,7 +8,7 @@ VIEWS.venta = function viewSale(v) {
   v.innerHTML = `<div class="pos">
     <section class="left">
       <div class="searchbar">
-        <label class="sbox${ui.anula ? " anula" : ""}">${svg("search")}<input id="q" type="search" enterkeyhint="go" placeholder="${ui.anula ? "Anular: cantidad*código y Enter (Esc cancela)" : DESK() ? (innerWidth < 1100 ? "Escanea o busca" : "Escanea o escribe un producto") : "Busca o escanea"}" autocomplete="off" value="${esc(ui.q)}" aria-label="Buscar producto o código"></label>
+        <label class="sbox${ui.anula ? " anula" : ""}">${svg("search")}<input id="q" type="search" enterkeyhint="go" placeholder="${qPh()}" autocomplete="off" value="${esc(ui.q)}" aria-label="Buscar producto o código"></label>
         <button class="tool cam" data-a="camscan" title="Escanear códigos con la cámara">${svg("scan")}<span>Cámara</span></button>
         <button class="tool xtra ${scaleState.on ? "live" : ""}" data-a="scaletool" id="scaleTool" title="Balanza">${svg("scale")}<span>${scaleState.on ? "Balanza lista" : "Balanza"}</span></button>
         ${tables ? `<button class="tool xtra" data-a="mesas" title="Mesas">${svg("mesa")}<span>Mesas</span></button>` : ""}
@@ -240,6 +240,10 @@ function qtyMarks(el, inCart, sm) {
     if (cur) cur.replaceWith(n); else if (sm) b.insertBefore(n, b.querySelector(".pp")); else (b.querySelector(".pbox") || b).appendChild(n);
   });
 }
+// Texto del buscador. En PC con tema claro el campo lleva las etiquetas «CÓDIGO»/«ANULAR» y «ENTER» (CSS), así el texto es corto
+// (David, 6 dic 2026: buscador «CÓDIGO» como el campo de una caja de súper).
+const qLbl = () => DESK() && document.documentElement.dataset.theme !== "dark";
+const qPh = () => ui.anula ? (qLbl() ? "Cantidad*código · Esc cancela" : "Anular: cantidad*código y Enter (Esc cancela)") : DESK() ? "Código o nombre" : "Busca o escanea";
 function paintTickets() {
   const el = $("#tks"); if (!el) return;
   el.innerHTML = DB.tickets.map((t, i) => `<button class="tk ${i === DB.cur ? "on" : t.items.length ? "esp" : ""} ${t.mesa ? "mesa" : ""}" data-a="tk" data-i="${i}">${esc(t.mesa || t.prev || t.name ? ticketLabel(t) : "T" + t.n)}<small class="num">${t.items.length ? money(ticketTotal(t)) : "vacío"}</small></button>`).join("");
@@ -659,7 +663,7 @@ function submitCode(raw) {
 /* ---------- F4: anular del ticket («2.5*200», «200» o el nombre) (pedido de David, 4 dic 2026) ---------- */
 function anulaMark() {
   const b = $(".sbox"), q = $("#q"); if (b) b.classList.toggle("anula", !!ui.anula);
-  if (q) { q.placeholder = ui.anula ? "Anular: cantidad*código y Enter (Esc cancela)" : (DESK() ? (innerWidth < 1100 ? "Escanea o busca" : "Escanea o escribe un producto") : "Busca o escanea"); if (ui.anula) q.focus(); }
+  if (q) { q.placeholder = qPh(); if (ui.anula) q.focus(); }
 }
 function anulaKey() {
   const q = $("#q"), v = q ? q.value.trim() : "";

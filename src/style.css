@@ -5128,3 +5128,18 @@ html[data-theme=dark] body #tks .tk.esp{box-shadow:inset 0 0 0 2px #E0A800!impor
   html:not([data-theme=dark]) body #view#view#view .cart .lines .ln.sel{background:#E4F3EA!important;box-shadow:inset 4px 0 0 #2F8A59!important}
   html:not([data-theme=dark]) body #view#view#view .cart .lines .ln.sel .amt{color:#1F6B43!important}
 }
+
+/* ===== Buscador «CÓDIGO» (David, 6 dic 2026: de 4 ideas de caja de súper — bienvenida, ticket con N.º y código, «Gracias por su
+   compra», buscador CÓDIGO; en `sup3/ideas4.png` del scratchpad — eligió la 4). Tema claro, ≥960 px, todos los modos: dentro del
+   buscador, a la izquierda una etiqueta gris oscura «CÓDIGO» (roja «ANULAR» con F4) y a la derecha «ENTER ⏎», como el campo de una
+   caja registradora; sin lupa. El texto del campo es corto (`qPh` en 31-sale): «Código o nombre». ===== */
+@media (min-width:960px){
+  html:not([data-theme=dark]) body #view#view#view#view .pos .searchbar .sbox>svg{display:none!important}
+  html:not([data-theme=dark]) body #view#view#view#view .pos .searchbar .sbox{padding:0 6px!important;gap:10px!important}
+  html:not([data-theme=dark]) body #view#view#view#view .pos .searchbar .sbox::before{content:"CÓDIGO"!important;display:flex!important;align-items:center;flex:none;width:auto!important;height:30px!important;padding:0 10px;border-radius:7px;background:#4A5057!important;color:#fff;font:800 11px/1 var(--f);letter-spacing:.1em}
+  html:not([data-theme=dark]) body #view#view#view#view .pos .searchbar .sbox::after{content:"ENTER ⏎";flex:none;font:800 11px/1 "Geist Mono",ui-monospace,monospace;color:#6B747C;border:1px solid #C9CED3;border-radius:6px;padding:6px 8px;background:#F1F2F4;pointer-events:none}
+  html:not([data-theme=dark]) body #view#view#view#view .pos .searchbar .sbox.anula::before{content:"ANULAR"!important;background:#C62828!important}
+  html:not([data-theme=dark]) body #view#view#view#view .pos .searchbar .sbox.anula::after{color:#9B1C1C;border-color:#E9B4B4;background:#FFF1F1}
+  html:not([data-theme=dark]) body #view#view#view#view .pos .searchbar .sbox input#q{font-size:16px!important;min-width:0}
+  html:not([data-theme=dark]) body #view#view#view#view .pos .searchbar .sbox input#q::placeholder{font-size:15px!important}
+}
