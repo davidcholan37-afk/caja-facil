@@ -293,7 +293,7 @@ function paintCart() {
       </div>
     </div>
     <div class="paybox">
-      ${cobra ? `<div class="paymini pay4 pay2"><button class="pm efectivo" data-a="pay" data-m="efectivo" ${dis}><small class="pc">Pagar con</small>Efectivo<span class="pmx num">${lines.length ? money(T.total) : "<small>Agrega un producto</small>"}</span><span class="kbd">F9</span></button><button class="pm yape" data-a="pay" data-m="yape" ${dis}><small class="pc">Pagar con</small>Yape<span class="kbd">F10</span></button></div>`
+      ${cobra ? `<div class="paymini pay4 pay2"><button class="pm efectivo" data-a="pay" data-m="efectivo" ${dis}><small class="pc">Pagar con</small>Efectivo<span class="pmx num">${lines.length ? money(T.total) : "<small>Agrega un producto</small>"}</span><span class="kbd">F9</span><i class="pmk" aria-hidden="true">${svg("money")}</i><span class="pmc" aria-hidden="true"><small>${lines.length ? "Cobrar en efectivo" : "Pagar con"}</small><b data-n="${lines.length ? money(T.total).length : 0}">${lines.length ? money(T.total) : "Efectivo"}</b></span></button><button class="pm yape" data-a="pay" data-m="yape" ${dis}><small class="pc">Pagar con</small>Yape<span class="kbd">F10</span></button></div>`
       : `<button class="cobrar" data-a="prevsave" ${dis}><span>Guardar preventa</span><span class="kbd">F2</span></button><p class="phint">El cliente paga en caja con el número de preventa.</p>`}
     </div></div>`;
   if (el._gh !== html) { el.innerHTML = html; el._gh = html; } // si el ticket no cambió, no se rehace (sin parpadeo)

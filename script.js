@@ -1337,7 +1337,7 @@ function paintCart() {
       </div>
     </div>
     <div class="paybox">
-      ${cobra ? `<div class="paymini pay4 pay2"><button class="pm efectivo" data-a="pay" data-m="efectivo" ${dis}><small class="pc">Pagar con</small>Efectivo<span class="pmx num">${lines.length ? money(T.total) : "<small>Agrega un producto</small>"}</span><span class="kbd">F9</span></button><button class="pm yape" data-a="pay" data-m="yape" ${dis}><small class="pc">Pagar con</small>Yape<span class="kbd">F10</span></button></div>`
+      ${cobra ? `<div class="paymini pay4 pay2"><button class="pm efectivo" data-a="pay" data-m="efectivo" ${dis}><small class="pc">Pagar con</small>Efectivo<span class="pmx num">${lines.length ? money(T.total) : "<small>Agrega un producto</small>"}</span><span class="kbd">F9</span><i class="pmk" aria-hidden="true">${svg("money")}</i><span class="pmc" aria-hidden="true"><small>${lines.length ? "Cobrar en efectivo" : "Pagar con"}</small><b data-n="${lines.length ? money(T.total).length : 0}">${lines.length ? money(T.total) : "Efectivo"}</b></span></button><button class="pm yape" data-a="pay" data-m="yape" ${dis}><small class="pc">Pagar con</small>Yape<span class="kbd">F10</span></button></div>`
       : `<button class="cobrar" data-a="prevsave" ${dis}><span>Guardar preventa</span><span class="kbd">F2</span></button><p class="phint">El cliente paga en caja con el número de preventa.</p>`}
     </div></div>`;
   if (el._gh !== html) { el.innerHTML = html; el._gh = html; } // si el ticket no cambió, no se rehace (sin parpadeo)
@@ -2566,7 +2566,7 @@ function vitVerBtn() { const w = document.createElement("div"); w.className = "h
 
 /* ---------- Afiches: estilos (a mano, súper, pizarra, encarte, verde y fechas), combos, lista de precios e ideas de Luis.
    Todo se dibuja con CSS (sin imágenes ni librerías), así pesa poco y se ve nítido en cualquier pantalla. ---------- */
-const VIT_ST = [["clasico", "Clásico"], ["mano", "A mano"], ["super", "Súper"], ["pizarra", "Pizarra"], ["encarte", "Encarte"], ["verde", "Verde"], ["patrias", "Fiestas Patrias"], ["navidad", "Navidad"], ["mama", "Día de la Madre"]];
+const VIT_ST = [["clasico", "Clásico"], ["gran", "Gran oferta"], ["mano", "A mano"], ["super", "Súper"], ["pizarra", "Pizarra"], ["encarte", "Encarte"], ["verde", "Verde"], ["patrias", "Fiestas Patrias"], ["navidad", "Navidad"], ["mama", "Día de la Madre"]];
 const VIT_ST_N = Object.fromEntries(VIT_ST);
 // Estilo con el que empieza cada tipo cuando no se pide uno (se cambia con un toque)
 const VIT_ST_DEF = { oferta: "super", precio: "super", nuevo: "verde", destacado: "verde", combo: "encarte", lista: "pizarra", aviso: "pizarra" };
@@ -2590,9 +2590,11 @@ function vitStHtml(v) {
   const img = D.p && imgSrc(D.p) ? `<div class="vs-im k-${imgKind(D.p)}">${pimg(D.p, "vs-pim")}</div>` : "";
   const tag = st === "mano" && D.tag ? `¡${D.tag.replace(/[¡!]/g, "")}!` : D.tag;
   const big = v.tpl === "aviso" || v.tpl === "lista" ? "" : D.promo ? `<span class="vs-pr vs-promo">${esc(D.promo)}</span>` : D.d.pr > 0 ? vitPriceHtml(D.d.pr, D.kg) : "";
-  const old = D.d.old && !["combo", "lista", "aviso"].includes(v.tpl) ? `<span class="vs-old">Antes <s>S/ ${D.d.old.toFixed(2)}</s></span>` : "";
+  const sinAntes = ["combo", "lista", "aviso"].includes(v.tpl), ah = !sinAntes && D.d.old > D.d.pr ? r2(D.d.old - D.d.pr) : 0;
+  const old = D.d.old && !sinAntes ? `<span class="vs-old">Antes <s>S/ ${D.d.old.toFixed(2)}</s></span>${ah > 0 ? `<b class="vs-ah">Ahorras S/ ${ah.toFixed(2)}</b>` : ""}` : ""; // «Ahorras» solo se ve en «Gran oferta»
   const n = D.name.length;
-  return `<div class="vs s-${st} t-${esc(v.tpl || "oferta")}${img ? "" : " noimg"}${n > 14 ? " lg" : ""}${n > 30 ? " xl" : ""}"><div class="vs-w"><i class="vs-dec" aria-hidden="true"></i>${tag ? `<span class="vs-tg">${esc(tag)}</span>` : ""}<b class="vs-nm">${esc(D.name)}</b>${img}${D.rows ? vitRowsHtml(D.rows, "vs-rows") : ""}${big || old ? `<div class="vs-pz">${old}${big}</div>` : ""}${D.sub ? `<span class="vs-sb">${esc(D.sub)}</span>` : ""}<span class="vs-biz">${esc(DB.biz.name || "")}</span></div></div>`;
+  const pl = D.d.pr >= 100 ? " pr3" : D.d.pr >= 10 ? " pr2" : ""; // precios de 2 o 3 cifras: más chicos para que entren en la estrella
+  return `<div class="vs s-${st} t-${esc(v.tpl || "oferta")}${img ? "" : " noimg"}${n > 14 ? " lg" : ""}${n > 30 ? " xl" : ""}${pl}${tag && tag.length > 8 ? " tgl" : ""}"><div class="vs-w"><i class="vs-dec" aria-hidden="true"></i>${tag ? `<span class="vs-tg">${esc(tag)}</span>` : ""}<b class="vs-nm">${esc(D.name)}</b>${img}${D.rows ? vitRowsHtml(D.rows, "vs-rows") : ""}${big || old ? `<div class="vs-pz">${old}${big}</div>` : ""}${D.sub ? `<span class="vs-sb">${esc(D.sub)}</span>` : ""}<span class="vs-biz">${esc(DB.biz.name || "")}</span></div></div>`;
 }
 // Tira de estilos para elegir (en el chat de Luis y en Ajustes): cada uno se ve en chiquito con el mismo contenido.
 function vitStStrip(v, a, id) {
@@ -2601,7 +2603,7 @@ function vitStStrip(v, a, id) {
 }
 
 /* ---------- Luis entiende estilos, combos y listas ---------- */
-const VIT_ST_RX = [["mano", /\b(a mano|plumon|cartulina|fosforescente)\b/], ["super", /\b(?:estilo|tipo|como|de) (?:el |un )?(?:super|supermercado)\b|\betiqueta de super\b/], ["pizarra", /\b(pizarra|tiza|pizarrita)\b/], ["encarte", /\b(encarte|volante|folleto)\b/], ["verde", /\b(?:estilo|en|color|fondo|tipo) verde\b/], ["navidad", /\b(navidad|navideno|navidena|navidenos)\b/], ["patrias", /\b(fiestas patrias|patrio|patria|28 de julio)\b/], ["mama", /\b(dia de la madre|dia de las madres|para mama|para las mamas)\b/], ["clasico", /\b(?:estilo|tipo) clasico\b/]];
+const VIT_ST_RX = [["gran", /\b(gran oferta|super oferta|estrella|estallido|amarillo y rojo|rojo y amarillo|bien llamativ[oa]s?|llamativ[oa]s?)\b/], ["mano", /\b(a mano|plumon|cartulina|fosforescente)\b/], ["super", /\b(?:estilo|tipo|como|de) (?:el |un )?(?:super|supermercado)\b|\betiqueta de super\b/], ["pizarra", /\b(pizarra|tiza|pizarrita)\b/], ["encarte", /\b(encarte|volante|folleto)\b/], ["verde", /\b(?:estilo|en|color|fondo|tipo) verde\b/], ["navidad", /\b(navidad|navideno|navidena|navidenos)\b/], ["patrias", /\b(fiestas patrias|patrio|patria|28 de julio)\b/], ["mama", /\b(dia de la madre|dia de las madres|para mama|para las mamas)\b/], ["clasico", /\b(?:estilo|tipo) clasico\b/]];
 const VIT_NUM = { uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6 };
 const vitN = (w) => (VIT_NUM[w] != null ? VIT_NUM[w] : +w);
 function vitParseStyle(n) { for (const [k, rx] of VIT_ST_RX) { const m = n.match(rx); if (m) return [k, m[0]]; } return null; }
