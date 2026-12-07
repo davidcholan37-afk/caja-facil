@@ -5512,3 +5512,78 @@ html:not([data-theme=dark]) body #view#view#view#view#view#view .cart .paybox .p
   html:not([data-theme=dark]) body.vit[data-tab=venta] #view#view section.left #grid .vit-home.vslides{overflow:hidden!important}
   html:not([data-theme=dark]) body.vit[data-tab=venta] #view#view section.left .vslides .vsl{inset:0!important}
 }
+
+/* ===== Pantalla de venta «Oracle Xstore» (David, 7 dic 2026: «mejórala más, hazlo ver más caja de supermercado de EE. UU. y
+   Europa»; de 3 opciones (A Oracle Xstore, B NCR de EE. UU. con líneas «2 @ S/ 3.00», C GK/Diebold alemán con letra de ticket;
+   `pos/venta_opciones.png` del scratchpad, CSS de cada una en `pos/A.css`, `B.css`, `C.css`) eligió la A). Copia lo que dice la
+   guía oficial de Oracle Retail Xstore POS («Register Screen Conventions»): la barra de estado oscura con Caja/Cajero/Red/Fecha/
+   Hora y sus puntos de color, la «Focus Bar» azul en venta con «ESCANEE CÓDIGO» (roja «ANULAR» con F4, como la de devoluciones), el «View Port» blanco
+   con las líneas numeradas, el total en el mismo gris carbón y las teclas de menú rectangulares con su tecla F arriba a la
+   izquierda. Colores: carbón `#2B3138`, azul `#1F5FAD`, fondo `#E6E9ED`, esquinas de 4 px. Tema claro, ≥960 px, todos los
+   modos; solo CSS (el número de línea es un contador de CSS). ===== */
+@media (min-width:960px){
+:root{--xa:#1F5FAD;--xc:#2B3138;--xc2:#3A424B;--xbg:#E6E9ED;--xln:#DCE1E6;--xt:#1B2128;--xm:#66717D}
+html:not([data-theme=dark]) body[data-tab=venta]{background:var(--xbg)!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .pos{background:var(--xbg)!important}
+/* franja de arriba = barra de estado de Xstore */
+html:not([data-theme=dark]) body #topbar#topbar#topbar#topbar#topbar{background:var(--xc)!important;border:0!important;box-shadow:none!important}
+html:not([data-theme=dark]) body #topbar#topbar#topbar#topbar#topbar::after,html:not([data-theme=dark]) body #topbar#topbar#topbar#topbar#topbar::before{display:none!important}
+html:not([data-theme=dark]) body #topbar#topbar#topbar#topbar#topbar .tb-l,html:not([data-theme=dark]) body #topbar#topbar#topbar#topbar#topbar .tb-r{background:var(--xc)!important;clip-path:none!important}
+html:not([data-theme=dark]) body #topbar#topbar#topbar#topbar#topbar .tb-l::after,html:not([data-theme=dark]) body #topbar#topbar#topbar#topbar#topbar .tb-r::before{display:none!important}
+html:not([data-theme=dark]) body #topbar#topbar#topbar#topbar#topbar .tb-seg{border-left:1px solid #46505A!important}
+html:not([data-theme=dark]) body #topbar#topbar#topbar#topbar#topbar .tb-seg small,html:not([data-theme=dark]) body #topbar#topbar#topbar#topbar#topbar .tb-time::before{color:#97A3AF!important;letter-spacing:.08em!important}
+html:not([data-theme=dark]) body #topbar#topbar#topbar#topbar#topbar .tb-seg b,html:not([data-theme=dark]) body #topbar#topbar#topbar#topbar#topbar .tb-seg b *,html:not([data-theme=dark]) body #topbar#topbar#topbar#topbar#topbar .tb-time,html:not([data-theme=dark]) body #topbar#topbar#topbar#topbar#topbar .tb-time *{color:#F2F4F6!important}
+html:not([data-theme=dark]) body #topbar#topbar#topbar#topbar#topbar .tb-caja.off b{color:#FFCD4A!important}
+html:not([data-theme=dark]) body #topbar#topbar#topbar#topbar#topbar .tb-dot{box-shadow:none!important}
+html:not([data-theme=dark]) body #topbar#topbar#topbar#topbar#topbar .tb-c{background:transparent!important;box-shadow:none!important;border:0!important}
+html:not([data-theme=dark]) body #topbar#topbar#topbar#topbar#topbar .tb-c .tb-name{color:#fff!important;font-family:var(--f)!important;font-weight:800!important;letter-spacing:-.01em!important}
+html:not([data-theme=dark]) body #topbar#topbar#topbar#topbar#topbar .tb-menu{background:var(--xa)!important;border-radius:0!important;box-shadow:none!important}
+html:not([data-theme=dark]) body #topbar#topbar#topbar#topbar#topbar .tb-time{background:transparent!important;border:0!important;box-shadow:none!important}
+/* buscador = «Focus Bar» azul */
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .searchbar{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .searchbar .sbox{background:#fff!important;border:2px solid var(--xa)!important;border-radius:4px!important;box-shadow:none!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .searchbar .sbox::before{background:var(--xa)!important;border-radius:2px!important;content:"ESCANEE CÓDIGO"!important;font-size:10px!important;letter-spacing:.07em!important;padding:0 9px!important;width:auto!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .searchbar .sbox::after{border-radius:2px!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .searchbar .tool{background:#fff!important;border:1px solid #C2CAD2!important;border-radius:4px!important;box-shadow:none!important;color:var(--xt)!important;height:40px!important;min-height:0!important;align-self:center!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .searchbar .tool svg{stroke:var(--xt)!important;color:var(--xt)!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .searchbar .tool span{color:var(--xt)!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .searchbar .sbox.anula{border-color:#C62828!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .searchbar .sbox.anula::before{content:"ANULAR"!important;background:#C62828!important;font-size:11px!important;letter-spacing:.1em!important}
+/* ticket = «View Port» */
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .cart .paper{background:#fff!important;border-radius:4px!important;box-shadow:0 0 0 1px #C2CAD2!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .cart .rhead{background:#F1F3F5!important;border-bottom:1px solid #C2CAD2!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .cart .rhead .tk{border-radius:3px 3px 0 0!important;box-shadow:none!important;border:1px solid #C2CAD2!important;border-bottom:0!important;background:#E2E6EA!important;color:var(--xt)!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .cart .rhead .tk.on{background:#fff!important;box-shadow:inset 0 3px 0 var(--xa)!important;color:var(--xt)!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .cart .rhead .tk.esp{background:#FFE9A8!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .cart .rhead .docb,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .cart .rhead .ib{border-radius:3px!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .cart .lines{margin:0!important;border-radius:0!important;box-shadow:none!important;counter-reset:xln}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .cart .lh{background:var(--xc2)!important;border-radius:0!important;padding-left:38px!important;position:relative}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .cart .lh::before{content:"N.º";position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#C9D1D9;font:800 10.5px var(--f);letter-spacing:.06em}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .cart .lh span{color:#E9EDF1!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .cart .lines .ln{counter-increment:xln;position:relative;padding-left:38px!important;border-bottom:1px solid var(--xln)!important;background:#fff!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .cart .lines .ln:nth-child(even):not(.sel){background:#F7F8FA!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .cart .lines .ln::before{display:block!important;content:counter(xln)!important;position:absolute;left:8px;top:50%;transform:translateY(-50%);width:22px;text-align:center;font:600 12px "Geist Mono",monospace;color:#8A96A2}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .cart .lines .ln.sel{background:#E2ECF8!important;box-shadow:inset 4px 0 0 var(--xa)!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .cart .lines .ln.sel::before{color:var(--xa);font-weight:800}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .cart .lines .ln.sel .amt{color:var(--xa)!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .cart .lines .ln.sel .qc.step .qv{border-color:var(--xa)!important;border-radius:3px!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .cart .lines .ln.sel .qc.step .sb{border-radius:3px!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .cart .lines .ln .nm b{font-weight:700!important;color:var(--xt)!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .cart .lines .ln .amt{color:var(--xt)!important}
+/* total = «Amount Due» */
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .cart .tot{margin:0!important;border-top:1px solid #C2CAD2!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .cart .tot .bigtot{background:var(--xc)!important;border-radius:0!important;box-shadow:none!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .cart .tot .bigtot .tt-l{color:#9FB9DA!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .cart .tot .bigtot .tt-rd{color:#C7CFD7!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .cart .tot .trow .link{border-radius:3px!important;background:#3E4750!important;border:1px solid #56606B!important;color:#E9EDF1!important}
+/* teclas de cobro = teclas de menú de Xstore */
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .paybox .pm{border-radius:4px!important;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .paybox .pm.efectivo{background:#2E7D3F!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .paybox .pm.yape{background:#6A1F7E!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .paybox .pm .kbd{left:10px!important;right:auto!important;top:10px!important;border-radius:2px!important;background:rgba(0,0,0,.28)!important;color:#fff!important;box-shadow:none!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .paybox .pm.efectivo .pmk{border-radius:4px!important}
+/* vitrina con las esquinas de la caja */
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .cart .lines .ln.sel::before,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .cart .lines .ln.fresh::before{display:block!important;content:counter(xln)!important;position:absolute!important;left:8px!important;top:50%!important;transform:translateY(-50%)!important;width:22px!important;height:auto!important;background:none!important;border:0!important;animation:none!important;opacity:1!important;text-align:center!important;font:600 12px "Geist Mono",monospace!important;color:#8A96A2!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view .cart .lines .ln.sel::before{font-weight:800!important;color:var(--xa)!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view section.left #grid,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view section.left .vit-home,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view section.left .vit-home::after,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view section.left .vmos{border-radius:4px!important}
+}
