@@ -404,8 +404,21 @@ function payRcHtml() {
     <div class="rcs">${T.disc ? row("Subtotal", money(T.sub)) + row("Descuento", "−" + money(T.disc)) : ""}${T.red ? row("Redondeo", (T.red > 0 ? "−" : "+") + money(Math.abs(T.red))) : ""}</div>
     <div class="rct"><span>Total</span><b class="num" data-n="${tot.length}">${tot}</b></div></aside>`;
 }
+// Cobro «Oracle Xstore» (David, 7 dic 2026): en PC con tema claro el cobro se pone justo encima de la columna de la derecha
+// (vitrina + botones de pago) y el ticket de verdad queda a la vista a la izquierda. Aquí solo se mide dónde va; el resto es CSS
+// (bloque «Cobro «Oracle Xstore»» de style.css). Sin Vender a la vista, en celular o en oscuro sale la ventana de siempre.
+function payPlace() {
+  const H = document.documentElement, L = $(".pos > section.left"), B = $(".pos .paybox");
+  const l = L && L.getBoundingClientRect(), b = B && B.getBoundingClientRect();
+  if (!l || !b || !l.width || !b.height || innerWidth < 960 || H.dataset.theme === "dark") { H.classList.remove("payin"); return; }
+  H.style.setProperty("--px", l.left + "px"); H.style.setProperty("--py", l.top + "px");
+  H.style.setProperty("--pw", l.width + "px"); H.style.setProperty("--ph", Math.max(l.height, b.bottom - l.top) + "px");
+  H.classList.add("payin");
+}
+addEventListener("resize", () => { if ($("#modal .sheet.paym")) payPlace(); });
 function paintPay() {
   const p = ui.pay, total = cartTotals().total, due = payDue(), t = DB.cart, doc = t.doc || DB.cfg.docDef || "NV", c = cli(t.client);
+  payPlace();
   if (p.split) return paintSplit();
   const M = ["efectivo", "yape", "tarjeta", "credito"].filter((m) => m !== "credito" || DB.clients.length || can("clientes")); // sin Plin ni BCP (pedido de David, 3 dic 2026)
   const KEYL = { efectivo: "E", yape: "Y", tarjeta: "T", credito: "C" };
