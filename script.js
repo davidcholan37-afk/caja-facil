@@ -3778,14 +3778,31 @@ function suppForm(id) {
 }
 function suppMoney(kind, id, modo, monto) {
   const s = supp(id); if (!s) return; const b = suppBal(s), todo = modo === "todo" && b > 0, pre = monto > 0 ? r2(monto).toFixed(2) : ""; // monto: viene de «200*Dario» en Vender
-  ui.sp = { id, kind, m: "efectivo" };
-  openModal(`<h2>${kind === "pago" ? (todo ? "Pagar todo" : b > 0 ? "Abonar" : "Pagar") : "Anotar lo que me fiaron"}</h2><p class="muted" style="margin-bottom:12px">${esc(s.name)}${b > 0 ? ` · le debes <b>${money(b)}</b>` : ""}</p>
-    <label class="fld"><span>Monto (S/)</span><input class="inp num big" id="spa" inputmode="decimal" placeholder="0.00" autofocus${todo ? ` value="${b.toFixed(2)}"` : pre ? ` value="${pre}"` : ""}></label>
-    ${kind === "pago" && b > 0 && !todo ? `<button class="link xs" data-a="spall" data-v="${b.toFixed(2)}" style="margin:-6px 0 10px">Pagar todo: ${money(b)}</button>` : ""}
-    ${kind === "pago" ? `<div class="methods" id="spm">${["efectivo", "yape", "plin", "transferencia", "central"].map((m) => `<button class="mth ${m === "efectivo" ? "on" : ""}" data-a="spm" data-m="${m}">${METHODS[m]}</button>`).join("")}</div><p class="muted sm" style="margin:-4px 0 10px">Si es efectivo, sale de la caja. Con «Caja central» no toca esta caja.</p>` : ""}
-    <label class="fld"><span>Nota (opcional)</span><input class="inp" id="spn" maxlength="50" placeholder="${kind === "pago" ? "Ej: factura 123" : "Ej: gaseosas y arroz"}"></label>
-    <div class="btns h"><button class="btn sec" data-a="close">Cancelar</button><button class="btn" data-enter data-a="spok">${kind === "pago" ? "Registrar pago" : "Anotar deuda"}</button></div>`);
+  ui.sp = { id, kind, m: "efectivo", b };
+  const pago = kind === "pago", tit = pago ? (todo ? "Pagar todo" : b > 0 ? "Abonar" : "Pagar") : "Anotar lo que me fiaron", sub = [s.phone, s.note].filter(Boolean).map(esc).join(" · ");
+  // Lo marcado con .spx solo se ve en el diseño «Salida de caja» (Oracle Xstore, tema claro y ≥960 px); lo de .spo, en los demás
+  const SPM_SUB = { efectivo: "Sale del cajón: baja el «debe haber»", central: "Plata de la mañana, caja fuerte o tu bolsillo. No toca esta caja" };
+  openModal(`<div class="sphd spx"><b>${pago ? "Pago a proveedor" : "Deuda con proveedor"}</b><span>${tit}</span><button class="sphx" data-a="close">Cerrar <kbd>Esc</kbd></button></div>
+    <h2 class="spo">${tit}</h2><p class="muted spo" style="margin-bottom:12px">${esc(s.name)}${b > 0 ? ` · le debes <b>${money(b)}</b>` : ""}</p>
+    <div class="spwho spx"><i style="background:${pvCol(s.name)}">${esc(pvIni(s.name))}</i><div><b>${esc(s.name)}</b>${sub ? `<small>${sub}</small>` : ""}</div>${b > 0 ? `<p><small>Le debes</small><b>${money(b)}</b></p>` : ""}</div>
+    <div class="spbd"><div class="spaw"><label class="fld"><span>Monto<i class="spo"> (S/)</i><i class="spx"> ${pago ? "a pagar" : "que te fió"}</i></span><input class="inp num big" id="spa" inputmode="decimal" placeholder="0.00" autocomplete="off" autofocus${todo ? ` value="${b.toFixed(2)}"` : pre ? ` value="${pre}"` : ""}></label><i class="spcur spx" aria-hidden="true">S/</i>
+    ${pago && b > 0 && !todo ? `<button class="link xs" data-a="spall" data-v="${b.toFixed(2)}" style="margin:-6px 0 10px">Pagar todo<i class="spo">:</i> <b>${money(b)}</b></button>` : ""}</div>
+    <p class="sprest spx" id="sprest" aria-live="polite"></p>
+    ${pago ? `<div class="splbl spx">¿De dónde sale la plata?</div><div class="methods spm" id="spm">${["efectivo", "central", "yape", "plin", "transferencia"].map((m) => `<button class="mth ${m === "efectivo" ? "on" : ""}" data-a="spm" data-m="${m}"><i class="pmi m-${m} spx" aria-hidden="true"></i><span>${METHODS[m]}${m === "efectivo" ? `<i class="spx"> de esta caja</i>` : ""}${SPM_SUB[m] ? `<small class="spx">${SPM_SUB[m]}</small>` : ""}</span></button>`).join("")}</div><p class="muted sm spo" style="margin:-4px 0 10px">Si es efectivo, sale de la caja. Con «Caja central» no toca esta caja.</p>` : ""}
+    <label class="fld"><span>Nota (opcional)</span><input class="inp" id="spn" maxlength="50" placeholder="${pago ? "Ej: factura 123" : "Ej: gaseosas y arroz"}"></label></div>
+    <div class="btns h"><button class="btn sec" data-a="close">Cancelar<kbd class="spx">Esc</kbd></button><button class="btn" data-enter data-a="spok">${pago ? "Registrar pago" : "Anotar deuda"}<span class="spx" id="spamt"></span><kbd class="spx">Enter</kbd></button></div>`, "spay");
+  const i = $("#spa"); if (i) i.oninput = spUpd; spUpd();
   if (todo || pre) setTimeout(() => { const i = $("#spa"); if (i) i.select(); }, 0);
+}
+// «Le quedarás debiendo» y el monto en el botón, al toque (solo se ven en el diseño «Salida de caja»)
+function spUpd() {
+  const p = ui.sp, i = $("#spa"), r = $("#sprest"), a = $("#spamt"); if (!p || !i) return;
+  const amt = r2(num(i.value)) || 0, b = p.b || 0;
+  if (a) a.textContent = amt > 0 ? " " + money(amt) : "";
+  if (!r) return;
+  if (p.kind !== "pago") r.innerHTML = amt > 0 ? `Le deberás <b>${money(r2(b + amt))}</b>` : "";
+  else if (b > 0 && amt > 0) r.innerHTML = amt >= b - 0.005 ? `<b class="ok">No le debes nada ✓</b>` : `Le quedarás debiendo <b>${money(r2(b - amt))}</b>`;
+  else r.innerHTML = "";
 }
 act({
   psback: () => { ui.ps = null; render(); },
@@ -3810,7 +3827,7 @@ act({
   pvf: (el) => { ui.pf = el.dataset.f; $$(".pvfl button").forEach((b) => { const on = b === el; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); pvFilter(); },
   psdebt: (el) => suppMoney("deuda", el.dataset.id),
   spm: (el) => { ui.sp.m = el.dataset.m; $$("#spm .mth").forEach((b) => b.classList.toggle("on", b.dataset.m === ui.sp.m)); },
-  spall: (el) => { const i = $("#spa"); if (i) { i.value = el.dataset.v; i.focus(); } },
+  spall: (el) => { const i = $("#spa"); if (i) { i.value = el.dataset.v; i.focus(); spUpd(); } },
   spok: () => {
     const p = ui.sp; if (!p) return; const s = supp(p.id); if (!s) return;
     const amt = r2(num($("#spa").value)); if (!(amt > 0)) return toast("Escribe un monto mayor a 0");
