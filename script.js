@@ -4420,6 +4420,7 @@ const cloudOn = () => { const s = cloudLoad(); return !!(s.ses && s.neg); };
 
 /* ---------- sesión (Google por Supabase Auth, sin librerías) ---------- */
 function cloudLoginGoogle() {
+  try { localStorage.removeItem("cf-numeros"); } catch (e) {} // esta entrada es de la caja, no de «Mis números»
   const back = location.origin + location.pathname;
   location.href = `${SB_URL}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(back)}`;
 }
@@ -4841,6 +4842,7 @@ const DM_KEY = "cf-cloud-dm";
 function dmSave() { try { if (cloud.dm) localStorage.setItem(DM_KEY, JSON.stringify([...new Set([...cloud.dm, ...(cloud.dmFly || [])])])); else localStorage.removeItem(DM_KEY); } catch (e) {} }
 function dmLoad() { try { const v = JSON.parse(localStorage.getItem(DM_KEY) || "null"); if (Array.isArray(v)) cloud.dm = new Set(v); } catch (e) {} }
 function cloudBoot() {
+  if (window.CF_FWD) return; // la vuelta de Google era para «Mis números» (index.html ya la reenvió a numeros/): la caja no la toma
   dmLoad();
   if (location.hash === "#login-escritorio") { // lo abre el programa de Windows para entrar con Google
     try { localStorage.setItem(DESK_KEY, String(Date.now())); } catch (e) {}
@@ -6507,6 +6509,7 @@ const HELP_KB = [
   { k: ["turno", "cambio de turno", "cambiar turno", "turno de la tarde", "turno de la noche", "pasar la caja", "otro cajero"], t: "Cambiar turno", go: "caja", s: ["En Caja toca «Cambiar turno».", "Escribe cuánto hay en el cajón y toca «Cerrar y pasar la caja».", "El que sigue abre la caja: ya sale lo que se contó como sencillo."] },
   { k: ["flechas", "teclado", "sin mouse", "sin el mouse", "moverme"], t: "Usar la caja con las flechas", s: ["Fuera de Vender, las flechas ↑ ↓ ← → mueven el borde verde al botón de al lado, también al botón «MENÚ» de arriba (o al menú de la izquierda en tema oscuro). F12 abre el menú.", "Enter aprieta lo marcado; Esc cierra la ventana o vuelve atrás.", "En Vender las flechas siguen igual: tickets, líneas del ticket, resultados y cobro."] },
   { k: ["gasto", "retiro", "ingreso de dinero", "sale dinero", "saque plata"], t: "Anotar un gasto, ingreso o retiro", go: "caja", s: ["Entra a Caja.", "Toca Gasto, Ingreso de dinero o Retiro de dinero.", "Escribe el monto y el motivo, y guarda."] },
+  { k: ["mis numeros", "en rojo", "en azul", "ganancia del mes", "estoy ganando", "estoy perdiendo", "gastos fijos"], t: "Mis números: ¿estás en azul o en rojo?", go: "rep", s: ["Abre Reportes y toca «Mis números» (o entra desde el celular a la dirección de tu caja agregando numeros/ al final). Entra con la misma cuenta de Google de tu caja.", "Arriba sale EN AZUL si el mes va con ganancia o EN ROJO si va con pérdida: ventas − lo que te costó la mercadería − gastos de la caja − personal − gastos fijos.", "Debajo ves la plata que entró (ventas cobradas, cobros de fiados) y la que salió (proveedores, gastos, personal, gastos fijos).", "Anota ahí mismo los gastos fijos de cada mes (alquiler, luz, agua, internet, impuestos); el mes siguiente puedes usar los del mes pasado con un toque."] },
   { k: ["personal", "trabajador", "sueldo", "adelanto", "vale", "pagar al personal", "planilla", "empleado"], t: "Pagar al personal y dar adelantos", go: "pers", s: ["Abre el MENÚ y entra a Personal. Si es la primera vez, toca «Nuevo trabajador» y escribe su nombre, cargo y sueldo (por día, semana, quincena o mes; es solo para tenerlo a la mano).", "Para un adelanto (vale): toca «Adelanto» en su fila, escribe el monto y elige de dónde sale la plata (Efectivo de esta caja o Caja central si sale de otra caja o de tu bolsillo). Queda guardado para descontarlo del sueldo.", "Para pagar: toca «Pagar». Ya sale su sueldo y abajo los adelantos que se le descuentan; «Le pagas» es lo que le das. Puedes cambiar los montos. Elige de dónde sale la plata y toca «Registrar pago».", "Si sale de esta caja, baja el efectivo que debe haber y aparece en Caja como «Pago al personal». Necesita el permiso «Ver y pagar al personal» (los cajeros no lo tienen)."] },
   { k: ["proveedor", "me fiaron", "llego", "debo a", "pago a", "pagar a", "abonar"], t: "Pagar a un proveedor", go: "prov", s: ["Entra a Proveedores y toca «Llegó un proveedor» (arriba).", "Elige al proveedor y escribe de cuánto es la boleta. Ya sale marcado «La boleta» (le pagas eso); si te fió toca «Nada, me fió», o «Una parte (abono)».", "Elige con qué pagas (Efectivo, Yape, Plin, BCP o Caja central si la plata no sale de la caja donde vendes), mira abajo cuánto le quedas debiendo y toca «Guardar». Si solo viene a cobrar, deja la boleta vacía y toca «Todo lo que le debes» o «Una parte».", "Rápido desde Vender: escribe el monto, un asterisco y el proveedor en el buscador (por ejemplo 200*Dario) y Enter. Salen los proveedores que coinciden: con las flechas ↑ ↓ eliges uno y Enter abre «Pagar» con el monto puesto; revisa y toca «Registrar pago». Hace falta el permiso de caja."] },
   { k: ["report", "ganancia", "cuanto vendi", "resumen", "utilidad"], t: "Ver ventas y ganancia", go: "rep", s: ["Entra a Reportes y elige el periodo.", "Si tienes la voz activa, también puedes escribirme: «cuánto vendí hoy»."] },
@@ -6796,7 +6799,7 @@ VIEWS.rep = function viewReports(v) {
   const shifts = scope === "local" ? DB.shifts.filter((s) => s.d0 >= from && s.d0 <= to).sort((a, b) => a.t0 - b.t0) : [];
   const top = Object.entries(A.prod).sort((a, b) => b[1].m - a[1].m).slice(0, 12);
   ui.repData = { from, to, A, shifts, scope, top };
-  v.innerHTML = `<div class="ph"><h1>Reportes</h1><div class="row wrap"><button class="btn sec sm" data-a="repprint">${svg("print", "bi")}Imprimir</button><button class="btn sec sm" data-a="vcsv">Exportar ventas</button></div></div>
+  v.innerHTML = `<div class="ph"><h1>Reportes</h1><div class="row wrap">${costs ? `<a class="btn sec sm" href="numeros/" target="_blank" rel="noopener" title="Abre «Mis números»: ¿tu tienda está en azul o en rojo?">Mis números</a>` : ""}<button class="btn sec sm" data-a="repprint">${svg("print", "bi")}Imprimir</button><button class="btn sec sm" data-a="vcsv">Exportar ventas</button></div></div>
     ${Object.keys(DB.stores).length ? `<div class="seg tabs2"><button class="${scope === "local" ? "on" : ""}" data-a="rscope" data-s="local">Esta tienda</button><button class="${scope === "todas" ? "on" : ""}" data-a="rscope" data-s="todas">Todas las tiendas (${Object.keys(DB.stores).length + 1})</button></div>` : ""}
     ${rangeBar()}
     <div class="kpis">

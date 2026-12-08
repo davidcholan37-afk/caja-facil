@@ -21,6 +21,7 @@ const cloudOn = () => { const s = cloudLoad(); return !!(s.ses && s.neg); };
 
 /* ---------- sesión (Google por Supabase Auth, sin librerías) ---------- */
 function cloudLoginGoogle() {
+  try { localStorage.removeItem("cf-numeros"); } catch (e) {} // esta entrada es de la caja, no de «Mis números»
   const back = location.origin + location.pathname;
   location.href = `${SB_URL}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(back)}`;
 }
@@ -442,6 +443,7 @@ const DM_KEY = "cf-cloud-dm";
 function dmSave() { try { if (cloud.dm) localStorage.setItem(DM_KEY, JSON.stringify([...new Set([...cloud.dm, ...(cloud.dmFly || [])])])); else localStorage.removeItem(DM_KEY); } catch (e) {} }
 function dmLoad() { try { const v = JSON.parse(localStorage.getItem(DM_KEY) || "null"); if (Array.isArray(v)) cloud.dm = new Set(v); } catch (e) {} }
 function cloudBoot() {
+  if (window.CF_FWD) return; // la vuelta de Google era para «Mis números» (index.html ya la reenvió a numeros/): la caja no la toma
   dmLoad();
   if (location.hash === "#login-escritorio") { // lo abre el programa de Windows para entrar con Google
     try { localStorage.setItem(DESK_KEY, String(Date.now())); } catch (e) {}

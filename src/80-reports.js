@@ -40,7 +40,7 @@ VIEWS.rep = function viewReports(v) {
   const shifts = scope === "local" ? DB.shifts.filter((s) => s.d0 >= from && s.d0 <= to).sort((a, b) => a.t0 - b.t0) : [];
   const top = Object.entries(A.prod).sort((a, b) => b[1].m - a[1].m).slice(0, 12);
   ui.repData = { from, to, A, shifts, scope, top };
-  v.innerHTML = `<div class="ph"><h1>Reportes</h1><div class="row wrap"><button class="btn sec sm" data-a="repprint">${svg("print", "bi")}Imprimir</button><button class="btn sec sm" data-a="vcsv">Exportar ventas</button></div></div>
+  v.innerHTML = `<div class="ph"><h1>Reportes</h1><div class="row wrap">${costs ? `<a class="btn sec sm" href="numeros/" target="_blank" rel="noopener" title="Abre «Mis números»: ¿tu tienda está en azul o en rojo?">Mis números</a>` : ""}<button class="btn sec sm" data-a="repprint">${svg("print", "bi")}Imprimir</button><button class="btn sec sm" data-a="vcsv">Exportar ventas</button></div></div>
     ${Object.keys(DB.stores).length ? `<div class="seg tabs2"><button class="${scope === "local" ? "on" : ""}" data-a="rscope" data-s="local">Esta tienda</button><button class="${scope === "todas" ? "on" : ""}" data-a="rscope" data-s="todas">Todas las tiendas (${Object.keys(DB.stores).length + 1})</button></div>` : ""}
     ${rangeBar()}
     <div class="kpis">

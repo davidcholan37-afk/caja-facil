@@ -1,0 +1,339 @@
+/* Mis números — ¿la tienda está en azul o en rojo? (pedido de David, 8 dic 2026)
+   App aparte de Caja Fácil: entra con la misma cuenta de Google y lee lo que la caja sube a la nube.
+   Sin librerías. Usa la clave PÚBLICA de Supabase: los datos los protegen las reglas (RLS).
+   Funciones de la nube: numeros_tiendas(), numeros_mes() y la tabla gastos_fijos (supabase/finanzas.sql). */
+"use strict";
+const SB_URL = "https://ohdpfdzledddmhanscln.supabase.co";
+const SB_KEY = "sb_publishable_ZTDGiZUQYzGXQ0Pv0J33pQ_759qa460";
+const KEY = "cf-num";      // sesión propia de esta app (no se toca la de la caja: cada una tiene su propia sesión de Google)
+const FWD = "cf-numeros";  // aviso para que la caja (../) reenvíe aquí la vuelta de Google
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const RAPIDOS = ["Alquiler", "Luz", "Agua", "Internet", "Teléfono", "Impuestos (SUNAT)", "Contador", "Seguridad"];
+
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const r2 = (n) => Math.round((+n || 0) * 100) / 100;
+const NF = new Intl.NumberFormat("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money = (n) => "S/ " + NF.format(Math.abs(r2(n)) < 0.005 ? 0 : r2(n));
+const plain = (n) => { const v = r2(n); return Math.abs(v) < 0.005 ? NF.format(0) : (v < 0 ? "−" : "") + NF.format(Math.abs(v)); }; // «−» de verdad, no un guion
+const num = (v) => { const n = parseFloat(String(v || "").replace(/[^\d.,-]/g, "").replace(",", ".")); return isFinite(n) ? n : 0; };
+const pad = (n) => String(n).padStart(2, "0");
+const hoy = () => { const d = new Date(); return { mes: `${d.getFullYear()}-${pad(d.getMonth() + 1)}`, dia: d.getDate() }; };
+const addM = (mes, k) => { const [y, m] = mes.split("-").map(Number), d = new Date(y, m - 1 + k, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
+const diasDe = (mes) => { const [y, m] = mes.split("-").map(Number); return new Date(y, m, 0).getDate(); };
+const mesNom = (mes, corto) => { const [y, m] = mes.split("-").map(Number), n = MESES[m - 1]; return corto ? `${n.slice(0, 3)} ${y}` : `${n[0].toUpperCase()}${n.slice(1)} ${y}`; };
+
+/* ---------- estado ---------- */
+let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { st = {}; }
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+const S = { tiendas: null, sel: "", mes: hoy().mes, m: {}, f: {}, t: {}, err: "", busy: false, aviso: "" };
+
+/* ---------- sesión con Google (Supabase Auth, sin librerías) ---------- */
+function userOf(at) { try { const p = JSON.parse(atob(at.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))); return { id: p.sub, email: p.email || "" }; } catch (e) { return { id: "", email: "" }; } }
+function catchRedirect() {
+  const h = new URLSearchParams(location.hash.replace(/^#/, "")), q = new URLSearchParams(location.search);
+  const err = h.get("error_description") || q.get("error_description");
+  if (err) { S.err = "No se pudo entrar con Google: " + err.replace(/\+/g, " "); history.replaceState(null, "", location.pathname); return; }
+  const at = h.get("access_token"); if (!at) return;
+  st.ses = { at, rt: h.get("refresh_token") || "", exp: Date.now() + (+h.get("expires_in") || 3600) * 1000, user: userOf(at) };
+  store(); history.replaceState(null, "", location.pathname);
+}
+function login() {
+  // Google vuelve a la caja (../, dirección que la nube ya acepta) y la caja, al ver este aviso, nos pasa la sesión.
+  try { localStorage.setItem(FWD, String(Date.now())); } catch (e) {}
+  const back = new URL("../", location.href).href;
+  location.href = `${SB_URL}/auth/v1/authorize?provider=google&prompt=select_account&redirect_to=${encodeURIComponent(back)}`;
+}
+function logout() { st = {}; store(); S.tiendas = null; S.m = {}; S.f = {}; S.t = {}; paint(); }
+async function token() {
+  if (!st.ses) throw new Error("auth");
+  if (Date.now() < st.ses.exp - 60000) return st.ses.at;
+  const r = await fetch(`${SB_URL}/auth/v1/token?grant_type=refresh_token`, { method: "POST", headers: { apikey: SB_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ refresh_token: st.ses.rt }) });
+  if (!r.ok) { if (r.status === 400 || r.status === 401) { st.ses = null; store(); S.err = "Tu sesión venció. Vuelve a entrar con Google."; } throw new Error("auth"); }
+  const j = await r.json();
+  st.ses = { at: j.access_token, rt: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000, user: j.user ? { id: j.user.id, email: j.user.email || "" } : userOf(j.access_token) };
+  store(); return st.ses.at;
+}
+async function sb(path, opt = {}) {
+  const tk = await token();
+  const r = await fetch(`${SB_URL}/rest/v1/${path}`, { method: opt.method || "GET", headers: Object.assign({ apikey: SB_KEY, Authorization: "Bearer " + tk, "Content-Type": "application/json" }, opt.headers || {}), body: opt.body ? JSON.stringify(opt.body) : undefined });
+  if (r.status === 401) { st.ses = null; store(); S.err = "Tu sesión venció. Vuelve a entrar con Google."; throw new Error("auth"); }
+  if (!r.ok) { const t = await r.text().catch(() => ""); throw new Error(r.status + " " + t.slice(0, 160)); }
+  const txt = await r.text(); return txt ? JSON.parse(txt) : null;
+}
+
+/* ---------- tiendas ---------- */
+const tKey = (t) => `${t.negocio_id}|${t.tienda}`;
+const tNom = (t) => t.nombre || t.negocio || t.tienda;
+async function loadTiendas() {
+  const rows = await sb("rpc/numeros_tiendas", { method: "POST", body: {} });
+  const act = rows.filter((t) => +t.ventas_60 > 0), list = act.length ? act : rows;
+  const dup = {}; list.forEach((t) => { const n = tNom(t); dup[n] = (dup[n] || 0) + 1; });
+  list.forEach((t) => { t.k = tKey(t); t.label = tNom(t) + (dup[tNom(t)] > 1 ? ` · ${t.tienda}` : ""); });
+  S.tiendas = { act: list, otras: rows.filter((t) => !list.includes(t)) };
+  S.tiendas.otras.forEach((t) => { t.k = tKey(t); t.label = `${tNom(t)} · ${t.tienda}`; });
+  const keys = [...list, ...S.tiendas.otras].map((t) => t.k);
+  if (!S.sel) S.sel = st.sel && (keys.includes(st.sel) || (st.sel === "todas" && list.length > 1)) ? st.sel : (list[0] ? list[0].k : "");
+}
+// Grupos a pedir a la nube: [{neg, tiendas:[…]}]
+function grupos(sel) {
+  const all = [...S.tiendas.act, ...S.tiendas.otras], pick = sel === "todas" ? S.tiendas.act : all.filter((t) => t.k === sel), g = {};
+  pick.forEach((t) => { (g[t.negocio_id] = g[t.negocio_id] || []).push(t.tienda); });
+  return Object.entries(g).map(([neg, tiendas]) => ({ neg, tiendas }));
+}
+const tiendaDe = (k) => [...S.tiendas.act, ...S.tiendas.otras].find((t) => t.k === k);
+
+/* ---------- datos del mes ---------- */
+const VACIO = () => ({ n: 0, dias: 0, voids: 0, total: 0, ret: 0, costo: 0, bruto: 0, sin_costo: 0, costo_ret: 0, pays: {}, mv: {}, sm: {}, stm: {} });
+function sumar(a, b) {
+  const o = Object.assign(VACIO(), a);
+  ["n", "dias", "voids", "total", "ret", "costo", "bruto", "sin_costo", "costo_ret"].forEach((k) => { o[k] = r2((+o[k] || 0) + (+b[k] || 0)); });
+  ["pays", "mv", "sm", "stm"].forEach((k) => { o[k] = Object.assign({}, o[k]); Object.entries(b[k] || {}).forEach(([x, v]) => { o[k][x] = r2((o[k][x] || 0) + (+v || 0)); }); });
+  return o;
+}
+// Trae (si hace falta) los 6 meses que terminan en el mes elegido. El mes en curso se vuelve a pedir cada 3 minutos.
+async function loadMeses(sel, mes, force) {
+  const now = hoy().mes, m = (S.m[sel] = S.m[sel] || {}), f = (S.f[sel] = S.f[sel] || {}), t = (S.t[sel] = S.t[sel] || {});
+  const want = []; for (let i = 5; i >= 0; i--) want.push(addM(mes, -i));
+  const falta = want.filter((x) => x <= now && (force || !m[x] || (x === now && Date.now() - (t[x] || 0) > 180000)));
+  if (!falta.length) return;
+  const desde = falta[0], hasta = falta[falta.length - 1], gs = grupos(sel);
+  const [res, fij] = await Promise.all([
+    Promise.all(gs.map((g) => sb("rpc/numeros_mes", { method: "POST", body: { p_neg: g.neg, p_tiendas: g.tiendas, p_desde: desde, p_hasta: hasta } }))),
+    Promise.all(gs.map((g) => sb(`gastos_fijos?select=id,negocio_id,tienda,mes,nombre,monto&negocio_id=eq.${g.neg}&tienda=in.(${g.tiendas.map(encodeURIComponent).join(",")})&mes=gte.${desde}&mes=lte.${hasta}&order=id`))),
+  ]);
+  for (let x = desde; x <= hasta; x = addM(x, 1)) { m[x] = VACIO(); f[x] = []; t[x] = Date.now(); }
+  res.forEach((r) => Object.entries(r || {}).forEach(([x, v]) => { if (m[x]) m[x] = sumar(m[x], v); }));
+  fij.flat().forEach((g) => { if (f[g.mes]) f[g.mes].push(g); });
+}
+
+/* ---------- las dos cuentas ---------- */
+function cuentas(M, fijos, mes) {
+  M = M || VACIO();
+  const { mes: now, dia } = hoy(), enCurso = mes === now, dias = diasDe(mes), parte = enCurso ? Math.min(dia, dias) / dias : 1;
+  const mv = M.mv || {}, sm = M.sm || {}, stm = M.stm || {}, pays = M.pays || {};
+  const yapes = r2(mv.yape), fijosMes = r2((fijos || []).reduce((a, g) => a + (+g.monto || 0), 0)), fijosVan = r2(fijosMes * parte);
+  // 1) Ganancia = ventas − costo de lo vendido − gastos
+  const ventas = r2(M.total - M.ret + yapes), costo = r2(M.costo - M.costo_ret), bruta = r2(ventas - costo);
+  const gastos = r2(mv.gasto), personal = r2((stm.adelanto || 0) + (stm.pago || 0));
+  const neta = r2(bruta - gastos - personal - fijosVan);
+  const sinCosto = r2(M.sin_costo + yapes);
+  // A este ritmo (solo el mes en curso): lo que va por día × días del mes − los gastos fijos completos
+  const ritmo = enCurso && dia >= 3 ? r2(((bruta - gastos - personal) / Math.min(dia, dias)) * dias - fijosMes) : null;
+  // 2) Plata que entró y salió (no cuentan los fiados hasta que pagan, ni los retiros u otros ingresos: es tu plata)
+  const cobradas = r2(Object.entries(pays).reduce((a, [k, v]) => a + (k === "credito" || k === "puntos" ? 0 : +v || 0), 0) - (mv.devolucion || 0));
+  const abonos = r2(mv.abono), entro = r2(cobradas + abonos + yapes);
+  const prov = r2((sm.pago || 0) + (sm.compra || 0) + (mv.proveedor || 0));
+  const salio = r2(prov + gastos + personal + fijosVan), queda = r2(entro - salio);
+  return { M, enCurso, dia: Math.min(dia, dias), dias, parte, ventas, costo, bruta, margen: ventas ? Math.round((bruta / ventas) * 100) : 0, gastos, personal, fijosMes, fijosVan, neta, ritmo, sinCosto, yapes, cobradas, abonos, entro, prov, salio, queda, fiado: r2(pays.credito), retiros: r2(mv.retiro), ingresos: r2(mv.ingreso), sinFijos: !(fijos || []).length, vacio: !M.n && !fijosMes && !gastos && !personal && !prov };
+}
+
+/* ---------- pintar ---------- */
+const app = () => $("#app");
+function paint() {
+  const who = $("#who");
+  who.innerHTML = st.ses ? `<span class="mail">${esc(st.ses.user && st.ses.user.email)}</span><button class="link" data-a="salir">Salir</button>` : "";
+  if (!st.ses) return paintLogin();
+  if (!S.tiendas) { app().innerHTML = S.err ? errHtml() : `<p class="loading">Buscando tus cajas…</p>`; return; }
+  if (!S.tiendas.act.length && !S.tiendas.otras.length) return paintSinCajas();
+  paintMain();
+}
+function errHtml() { return `<section class="card msg"><h2>No se pudo traer tus números</h2><p>${esc(S.err)}</p><button class="btn" data-a="reintentar">Intentar otra vez</button></section>`; }
+function paintLogin() {
+  app().innerHTML = `<section class="hello">
+    <div class="sample" aria-hidden="true"><span class="sa">EN AZUL</span><span class="sr">EN ROJO</span></div>
+    <h1>¿Tu tienda está en azul o en rojo?</h1>
+    <p>Mira cuánto ganaste en el mes con lo que vendió tu caja, lo que te costó la mercadería, los gastos y el personal. También la plata que entró y la que salió.</p>
+    ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
+    <button class="btn big" data-a="entrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z"/><path fill="#fff" opacity=".85" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z"/><path fill="#fff" opacity=".7" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2L6.4 14z"/><path fill="#fff" opacity=".85" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10c.8-2.3 3-4.1 5.6-4.1z"/></svg>Entrar con Google</button>
+    <p class="small">Usa la misma cuenta de Google con la que activaste tu Caja Fácil. Lee lo que tu caja sube a la nube; la caja sigue igual.</p>
+  </section>`;
+}
+function paintSinCajas() {
+  app().innerHTML = `<section class="card msg"><h2>No encontramos cajas en esta cuenta</h2><p>Entraste con <b>${esc(st.ses.user.email)}</b>. Sal y entra con la cuenta de Google con la que activaste la caja de tu tienda.</p><button class="btn" data-a="salir">Entrar con otra cuenta</button></section>`;
+}
+function selHtml() {
+  const T = S.tiendas, opt = (t) => `<option value="${esc(t.k)}" ${t.k === S.sel ? "selected" : ""}>${esc(t.label)}</option>`;
+  const one = T.act.length + T.otras.length === 1;
+  if (one) return `<div class="store one"><span class="lbl">Tienda</span><b>${esc(T.act[0].label)}</b></div>`;
+  return `<label class="store"><span class="lbl">Tienda</span><select id="sel">${T.act.length > 1 ? `<option value="todas" ${S.sel === "todas" ? "selected" : ""}>Todas mis tiendas (${T.act.length})</option>` : ""}${T.act.map(opt).join("")}${T.otras.length ? `<optgroup label="Sin ventas los últimos 60 días">${T.otras.map(opt).join("")}</optgroup>` : ""}</select></label>`;
+}
+function paintMain() {
+  const sel = S.sel, mes = S.mes, now = hoy().mes, M = (S.m[sel] || {})[mes], F = (S.f[sel] || {})[mes];
+  const top = `<div class="bar">${selHtml()}<div class="month" role="group" aria-label="Mes"><button class="nav" data-a="mesmenos" aria-label="Mes anterior">‹</button><b>${mesNom(mes)}</b><button class="nav" data-a="mesmas" aria-label="Mes siguiente" ${mes >= now ? "disabled" : ""}>›</button></div></div>`;
+  if (!M) { app().innerHTML = top + (S.err ? errHtml() : `<div class="skel" aria-label="Cargando"><i></i><i></i><i></i></div>`); return; }
+  const C = cuentas(M, F, mes);
+  // Si estabas escribiendo en un gasto fijo, se conserva lo escrito y el cursor al volver a pintar.
+  const a = document.activeElement, fx = a && a.closest && a.closest(".fx"), keep = fx ? { id: fx.dataset.id, k: a.dataset.k, v: a.value, s: a.selectionStart, e: a.selectionEnd } : null;
+  const hadV = !!$(".verdict", app());
+  app().innerHTML = top + `<div class="grid"><div class="col">${veredictoHtml(C)}${gananciaHtml(C)}${fijosHtml(C, F)}</div><div class="col">${flujoHtml(C)}${mesesHtml()}</div></div>`;
+  if (hadV) { const v = $(".verdict", app()); if (v) v.style.animation = "none"; } // la entrada se ve una sola vez, no en cada cambio
+  if (keep) { const el = $(`.fx[data-id="${keep.id}"] [data-k="${keep.k}"]`); if (el) { el.value = keep.v; el.focus(); try { el.setSelectionRange(keep.s, keep.e); } catch (e) {} } }
+}
+function veredictoHtml(C) {
+  if (C.vacio) return `<section class="verdict none"><span class="word">SIN VENTAS</span><p class="sub">No hay ventas de ${esc(mesNom(S.mes).toLowerCase())} en la nube.</p><p class="note">Si tu caja vendió, revisa que tenga internet y la nube conectada (Ajustes › Nube).</p></section>`;
+  const azul = C.neta >= 0;
+  const ritmo = C.ritmo == null ? "" : `<p class="note">Van ${C.dia} de ${C.dias} días. Si sigue así, cierras el mes ${C.ritmo >= 0 ? `ganando <b>${money(C.ritmo)}</b>` : `perdiendo <b>${money(-C.ritmo)}</b>`}.</p>`;
+  return `<section class="verdict ${azul ? "azul" : "rojo"}">
+    <span class="word">${azul ? "EN AZUL" : "EN ROJO"}</span>
+    <p class="sub">${C.enCurso ? (azul ? "Vas ganando este mes" : "Vas perdiendo este mes") : azul ? `Ganaste en ${esc(MESES[+S.mes.slice(5) - 1])}` : `Perdiste en ${esc(MESES[+S.mes.slice(5) - 1])}`}</p>
+    <p class="amt num">${money(Math.abs(C.neta))}</p>
+    ${ritmo}
+    ${C.sinFijos ? `<a class="hint" href="#fijos">Aún no anotaste los gastos fijos de este mes (alquiler, luz…). Anótalos abajo para que la cuenta salga completa.</a>` : ""}
+  </section>`;
+}
+const line = (lbl, v, cls = "", sub = "") => `<div class="ln ${cls}"><span class="l">${lbl}${sub ? `<small>${sub}</small>` : ""}</span><span class="v num">${v}</span></div>`;
+function gananciaHtml(C) {
+  const M = C.M, pct = C.ventas > 0 ? (C.sinCosto / C.ventas) * 100 : 0;
+  return `<section class="card">
+    <h2>Ganancia del mes</h2>
+    <div class="stmt">
+      ${line("Ventas", plain(C.ventas), "", `${M.n.toLocaleString("es-PE")} ${M.n === 1 ? "venta" : "ventas"}${M.ret ? ` · devoluciones −${plain(M.ret)}` : ""}${C.yapes ? ` · Yapes anotados ${plain(C.yapes)}` : ""}`)}
+      ${line("Costo de lo vendido", plain(-C.costo), "neg", "lo que te costó la mercadería que vendiste")}
+      ${line("Ganancia en productos", plain(C.bruta), "sum", `${C.margen} % de lo vendido`)}
+      ${line("Gastos de la caja", plain(-C.gastos), "neg", "pasajes, bolsas… anotados en Caja")}
+      ${line("Personal", plain(-C.personal), "neg", "sueldos y adelantos")}
+      ${line("Gastos fijos", plain(-C.fijosVan), "neg", C.enCurso && C.fijosMes ? `${C.dia} de ${C.dias} días de ${plain(C.fijosMes)} al mes` : "alquiler, luz, agua…")}
+      ${line(C.neta >= 0 ? "Ganaste" : "Perdiste", plain(C.neta), "total " + (C.neta >= 0 ? "azul" : "rojo"))}
+    </div>
+    ${pct >= 0.5 ? `<p class="warn">${money(C.sinCosto)} de lo vendido no tiene costo anotado (${pct < 10 ? pct.toFixed(1) : Math.round(pct)} %). Ponle costo a esos productos en la caja para que la ganancia salga exacta.</p>` : ""}
+    ${C.enCurso && C.fijosMes ? `<p class="foot">El mes aún no termina: de los gastos fijos se cuenta la parte de los días que van.</p>` : ""}
+  </section>`;
+}
+function flujoHtml(C) {
+  const mx = Math.max(C.entro, C.salio, 1), w = (v) => Math.max(1.5, (v / mx) * 100).toFixed(1);
+  const ok = C.queda >= 0, notes = [];
+  if (C.fiado > 0) notes.push(`Fiaste ${money(C.fiado)} este mes: cuenta cuando te pagan.`);
+  if (C.costo > 0 && C.prov < C.costo * 0.6) notes.push(`En la caja anotaste ${money(C.prov)} en pagos a proveedores, pero lo que vendiste costó ${money(C.costo)}. Si compras mercadería con plata de fuera de la caja, anótala en Proveedores (Llegó un proveedor › Caja central) para que esta cuenta salga bien.`);
+  if (C.retiros || C.ingresos) notes.push(`No cuentan ${[C.retiros ? `los retiros (${money(C.retiros)})` : "", C.ingresos ? `los otros ingresos (${money(C.ingresos)})` : ""].filter(Boolean).join(" ni ")}: es tu plata que sale o entra de la caja.`);
+  return `<section class="card">
+    <h2>Plata que entró y salió</h2>
+    <div class="flow">
+      <div class="fl"><span class="l">Entró</span><span class="track"><i class="in" style="width:${w(C.entro)}%"></i></span><span class="v num">${plain(C.entro)}</span></div>
+      <div class="fl"><span class="l">Salió</span><span class="track"><i class="out" style="width:${w(C.salio)}%"></i></span><span class="v num">${plain(C.salio)}</span></div>
+    </div>
+    <div class="stmt">
+      ${line("Ventas cobradas", plain(C.cobradas), "", "efectivo, Yape, tarjeta… (sin fiados)")}
+      ${C.abonos ? line("Cobros de fiados", plain(C.abonos)) : ""}
+      ${C.yapes ? line("Yapes anotados", plain(C.yapes)) : ""}
+      ${line("Proveedores", plain(-C.prov), "neg", "pagos y compras anotadas")}
+      ${line("Gastos de la caja", plain(-C.gastos), "neg")}
+      ${line("Personal", plain(-C.personal), "neg")}
+      ${line("Gastos fijos", plain(-C.fijosVan), "neg")}
+      ${line(ok ? "Te quedó" : "Salió más de lo que entró", plain(C.queda), "total " + (ok ? "azul" : "rojo"))}
+    </div>
+    ${notes.map((n) => `<p class="warn">${esc(n)}</p>`).join("")}
+  </section>`;
+}
+function fijosHtml(C, F) {
+  F = F || [];
+  if (S.sel === "todas") {
+    const por = {}; F.forEach((g) => { const t = tiendaDe(`${g.negocio_id}|${g.tienda}`); const n = t ? t.label : g.tienda; por[n] = r2((por[n] || 0) + (+g.monto || 0)); });
+    return `<section class="card" id="fijos"><h2>Gastos fijos de ${esc(MESES[+S.mes.slice(5) - 1])}</h2>${Object.keys(por).length ? `<div class="stmt">${Object.entries(por).map(([n, v]) => line(esc(n), plain(v))).join("")}${line("Total al mes", plain(C.fijosMes), "sum")}</div>` : `<p class="empty">Ninguna tienda tiene gastos fijos anotados en este mes.</p>`}<p class="foot">Para anotarlos, elige una tienda arriba.</p></section>`;
+  }
+  const prev = ((S.f[S.sel] || {})[addM(S.mes, -1)]) || [];
+  const rows = F.map((g) => `<div class="fx" data-id="${g.id}"><input class="fn" value="${esc(g.nombre)}" maxlength="60" aria-label="Gasto" data-k="nombre"><label class="fm"><span>S/</span><input class="num" value="${(+g.monto).toFixed(2)}" inputmode="decimal" aria-label="Monto de ${esc(g.nombre)}" data-k="monto"></label><button class="x" data-a="fxdel" aria-label="Quitar ${esc(g.nombre)}">✕</button></div>`).join("");
+  const usados = new Set(F.map((g) => g.nombre.toLowerCase()));
+  return `<section class="card" id="fijos">
+    <h2>Gastos fijos de ${esc(MESES[+S.mes.slice(5) - 1])}</h2>
+    <p class="foot lead">Lo que pagas cada mes y no pasa por la caja.</p>
+    ${rows ? `<div class="fxs">${rows}</div>` : `<p class="empty">Aún no hay gastos fijos en este mes.</p>`}
+    ${!F.length && prev.length ? `<button class="btn sec wide" data-a="fxcopy">Usar los del mes pasado · ${money(prev.reduce((a, g) => a + (+g.monto || 0), 0))}</button>` : ""}
+    <div class="chips" role="group" aria-label="Agregar gasto">${RAPIDOS.filter((n) => !usados.has(n.toLowerCase())).map((n) => `<button class="chip" data-a="fxadd" data-n="${esc(n)}">+ ${esc(n)}</button>`).join("")}<button class="chip other" data-a="fxadd" data-n="">+ Otro</button></div>
+    ${F.length ? `<div class="fxtot"><span>Total al mes</span><b class="num">${money(C.fijosMes)}</b></div>` : ""}
+    ${S.aviso ? `<p class="saved">${esc(S.aviso)}</p>` : ""}
+  </section>`;
+}
+function mesesHtml() {
+  const now = hoy().mes, rows = [];
+  for (let i = 0; i < 6; i++) {
+    const x = addM(S.mes, -i), M = (S.m[S.sel] || {})[x]; if (!M) continue;
+    const C = cuentas(M, (S.f[S.sel] || {})[x], x); if (C.vacio) continue;
+    rows.push({ x, C });
+  }
+  if (rows.length < 2) return "";
+  const mx = Math.max(...rows.map((r) => Math.abs(r.C.neta)), 1), neg = rows.some((r) => r.C.neta < 0);
+  return `<section class="card">
+    <h2>Últimos meses</h2>
+    <div class="months ${neg ? "two" : ""}">${rows.map(({ x, C }) => { const a = C.neta >= 0, w = Math.max(1.5, (Math.abs(C.neta) / mx) * (neg ? 50 : 100)).toFixed(1);
+      return `<button class="mrow ${x === S.mes ? "on" : ""}" data-a="mesir" data-m="${x}" title="${esc(mesNom(x))}: ${a ? "ganaste" : "perdiste"} ${money(Math.abs(C.neta))}"><span class="ml">${esc(mesNom(x, true))}${x === now ? " <em>va</em>" : ""}${C.sinFijos ? `<small>sin gastos fijos</small>` : ""}</span><span class="track"><i class="${a ? "azul" : "rojo"}" style="width:${w}%"></i></span><span class="v num ${a ? "azul" : "rojo"}">${a ? "+" : "−"}${plain(Math.abs(C.neta))}</span></button>`; }).join("")}</div>
+  </section>`;
+}
+
+/* ---------- acciones ---------- */
+async function cargar(force) {
+  S.err = "";
+  try {
+    if (!S.tiendas) { paint(); await loadTiendas(); }
+    if (!S.sel) return paint();
+    paint();
+    await loadMeses(S.sel, S.mes, force);
+  } catch (e) { if (String(e.message) !== "auth") S.err = navigator.onLine ? "Revisa tu internet e intenta otra vez." : "No hay internet. Conéctate e intenta otra vez."; }
+  paint();
+}
+const fxList = () => (S.f[S.sel] = S.f[S.sel] || {}, S.f[S.sel][S.mes] = S.f[S.sel][S.mes] || []);
+function avisar(t) { S.aviso = t; clearTimeout(avisar.t); avisar.t = setTimeout(() => { S.aviso = ""; const el = $(".saved"); if (el) el.remove(); }, 2500); }
+async function fxAdd(nombre) {
+  const t = tiendaDe(S.sel); if (!t) return;
+  try {
+    const r = await sb("gastos_fijos", { method: "POST", headers: { Prefer: "return=representation" }, body: { negocio_id: t.negocio_id, tienda: t.tienda, mes: S.mes, nombre: nombre || "Otro gasto", monto: 0 } });
+    fxList().push(r[0]); paint();
+    const row = $(`.fx[data-id="${r[0].id}"]`); if (row) { const i = row.querySelector(nombre ? '[data-k="monto"]' : '[data-k="nombre"]'); i.focus(); i.select(); }
+  } catch (e) { avisar("No se pudo guardar. Revisa tu internet."); paint(); }
+}
+async function fxSave(input) {
+  const row = input.closest(".fx"), id = +row.dataset.id, g = fxList().find((x) => x.id === id); if (!g) return;
+  const k = input.dataset.k, v = k === "monto" ? r2(Math.max(0, num(input.value))) : (input.value.trim() || "Otro gasto").slice(0, 60);
+  if (k === "monto") input.value = v.toFixed(2); else input.value = v;
+  if (g[k] == v) return;
+  const old = g[k]; g[k] = v;
+  try { await sb(`gastos_fijos?id=eq.${id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: { [k]: v } }); avisar("Guardado ✓"); }
+  catch (e) { g[k] = old; avisar("No se pudo guardar. Revisa tu internet."); }
+  paint();
+}
+async function fxDel(id) {
+  const L = fxList(), g = L.find((x) => x.id === id); if (!g) return;
+  L.splice(L.indexOf(g), 1); paint();
+  try { await sb(`gastos_fijos?id=eq.${id}`, { method: "DELETE", headers: { Prefer: "return=minimal" } }); avisar("Quitado ✓"); paint(); }
+  catch (e) { L.push(g); L.sort((a, b) => a.id - b.id); avisar("No se pudo quitar. Revisa tu internet."); paint(); }
+}
+async function fxCopy() {
+  const t = tiendaDe(S.sel), prev = ((S.f[S.sel] || {})[addM(S.mes, -1)]) || []; if (!t || !prev.length) return;
+  try {
+    const r = await sb("gastos_fijos", { method: "POST", headers: { Prefer: "return=representation" }, body: prev.map((g) => ({ negocio_id: t.negocio_id, tienda: t.tienda, mes: S.mes, nombre: g.nombre, monto: g.monto })) });
+    fxList().push(...r); avisar("Listo: copiados del mes pasado ✓"); paint();
+  } catch (e) { avisar("No se pudo copiar. Revisa tu internet."); paint(); }
+}
+function irMes(m) {
+  const now = hoy().mes; if (m > now) m = now;
+  S.mes = m; paint(); cargar();
+}
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-a]"); if (!b || b.disabled) return;
+  const a = b.dataset.a;
+  if (a === "entrar") login();
+  else if (a === "salir") logout();
+  else if (a === "reintentar") cargar(true);
+  else if (a === "mesmenos") irMes(addM(S.mes, -1));
+  else if (a === "mesmas") irMes(addM(S.mes, 1));
+  else if (a === "mesir") { irMes(b.dataset.m); window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
+  else if (a === "fxadd") fxAdd(b.dataset.n);
+  else if (a === "fxdel") fxDel(+b.closest(".fx").dataset.id);
+  else if (a === "fxcopy") fxCopy();
+});
+document.addEventListener("change", (e) => {
+  if (e.target.id === "sel") { S.sel = e.target.value; st.sel = S.sel; store(); cargar(); }
+  else if (e.target.closest(".fx")) fxSave(e.target);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && e.target.closest(".fx")) { e.preventDefault(); e.target.blur(); }
+  if (e.target.closest("input,select,textarea")) return;
+  if (e.key === "ArrowLeft") irMes(addM(S.mes, -1));
+  else if (e.key === "ArrowRight" && S.mes < hoy().mes) irMes(addM(S.mes, 1));
+});
+// Al volver a la pestaña después de un rato, se trae lo último del mes en curso.
+document.addEventListener("visibilitychange", () => { if (!document.hidden && st.ses && S.sel && S.mes === hoy().mes) cargar(); });
+
+catchRedirect();
+if (st.ses) cargar(); else paint();

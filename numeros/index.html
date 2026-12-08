@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2B3138">
+  <meta name="robots" content="noindex">
+  <meta name="description" content="Mis números: mira si tu tienda está en azul o en rojo con los datos de tu Caja Fácil.">
+  <title>Mis números · Caja Fácil</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Mis números">
+  <link rel="preload" href="../fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="app.css?v=1">
+  <script src="app.js?v=1" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#1F5FAD"/><path d="M8 22V13m5.3 9v-6m5.4 6V10m5.3 12v-8" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg><span><b>Mis números</b><small>de Caja Fácil</small></span></div>
+    <div class="who" id="who"></div>
+  </header>
+  <main id="app" aria-live="polite"><p class="loading">Cargando…</p></main>
+  <noscript><p class="loading">Para ver tus números, activa JavaScript.</p></noscript>
+</body>
+</html>

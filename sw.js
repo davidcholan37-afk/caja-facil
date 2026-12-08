@@ -1,5 +1,5 @@
 // Service worker: instalar la app y usarla sin internet (red primero, copia como respaldo).
-const CACHE = "cajafacil-v18";
+const CACHE = "cajafacil-v19";
 const ASSETS = ["./", "index.html", "style.css", "script.js", "img.js", "fotos.js", "escaner.js", "fonts/geist.woff2", "fonts/geistmono.woff2", "manifest.json", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "privacidad.html", "terminos.html", "legal.css", "img/pagos/yape.png", "img/pagos/plin.png", "img/pagos/culqi.png", "img/pagos/culqi-q.png", "img/pagos/bcp.png"];
 
 // Dentro del programa de Windows (Electron) el almacén de copias hace que Chromium cierre la ventana
@@ -31,6 +31,7 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (url.origin !== location.origin) return;
   if (url.pathname.includes("/voz/")) return; // la voz sin internet (40 MB) la guarda la propia caja; aquí no se duplica
+  if (url.pathname.includes("/numeros/")) return; // «Mis números» es otra app y siempre necesita internet: sin copias
   // Librerías de datos y fuentes: casi nunca cambian (el nombre lleva ?v=huella). Se sirven desde la copia del equipo
   // sin preguntar a la red ni volver a guardarlas: en equipos lentos esa escritura de 1 MB en cada apertura pesaba.
   if (/\/(img|fotos|escaner)\.js$|\/fonts\//.test(url.pathname)) {
