@@ -6,7 +6,7 @@ const SB_URL = "https://ohdpfdzledddmhanscln.supabase.co";
 const SB_KEY = "sb_publishable_ZTDGiZUQYzGXQ0Pv0J33pQ_759qa460"; // clave pública: los datos los protegen las reglas de seguridad (RLS)
 const CLOUD_KEY = "cf-cloud";
 // Lo que se respalda: cada elemento de estas listas es un registro en la nube.
-const CLOUD_TYPES = ["products", "clients", "sales", "moves", "kx", "shifts", "closes", "periods", "prev", "supp", "sm"];
+const CLOUD_TYPES = ["products", "clients", "sales", "moves", "kx", "shifts", "closes", "periods", "prev", "supp", "sm", "staff", "stm"];
 const cloud = { st: null, busy: false, timer: 0, err: "", last: 0, pending: 0, panel: null };
 
 function cloudLoad() {

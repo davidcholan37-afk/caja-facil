@@ -26,7 +26,7 @@ function lowGroups() {
 const waNum = (t) => { const d = String(t || "").replace(/\D/g, ""); return d.length >= 9 ? "51" + d.slice(-9) : ""; };
 const suggest = (p) => Math.max(1, Math.ceil(Math.max((p.min || 0) * 2 - p.stock, p.min || 1)));
 VIEWS.prod = function viewProducts(v) {
-  const low = lowItems(), val = invVal(), nExp = expItems().length, nIdle = idleItems().length;
+  const low = lowItems(), nExp = expItems().length, nIdle = idleItems().length;
   const T = [["lista", "Inventario"], ["low", `Por reponer${low.length ? ` (${low.length})` : ""}`], ["exp", `Por vencer${nExp ? ` (${nExp})` : ""}`], ["idle", `Sin mover${nIdle ? ` (${nIdle})` : ""}`], ["kx", "Movimientos (kardex)"]];
   v.innerHTML = `<div class="ph"><h1>Productos</h1><div class="row wrap">
       <button class="btn sec sm" data-a="prodmas">Más</button>${can("precios") ? `<button class="btn sm" data-a="pnew">+ Nuevo producto</button>` : ""}</div></div>
@@ -37,16 +37,17 @@ VIEWS.prod = function viewProducts(v) {
   if (ui.ptab === "low") return paintLow();
   if (ui.ptab === "exp") return paintExp();
   if (ui.ptab === "idle") return paintIdle();
-  $("#pbody").innerHTML = `<div class="sumrow">${prodSum(low, val)}</div>
+  $("#pbody").innerHTML = `<div class="sumrow">${prodSum(low)}</div>
     <input class="inp" id="pq" type="search" placeholder="Buscar por nombre, categoría o código (↑ ↓ y Enter)" style="margin-bottom:12px" value="${esc(ui.pq)}">
     <div class="list" id="plist"></div>`;
   paintPList();
 };
 let valMemo = { v: -1, x: 0 };
 const invVal = () => { if (valMemo.v !== DBV) valMemo = { v: DBV, x: r2(DB.products.reduce((a, p) => a + Math.max(0, p.stock || 0) * costOf(p), 0)) }; return valMemo.x; };
-function prodSum(low, val) {
-  low = low || lowItems(); if (val == null) val = invVal();
-  return `<div class="sum"><b>${DB.products.length}</b><span>Productos</span></div><button class="sum lowbtn ${low.length ? "warn" : ""}" data-a="ptab" data-t="low"><b>${low.length}</b><span>Stock bajo · ver</span></button>${can("costos") ? `<div class="sum"><b class="num">${money(val)}</b><span>Inventario al costo</span></div>` : `<div class="sum"><b>${[...new Set(DB.products.map((p) => p.cat).filter(Boolean))].length}</b><span>Categorías</span></div>`}`;
+// Sin «Inventario al costo» (David, 8 dic 2026: «es innecesario»): la 3.ª casilla es Categorías para todos.
+function prodSum(low) {
+  low = low || lowItems();
+  return `<div class="sum"><b>${DB.products.length}</b><span>Productos</span></div><button class="sum lowbtn ${low.length ? "warn" : ""}" data-a="ptab" data-t="low"><b>${low.length}</b><span>Stock bajo · ver</span></button><div class="sum"><b>${[...new Set(DB.products.map((p) => p.cat).filter(Boolean))].length}</b><span>Categorías</span></div>`;
 }
 // Una fila de la lista de Productos (también se usa para cambiar solo esa fila al guardar).
 function pRow(p) {

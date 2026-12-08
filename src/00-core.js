@@ -102,7 +102,7 @@ const PERMS = [
   ["anular", "Anular ventas"], ["devolver", "Hacer devoluciones"], ["precios", "Crear y editar productos y precios"],
   ["stock", "Ingresos, ajustes y transferencias de stock"], ["clientes", "Crear y editar clientes"], ["abonos", "Cobrar deudas de clientes"],
   ["caja", "Abrir y cerrar su caja, anotar gastos"], ["cierre", "Cierre del día y de períodos"], ["reportes", "Ver reportes y liquidaciones"],
-  ["costos", "Ver costos y ganancias"], ["limite", "Vender pasando el límite de crédito"], ["libre", "Vender por voz algo que no está en productos"], ["ajustes", "Ajustes, usuarios y respaldos"]
+  ["costos", "Ver costos y ganancias"], ["limite", "Vender pasando el límite de crédito"], ["libre", "Vender por voz algo que no está en productos"], ["personal", "Ver y pagar al personal (sueldos y adelantos)"], ["ajustes", "Ajustes, usuarios y respaldos"]
 ];
 const ROLE_LABEL = { admin: "Administrador", cajero: "Cajero", vendedor: "Vendedor (preventa)" };
 const DEF_ROLES = () => ({
@@ -110,7 +110,7 @@ const DEF_ROLES = () => ({
   cajero: ["cobrar", "descuento", "credito", "clientes", "abonos", "caja"],
   vendedor: ["clientes"]
 });
-const SENSITIVE = { limite: "Pasar el límite de crédito", anular: "Anular venta", devolver: "Devolución", descuento: "Descuento", cierre: "Cierre", credito: "Venta al crédito", precios: "Editar productos", stock: "Cambiar stock", ajustes: "Ajustes", reportes: "Reportes", caja: "Caja", abonos: "Cobrar deuda", clientes: "Clientes", costos: "Costos", cobrar: "Cobrar" };
+const SENSITIVE = { limite: "Pasar el límite de crédito", anular: "Anular venta", devolver: "Devolución", descuento: "Descuento", cierre: "Cierre", credito: "Venta al crédito", precios: "Editar productos", stock: "Cambiar stock", ajustes: "Ajustes", reportes: "Reportes", caja: "Caja", personal: "Personal", abonos: "Cobrar deuda", clientes: "Clientes", costos: "Costos", cobrar: "Cobrar" };
 
 /* ---------- modelo de datos ---------- */
 const newTicket = (n) => ({ n, name: "", items: [], disc: 0, client: "", doc: "", mesa: 0, prev: 0 });
@@ -125,7 +125,7 @@ const blank = () => ({
   biz: { name: "Mi negocio", ruc: "", addr: "", phone: "", foot: "¡Gracias por su compra!", store: "Tienda principal", sid: "T" + uid().slice(-5).toUpperCase() },
   cfg: defCfg(), roles: DEF_ROLES(),
   users: [{ id: "u1", name: "Administrador", role: "admin", pin: "", on: true }],
-  products: [], clients: [], sales: [], moves: [], kx: [], log: [], shifts: [], closes: [], periods: [], prev: [], stores: {}, recv: [], supp: [], sm: [],
+  products: [], clients: [], sales: [], moves: [], kx: [], log: [], shifts: [], closes: [], periods: [], prev: [], stores: {}, recv: [], supp: [], sm: [], staff: [], stm: [],
   tickets: [newTicket(1)], cur: 0, tseq: 1, seq: 0, pseq: 0, zseq: 0, opening: {}, counts: {}
 });
 const pinHash = (p) => { let h = 5381; for (const c of p + "|cf") h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return String(h); };
@@ -162,7 +162,7 @@ function normalize(o) {
   db.roles = Object.assign(DEF_ROLES(), db.roles || {});
   db.roles.admin = PERMS.map((p) => p[0]);
   if (!Array.isArray(db.users) || !db.users.length) db.users = blank().users;
-  ["products", "clients", "sales", "moves", "kx", "log", "shifts", "closes", "periods", "prev", "recv", "supp", "sm"].forEach((k) => { if (!Array.isArray(db[k])) db[k] = []; });
+  ["products", "clients", "sales", "moves", "kx", "log", "shifts", "closes", "periods", "prev", "recv", "supp", "sm", "staff", "stm"].forEach((k) => { if (!Array.isArray(db[k])) db[k] = []; });
   if (!db.stores || typeof db.stores !== "object") db.stores = {};
   db.products.forEach((p) => {
     if (!p.id) p.id = uid();

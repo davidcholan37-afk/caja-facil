@@ -120,7 +120,7 @@ const PERMS = [
   ["anular", "Anular ventas"], ["devolver", "Hacer devoluciones"], ["precios", "Crear y editar productos y precios"],
   ["stock", "Ingresos, ajustes y transferencias de stock"], ["clientes", "Crear y editar clientes"], ["abonos", "Cobrar deudas de clientes"],
   ["caja", "Abrir y cerrar su caja, anotar gastos"], ["cierre", "Cierre del día y de períodos"], ["reportes", "Ver reportes y liquidaciones"],
-  ["costos", "Ver costos y ganancias"], ["limite", "Vender pasando el límite de crédito"], ["libre", "Vender por voz algo que no está en productos"], ["ajustes", "Ajustes, usuarios y respaldos"]
+  ["costos", "Ver costos y ganancias"], ["limite", "Vender pasando el límite de crédito"], ["libre", "Vender por voz algo que no está en productos"], ["personal", "Ver y pagar al personal (sueldos y adelantos)"], ["ajustes", "Ajustes, usuarios y respaldos"]
 ];
 const ROLE_LABEL = { admin: "Administrador", cajero: "Cajero", vendedor: "Vendedor (preventa)" };
 const DEF_ROLES = () => ({
@@ -128,7 +128,7 @@ const DEF_ROLES = () => ({
   cajero: ["cobrar", "descuento", "credito", "clientes", "abonos", "caja"],
   vendedor: ["clientes"]
 });
-const SENSITIVE = { limite: "Pasar el límite de crédito", anular: "Anular venta", devolver: "Devolución", descuento: "Descuento", cierre: "Cierre", credito: "Venta al crédito", precios: "Editar productos", stock: "Cambiar stock", ajustes: "Ajustes", reportes: "Reportes", caja: "Caja", abonos: "Cobrar deuda", clientes: "Clientes", costos: "Costos", cobrar: "Cobrar" };
+const SENSITIVE = { limite: "Pasar el límite de crédito", anular: "Anular venta", devolver: "Devolución", descuento: "Descuento", cierre: "Cierre", credito: "Venta al crédito", precios: "Editar productos", stock: "Cambiar stock", ajustes: "Ajustes", reportes: "Reportes", caja: "Caja", personal: "Personal", abonos: "Cobrar deuda", clientes: "Clientes", costos: "Costos", cobrar: "Cobrar" };
 
 /* ---------- modelo de datos ---------- */
 const newTicket = (n) => ({ n, name: "", items: [], disc: 0, client: "", doc: "", mesa: 0, prev: 0 });
@@ -143,7 +143,7 @@ const blank = () => ({
   biz: { name: "Mi negocio", ruc: "", addr: "", phone: "", foot: "¡Gracias por su compra!", store: "Tienda principal", sid: "T" + uid().slice(-5).toUpperCase() },
   cfg: defCfg(), roles: DEF_ROLES(),
   users: [{ id: "u1", name: "Administrador", role: "admin", pin: "", on: true }],
-  products: [], clients: [], sales: [], moves: [], kx: [], log: [], shifts: [], closes: [], periods: [], prev: [], stores: {}, recv: [], supp: [], sm: [],
+  products: [], clients: [], sales: [], moves: [], kx: [], log: [], shifts: [], closes: [], periods: [], prev: [], stores: {}, recv: [], supp: [], sm: [], staff: [], stm: [],
   tickets: [newTicket(1)], cur: 0, tseq: 1, seq: 0, pseq: 0, zseq: 0, opening: {}, counts: {}
 });
 const pinHash = (p) => { let h = 5381; for (const c of p + "|cf") h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return String(h); };
@@ -180,7 +180,7 @@ function normalize(o) {
   db.roles = Object.assign(DEF_ROLES(), db.roles || {});
   db.roles.admin = PERMS.map((p) => p[0]);
   if (!Array.isArray(db.users) || !db.users.length) db.users = blank().users;
-  ["products", "clients", "sales", "moves", "kx", "log", "shifts", "closes", "periods", "prev", "recv", "supp", "sm"].forEach((k) => { if (!Array.isArray(db[k])) db[k] = []; });
+  ["products", "clients", "sales", "moves", "kx", "log", "shifts", "closes", "periods", "prev", "recv", "supp", "sm", "staff", "stm"].forEach((k) => { if (!Array.isArray(db[k])) db[k] = []; });
   if (!db.stores || typeof db.stores !== "object") db.stores = {};
   db.products.forEach((p) => {
     if (!p.id) p.id = uid();
@@ -657,6 +657,7 @@ const IC = {
   prod: '<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>',
   cli: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',
   prov: '<path d="M2.5 6.5h11v10h-11zM13.5 10h4l3 3v3.5h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
+  pers: '<rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17a3.5 3.5 0 0 1 7 0M14.5 9.5h4M14.5 13h4"/>',
   caja: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v.01M18 15v.01"/>',
   rep: '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
   aj: '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.7a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.7a7 7 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.2-.8.2-1.2z"/>',
@@ -687,7 +688,7 @@ const IC = {
 const svg = (k, cls = "") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[k] || ""}</svg>`;
 
 /* ---------- navegación ---------- */
-const TABS = [["venta", "Vender", null], ["ventas", "Ventas", null], ["prod", "Productos", null], ["cli", "Clientes", null], ["prov", "Proveedores", "caja"], ["caja", "Caja", "caja"], ["rep", "Reportes", "reportes"], ["aj", "Ajustes", "ajustes"]];
+const TABS = [["venta", "Vender", null], ["ventas", "Ventas", null], ["prod", "Productos", null], ["cli", "Clientes", null], ["prov", "Proveedores", "caja"], ["pers", "Personal", "personal"], ["caja", "Caja", "caja"], ["rep", "Reportes", "reportes"], ["aj", "Ajustes", "ajustes"]];
 const TAB_GRUPO = { prod: 1, caja: 1 }; // en el menú de la izquierda: línea antes de cada grupo
 const tabOk = (t) => { const x = TABS.find((y) => y[0] === t); return x && (!x[2] || can(x[2])) && !(REM && REM_TABS_NO[t]); };
 function paintNav() {
@@ -2698,7 +2699,7 @@ function lowGroups() {
 const waNum = (t) => { const d = String(t || "").replace(/\D/g, ""); return d.length >= 9 ? "51" + d.slice(-9) : ""; };
 const suggest = (p) => Math.max(1, Math.ceil(Math.max((p.min || 0) * 2 - p.stock, p.min || 1)));
 VIEWS.prod = function viewProducts(v) {
-  const low = lowItems(), val = invVal(), nExp = expItems().length, nIdle = idleItems().length;
+  const low = lowItems(), nExp = expItems().length, nIdle = idleItems().length;
   const T = [["lista", "Inventario"], ["low", `Por reponer${low.length ? ` (${low.length})` : ""}`], ["exp", `Por vencer${nExp ? ` (${nExp})` : ""}`], ["idle", `Sin mover${nIdle ? ` (${nIdle})` : ""}`], ["kx", "Movimientos (kardex)"]];
   v.innerHTML = `<div class="ph"><h1>Productos</h1><div class="row wrap">
       <button class="btn sec sm" data-a="prodmas">Más</button>${can("precios") ? `<button class="btn sm" data-a="pnew">+ Nuevo producto</button>` : ""}</div></div>
@@ -2709,16 +2710,17 @@ VIEWS.prod = function viewProducts(v) {
   if (ui.ptab === "low") return paintLow();
   if (ui.ptab === "exp") return paintExp();
   if (ui.ptab === "idle") return paintIdle();
-  $("#pbody").innerHTML = `<div class="sumrow">${prodSum(low, val)}</div>
+  $("#pbody").innerHTML = `<div class="sumrow">${prodSum(low)}</div>
     <input class="inp" id="pq" type="search" placeholder="Buscar por nombre, categoría o código (↑ ↓ y Enter)" style="margin-bottom:12px" value="${esc(ui.pq)}">
     <div class="list" id="plist"></div>`;
   paintPList();
 };
 let valMemo = { v: -1, x: 0 };
 const invVal = () => { if (valMemo.v !== DBV) valMemo = { v: DBV, x: r2(DB.products.reduce((a, p) => a + Math.max(0, p.stock || 0) * costOf(p), 0)) }; return valMemo.x; };
-function prodSum(low, val) {
-  low = low || lowItems(); if (val == null) val = invVal();
-  return `<div class="sum"><b>${DB.products.length}</b><span>Productos</span></div><button class="sum lowbtn ${low.length ? "warn" : ""}" data-a="ptab" data-t="low"><b>${low.length}</b><span>Stock bajo · ver</span></button>${can("costos") ? `<div class="sum"><b class="num">${money(val)}</b><span>Inventario al costo</span></div>` : `<div class="sum"><b>${[...new Set(DB.products.map((p) => p.cat).filter(Boolean))].length}</b><span>Categorías</span></div>`}`;
+// Sin «Inventario al costo» (David, 8 dic 2026: «es innecesario»): la 3.ª casilla es Categorías para todos.
+function prodSum(low) {
+  low = low || lowItems();
+  return `<div class="sum"><b>${DB.products.length}</b><span>Productos</span></div><button class="sum lowbtn ${low.length ? "warn" : ""}" data-a="ptab" data-t="low"><b>${low.length}</b><span>Stock bajo · ver</span></button><div class="sum"><b>${[...new Set(DB.products.map((p) => p.cat).filter(Boolean))].length}</b><span>Categorías</span></div>`;
 }
 // Una fila de la lista de Productos (también se usa para cambiar solo esa fila al guardar).
 function pRow(p) {
@@ -3327,7 +3329,7 @@ act({
 });
 
 /* ===================== 60 · CAJA: turnos por cajero, movimientos, arqueo, cierre del día y períodos ===================== */
-const MOVE = { ingreso: ["Otro ingreso", 1], abono: ["Cobro de deuda", 1], proveedor: ["Pago a proveedor", -1], gasto: ["Gasto", -1], retiro: ["Retiro de efectivo", -1], devolucion: ["Devolución", -1], anulacion: ["Venta anulada (reembolso)", -1], yape: ["Yape anotado", 0] };
+const MOVE = { ingreso: ["Otro ingreso", 1], abono: ["Cobro de deuda", 1], proveedor: ["Pago a proveedor", -1], personal: ["Pago al personal", -1], gasto: ["Gasto", -1], retiro: ["Retiro de efectivo", -1], devolucion: ["Devolución", -1], anulacion: ["Venta anulada (reembolso)", -1], yape: ["Yape anotado", 0] };
 function addMove(type, amount, note, extra = {}) {
   const sh = curShift(), u = me();
   const m = Object.assign({ id: uid(), date: dkey(), t: Date.now(), type, amount: r2(amount), note: note || "", u: u ? u.name : "", uid: u ? u.id : "", shift: sh ? sh.id : "", m: "efectivo" }, extra);
@@ -3345,14 +3347,14 @@ function shiftSummary(sh) {
   const mv = (t, cashOnly) => r2(moves.filter((m) => m.type === t && (!cashOnly || (m.m || "efectivo") === "efectivo")).reduce((a, m) => a + m.amount, 0));
   const cashMoves = r2(moves.reduce((a, m) => a + cashEffect(m), 0));
   const expected = r2((sh.open || 0) + (by.efectivo || 0) + cashMoves);
-  return { n: sales.length, total: r2(sales.reduce((a, s) => a + s.total, 0)), by, abonos: mv("abono"), abonosCash: mv("abono", true), ingresos: mv("ingreso"), gastos: mv("gasto"), prov: mv("proveedor"), retiros: mv("retiro"), devol: mv("devolucion"), anul: mv("anulacion"), yapes: mv("yape"), expected, voids: DB.sales.filter((s) => s.void && s.void.shift === sh.id).length };
+  return { n: sales.length, total: r2(sales.reduce((a, s) => a + s.total, 0)), by, abonos: mv("abono"), abonosCash: mv("abono", true), ingresos: mv("ingreso"), gastos: mv("gasto"), prov: mv("proveedor"), pers: mv("personal"), retiros: mv("retiro"), devol: mv("devolucion"), anul: mv("anulacion"), yapes: mv("yape"), expected, voids: DB.sales.filter((s) => s.void && s.void.shift === sh.id).length };
 }
 function dayTotals(k) {
   const sales = DB.sales.filter((s) => s.date === k && !s.void), by = sumPays(sales), moves = DB.moves.filter((m) => m.date === k);
   const mv = (t) => r2(moves.filter((m) => m.type === t).reduce((a, m) => a + m.amount, 0));
   const ret = r2(sales.reduce((a, s) => a + (s.returns || []).reduce((b, r) => b + r.amount, 0), 0));
   const total = r2(sales.reduce((a, s) => a + s.total, 0));
-  return { n: sales.length, total, by, efectivo: by.efectivo || 0, yape: by.yape || 0, plin: by.plin || 0, tarjeta: by.tarjeta || 0, yapeMan: mv("yape"), yapeAll: r2((by.yape || 0) + mv("yape")), abonos: mv("abono"), gastos: mv("gasto"), prov: mv("proveedor"), retiros: mv("retiro"), ingresos: mv("ingreso"), devol: mv("devolucion"), ret, sales: r2(total + mv("yape")), voids: DB.sales.filter((s) => s.date === k && s.void).length };
+  return { n: sales.length, total, by, efectivo: by.efectivo || 0, yape: by.yape || 0, plin: by.plin || 0, tarjeta: by.tarjeta || 0, yapeMan: mv("yape"), yapeAll: r2((by.yape || 0) + mv("yape")), abonos: mv("abono"), gastos: mv("gasto"), prov: mv("proveedor"), pers: mv("personal"), retiros: mv("retiro"), ingresos: mv("ingreso"), devol: mv("devolucion"), ret, sales: r2(total + mv("yape")), voids: DB.sales.filter((s) => s.date === k && s.void).length };
 }
 function expectedCash(k) { return r2(DB.shifts.filter((s) => s.d0 === k).reduce((a, s) => a + (s.t1 ? s.expected : shiftSummary(s).expected), 0)); }
 const countTotal = (q) => r2(DENOMS.reduce((a, d) => a + d * (q[d] || 0), 0));
@@ -3419,7 +3421,7 @@ function closeShiftUI(id) {
   const dig = (S.by.yape || 0) + (S.by.plin || 0) + (S.by.bcp || 0) + (S.by.culqi || 0) + (S.by.tarjeta || 0) + (S.by.transferencia || 0);
   openModal(`<div class="arqv"><h2>${tit}</h2><p class="muted">${esc(sh.un)} · abierta ${fmtDT(sh.t0)} · ${S.n === 1 ? "1 venta" : S.n + " ventas"}</p>
     <div class="cols2"><div>
-      ${ln("Caja inicial", sh.open)}${ln("+ Ventas en efectivo", S.by.efectivo || 0)}${S.abonosCash ? ln("+ Cobros de deudas", S.abonosCash) : ""}${S.ingresos ? ln("+ Otros ingresos", S.ingresos) : ""}${S.prov ? ln("− Proveedores", S.prov) : ""}${S.gastos ? ln("− Gastos", S.gastos) : ""}${S.retiros ? ln("− Retiros", S.retiros) : ""}${S.devol || S.anul ? ln("− Devoluciones y anulaciones", S.devol + S.anul) : ""}
+      ${ln("Caja inicial", sh.open)}${ln("+ Ventas en efectivo", S.by.efectivo || 0)}${S.abonosCash ? ln("+ Cobros de deudas", S.abonosCash) : ""}${S.ingresos ? ln("+ Otros ingresos", S.ingresos) : ""}${S.prov ? ln("− Proveedores", S.prov) : ""}${S.pers ? ln("− Personal", S.pers) : ""}${S.gastos ? ln("− Gastos", S.gastos) : ""}${S.retiros ? ln("− Retiros", S.retiros) : ""}${S.devol || S.anul ? ln("− Devoluciones y anulaciones", S.devol + S.anul) : ""}
       ${ln("Debe haber", S.expected, "strong")}${ln("Yape / Plin / BCP / tarjeta", dig)}${S.by.credito ? ln("Ventas al crédito", S.by.credito) : ""}
       <div class="arqsum"><span>Contaste</span><b class="num" id="arqtot">S/ 0.00</b></div>
       <div class="verdict" id="arqres" aria-live="polite"></div>
@@ -3458,7 +3460,7 @@ function liqHtml(sh) {
     <div class="l"><span>Ventas (${S.n})</span><span>${money(S.total)}</span></div>
     ${Object.entries(S.by).map(([m, a]) => `<div class="l"><span>  ${METHODS[m] || m}</span><span>${money(a)}</span></div>`).join("")}
     ${S.abonos ? `<div class="l"><span>Cobros de deudas</span><span>${money(S.abonos)}</span></div>` : ""}${S.ingresos ? `<div class="l"><span>Otros ingresos</span><span>${money(S.ingresos)}</span></div>` : ""}
-    ${S.prov ? `<div class="l"><span>Proveedores</span><span>- ${money(S.prov)}</span></div>` : ""}${S.gastos ? `<div class="l"><span>Gastos</span><span>- ${money(S.gastos)}</span></div>` : ""}${S.retiros ? `<div class="l"><span>Retiros</span><span>- ${money(S.retiros)}</span></div>` : ""}${S.devol || S.anul ? `<div class="l"><span>Devoluciones/anulaciones</span><span>- ${money(S.devol + S.anul)}</span></div>` : ""}
+    ${S.prov ? `<div class="l"><span>Proveedores</span><span>- ${money(S.prov)}</span></div>` : ""}${S.pers ? `<div class="l"><span>Personal</span><span>- ${money(S.pers)}</span></div>` : ""}${S.gastos ? `<div class="l"><span>Gastos</span><span>- ${money(S.gastos)}</span></div>` : ""}${S.retiros ? `<div class="l"><span>Retiros</span><span>- ${money(S.retiros)}</span></div>` : ""}${S.devol || S.anul ? `<div class="l"><span>Devoluciones/anulaciones</span><span>- ${money(S.devol + S.anul)}</span></div>` : ""}
     <hr><div class="l"><span>Caja inicial</span><span>${money(sh.open)}</span></div><div class="l t"><span>EFECTIVO ESPERADO</span><span>${money(sh.t1 ? sh.expected : S.expected)}</span></div>
     ${sh.t1 ? `<div class="l t"><span>CONTADO</span><span>${money(sh.counted)}</span></div><div class="l t"><span>${sh.diff === 0 ? "CUADRA" : sh.diff < 0 ? "FALTANTE" : "SOBRANTE"}</span><span>${money(Math.abs(sh.diff))}</span></div>` : ""}
     ${sh.note ? `<div class="c">${esc(sh.note)}</div>` : ""}<hr><div class="c">Firma: ____________________</div>`;
@@ -3475,7 +3477,7 @@ function zHtml(z) {
     <div class="l"><span>Ventas (${T.n})</span><span>${money(T.total)}</span></div>${Object.entries(T.by).map(([m, a]) => `<div class="l"><span>  ${METHODS[m] || m}</span><span>${money(a)}</span></div>`).join("")}
     ${T.yapeMan ? `<div class="l"><span>Yapes anotados</span><span>${money(T.yapeMan)}</span></div>` : ""}${T.abonos ? `<div class="l"><span>Cobros de deudas</span><span>${money(T.abonos)}</span></div>` : ""}
     ${T.ret ? `<div class="l"><span>Devoluciones</span><span>- ${money(T.ret)}</span></div>` : ""}${T.voids ? `<div class="l"><span>Ventas anuladas</span><span>${T.voids}</span></div>` : ""}
-    ${T.gastos || T.prov ? `<div class="l"><span>Gastos y proveedores</span><span>- ${money(T.gastos + T.prov)}</span></div>` : ""}<hr>
+    ${T.gastos || T.prov ? `<div class="l"><span>Gastos y proveedores</span><span>- ${money(T.gastos + T.prov)}</span></div>` : ""}${T.pers ? `<div class="l"><span>Personal</span><span>- ${money(T.pers)}</span></div>` : ""}<hr>
     <div class="c"><b>Comprobantes</b></div>${Object.entries(S.docs).map(([s, o]) => `<div class="l"><span>${s} ${o.from}–${o.to} (${o.n})</span><span>${money(o.total)}</span></div>`).join("") || `<div class="c">Sin comprobantes</div>`}
     ${DB.cfg.igvOn ? `<div class="l"><span>IGV incluido</span><span>${money(Object.values(S.docs).reduce((a, o) => a + o.igv, 0))}</span></div>` : ""}<hr>
     <div class="c"><b>Cajas</b></div>${S.shifts.map((s) => `<div class="l"><span>${esc(s.un)}${s.open ? " (abierta)" : ""}</span><span>${money(s.counted)} / ${money(s.expected)}</span></div>`).join("")}
@@ -3589,13 +3591,163 @@ act({
     }
     closeModal(); render();
   },
-  mvdel: (el) => { const m = DB.moves.find((x) => x.id === el.dataset.id); if (!m) return; if (m.sup) return toast("Este pago es de un proveedor: bórralo desde Proveedores"); need("cierre", () => confirmBox("¿Borrar este movimiento?", "Borrar", () => { DB.moves = DB.moves.filter((x) => x !== m); log("Movimiento borrado", `${MOVE[m.type] ? MOVE[m.type][0] : m.type} ${money(m.amount)}`); save(m.date); render(); })); },
+  mvdel: (el) => { const m = DB.moves.find((x) => x.id === el.dataset.id); if (!m) return; if (m.sup) return toast("Este pago es de un proveedor: bórralo desde Proveedores"); if (m.staff) return toast("Este pago es de tu personal: bórralo desde Personal"); need("cierre", () => confirmBox("¿Borrar este movimiento?", "Borrar", () => { DB.moves = DB.moves.filter((x) => x !== m); log("Movimiento borrado", `${MOVE[m.type] ? MOVE[m.type][0] : m.type} ${money(m.amount)}`); save(m.date); render(); })); },
   period: () => need("cierre", closePeriodUI, "Cerrar un mes"),
   periodok: () => {
     const m = $("#pmon").value, from = m + "-01", to = addD(addD(from, 32).slice(0, 7) + "-01", -1);
     const sales = DB.sales.filter((s) => s.date >= from && s.date <= to && !s.void);
     const p = { id: uid(), m, from, to: m === mOf() ? dkey() : to, label: monthName(m), t: Date.now(), un: me().name, n: sales.length, total: r2(sales.reduce((a, s) => a + s.total, 0)), igv: r2(sales.reduce((a, s) => a + (s.igv || 0), 0)) };
     DB.periods.push(p); log("Cierre de período", p.label); save(); closeModal(); toast(`${p.label} cerrado`); render();
+  }
+});
+
+/* ===================== 64 · PERSONAL: sueldos y adelantos ===================== */
+// Pedido de David, 8 dic 2026: «añade un apartado de personal para poner cuánto se le paga al personal». Se le paga
+// «cuando el jefe le dé» (por día, semana o mes), así que el sueldo es solo una referencia y se paga cuando se quiera.
+// Los adelantos (vales) se descuentan al pagar: sueldo − adelantos = le pagas (como el «Associate Advance» de Oracle Xstore).
+// DB.staff = trabajadores {id, name, role, phone, pay, per, t}. DB.stm = movimientos {id, wid, t, date, type:"adelanto"|"pago",
+// amt (lo que se le dio), bruto y desc (solo en «pago»: sueldo y adelantos descontados), note, m, mv (movimiento de caja), u, un}.
+// La plata sale como con los proveedores: «Efectivo de esta caja» baja el «debe haber» (movimiento de caja «personal»);
+// «Caja central» no toca esta caja. Las ventanas usan el mismo diseño «Salida de caja» que Pagar a un proveedor (.sheet.spay).
+const staff = (id) => DB.staff.find((x) => x.id === id);
+const ST_PER = { dia: "por día", semana: "por semana", quincena: "por quincena", mes: "al mes" };
+const ST_PER_OPT = [["dia", "Día"], ["semana", "Semana"], ["quincena", "Quincena"], ["mes", "Mes"]];
+// Adelantos que aún no se descuentan de un sueldo.
+const stPend = (w) => { let a = 0; DB.stm.forEach((x) => { if (x.wid !== w.id) return; if (x.type === "adelanto") a += x.amt; else if (x.type === "pago") a -= x.desc || 0; }); return Math.max(0, r2(a)); };
+const stLast = (w) => DB.stm.reduce((a, x) => (x.wid === w.id && x.type === "pago" && x.t > a ? x.t : a), 0);
+const stSueldo = (w) => (w.pay > 0 ? `${money(w.pay)} ${ST_PER[w.per] || ST_PER.mes}` : "");
+function stPagado(t) {
+  if (!t) return "sin pagos aún";
+  const k = dkeyOf(t), n = Math.round((pk(dkey()) - pk(k)) / 864e5);
+  return n <= 0 ? "pagado hoy" : n === 1 ? "pagado ayer" : "pagado el " + dmy(k).slice(0, 5);
+}
+function stFilter() {
+  const q = norm(ui.stq || ""); let n = 0;
+  $$("#stlist .pvrow").forEach((r) => { const ok = !q || nameHit(r.dataset.n, q); r.hidden = !ok; if (ok) n++; });
+  const e = $("#stnone"); if (e) e.hidden = n > 0;
+}
+VIEWS.pers = function viewPers(v) {
+  if (ui.st && !staff(ui.st)) ui.st = null;
+  if (ui.st) return staffDetail(v, staff(ui.st));
+  const list = DB.staff.slice().sort((a, b) => cmpEs(a.name, b.name)), mes = dkey().slice(0, 7);
+  const pagado = r2(DB.stm.filter((x) => (x.date || "").slice(0, 7) === mes).reduce((a, x) => a + x.amt, 0));
+  const pend = r2(DB.staff.reduce((a, w) => a + stPend(w), 0));
+  const row = (w) => {
+    const p = stPend(w), sub = [w.role ? esc(w.role) : "", stSueldo(w), stPagado(stLast(w))].filter(Boolean).join(" · ");
+    return `<div class="card pvrow strow" data-n="${esc(norm(w.name + " " + (w.role || "") + " " + (w.phone || "")))}">
+      <button class="pvopen" data-a="stopen" data-id="${w.id}" aria-label="Ver a ${esc(w.name)}"><span class="pvav" style="background:${pvCol(w.name)}">${esc(pvIni(w.name))}</span><span class="pvnm"><b>${esc(w.name)}</b><small>${sub}</small></span></button>
+      <div class="pvsal"><b class="num ${p > 0 ? "debe" : "cero"}">${p > 0 ? money(p) : "—"}</b><small>${p > 0 ? "adelantos" : "sin adelantos"}</small></div>
+      <div class="pvacts"><button class="pvb abo" data-a="stadv" data-id="${w.id}">${pvI("abono")}Adelanto</button><button class="pvb pay" data-a="stpay" data-id="${w.id}">${pvI("pay")}Pagar</button></div></div>`;
+  };
+  v.innerHTML = `<div class="ph"><h1>Personal</h1><button class="btn sm" data-a="stnew">${svg("plus", "bi")}Nuevo trabajador</button></div>
+    ${list.length ? `<div class="pvsum stsum"><div class="card pvs"><small>Trabajadores</small><b class="num">${list.length}</b></div><div class="card pvs"><small>Pagado este mes</small><b class="num">${money(pagado)}</b></div><div class="card pvs ${pend > 0 ? "big" : ""}"><small>Adelantos por descontar</small><b class="num">${money(pend)}</b></div></div>
+    <div class="pvtools"><label class="pvq">${pvI("srch")}<input type="search" id="stq" placeholder="Buscar trabajador…" value="${esc(ui.stq || "")}" autocomplete="off" aria-label="Buscar trabajador"></label></div>
+    <div id="stlist" class="stlist">${list.map(row).join("")}<p class="muted pvnone" id="stnone" hidden>No hay trabajadores así.</p></div>`
+      : `<div class="empty"><h2>Aún no tienes personal</h2><p>Agrega a quienes trabajan contigo para anotar sus adelantos y lo que les pagas. Lo que pagues con la plata de la caja baja el efectivo que debe haber.</p><button class="btn" data-a="stnew">Agregar trabajador</button></div>`}`;
+  const q = $("#stq"); if (q) { q.oninput = () => { ui.stq = q.value; stFilter(); }; stFilter(); }
+};
+function staffDetail(v, w) {
+  const p = stPend(w), rows = DB.stm.filter((x) => x.wid === w.id).sort((x, y) => y.t - x.t), nuevo = ui.stNew; ui.stNew = null;
+  const list = rows.map((x) => {
+    const pg = x.type === "pago", sub = [pvDia(x.date), hhmm(x.t), x.m ? "con " + (METHODS[x.m] || x.m) : "", pg && x.desc > 0 ? `sueldo ${money(x.bruto)} − adelantos ${money(x.desc)}` : ""].filter(Boolean).join(" · ");
+    return `<div class="pvmv ${pg ? "p" : "d"}${x.id === nuevo ? " nuevo" : ""}"><div class="pvmt"><b>${pg ? "Sueldo" : "Adelanto"}${x.note ? " · " + esc(x.note) : ""}</b><small>${sub}</small></div>
+      <span class="pvma num">${money(x.amt)}</span><button class="pvdel" data-a="stmdel" data-id="${x.id}" aria-label="Borrar este movimiento" title="Borrar">✕</button></div>`;
+  }).join("");
+  v.innerHTML = `<button class="link pvback" data-a="stback">‹ Personal</button>
+    <div class="pvhd"><span class="pvav big" style="background:${pvCol(w.name)}">${esc(pvIni(w.name))}</span>
+      <div class="pvchn"><h1>${esc(w.name)}</h1><p>${[w.role ? esc(w.role) : "", stSueldo(w), w.phone ? esc(w.phone) : ""].filter(Boolean).join(" · ") || "Sin cargo ni sueldo"}</p></div>
+      <button class="btn sec sm pved" data-a="stedit" data-id="${w.id}" aria-label="Editar trabajador">${svg("edit", "bi")}<span>Editar</span></button></div>
+    <div class="card pvtop"><div class="pvdebe ${p > 0 ? "owe" : "ok"}"><small>${p > 0 ? "Adelantos por descontar" : "Sin adelantos"}</small><b class="num">${money(p)}</b></div>
+      <div class="pvtacts"><button class="pvb abo" data-a="stadv" data-id="${w.id}">${pvI("abono")}Adelanto</button><button class="pvb pay" data-a="stpay" data-id="${w.id}">${pvI("pay")}Pagar sueldo</button></div></div>
+    <div class="card pvlist">${list || `<div class="pvvac"><b>Todavía no hay pagos</b><span>Cuando le des un adelanto toca «Adelanto». Cuando le pagues, toca «Pagar sueldo»: se le descuentan los adelantos.</span></div>`}</div>`;
+}
+function staffForm(id) {
+  const w = id ? staff(id) : { name: "", role: "", phone: "", pay: "", per: "mes" };
+  openModal(`<h2>${id ? "Editar trabajador" : "Nuevo trabajador"}</h2>
+    <label class="fld"><span>Nombre</span><input class="inp" id="wf-name" value="${esc(w.name)}" maxlength="50" placeholder="Ej: Rosa Quispe" autofocus></label>
+    <label class="fld"><span>Cargo (opcional)</span><input class="inp" id="wf-role" value="${esc(w.role || "")}" maxlength="30" placeholder="Ej: Cajera, reponedor, ayudante"></label>
+    <div class="stfrow"><label class="fld"><span>Sueldo S/ (opcional)</span><input class="inp num" id="wf-pay" inputmode="decimal" value="${w.pay > 0 ? r2(w.pay).toFixed(2) : ""}" placeholder="0.00"></label>
+      <label class="fld"><span>Se le paga por</span><select class="inp" id="wf-per">${ST_PER_OPT.map(([k, t]) => `<option value="${k}"${(w.per || "mes") === k ? " selected" : ""}>${t}</option>`).join("")}</select></label></div>
+    <label class="fld"><span>Celular (opcional)</span><input class="inp" id="wf-phone" value="${esc(w.phone || "")}" inputmode="tel" maxlength="20"></label>
+    <p class="muted sm" style="margin:-4px 0 12px">El sueldo es para tenerlo a la mano: le pagas cuando quieras y cambias el monto al pagar.</p>
+    <div class="btns h"><button class="btn sec" data-a="close">Cancelar</button><button class="btn" data-enter data-a="stsave" data-id="${id || ""}">Guardar</button></div>
+    ${id ? `<button class="link" data-a="strm" data-id="${id}" style="width:100%;color:var(--red)">Eliminar trabajador</button>` : ""}`);
+}
+// Medios: los mismos de Pagar a un proveedor (con «Caja central» para la plata que no sale de esta caja).
+const ST_SRC = ["efectivo", "central", "yape", "plin", "transferencia"];
+const ST_SUB = { efectivo: "Sale del cajón: baja el «debe haber»", central: "Plata de la mañana, caja fuerte o tu bolsillo. No toca esta caja" };
+const stSrcHtml = () => `<div class="splbl spx">¿De dónde sale la plata?</div><div class="methods spm" id="spm">${ST_SRC.map((m) => `<button class="mth ${m === "efectivo" ? "on" : ""}" data-a="spm" data-m="${m}"><i class="pmi m-${m} spx" aria-hidden="true"></i><span>${METHODS[m]}${m === "efectivo" ? `<i class="spx"> de esta caja</i>` : ""}${ST_SUB[m] ? `<small class="spx">${ST_SUB[m]}</small>` : ""}</span></button>`).join("")}</div><p class="muted sm spo" style="margin:-4px 0 10px">Si es efectivo, sale de la caja. Con «Caja central» no toca esta caja.</p>`;
+const stWho = (w, p) => `<div class="spwho spx"><i style="background:${pvCol(w.name)}">${esc(pvIni(w.name))}</i><div><b>${esc(w.name)}</b><small>${[w.role ? esc(w.role) : "", w.pay > 0 ? "sueldo " + stSueldo(w) : ""].filter(Boolean).join(" · ") || "Personal"}</small></div>${p > 0 ? `<p><small>Adelantos</small><b>${money(p)}</b></p>` : ""}</div>`;
+function staffMoney(kind, id) {
+  const w = staff(id); if (!w) return; const p = stPend(w), pago = kind === "pago";
+  ui.sp = { st: true, id, kind, m: "efectivo", p };
+  const bruto = w.pay > 0 ? r2(w.pay) : 0, desc = pago ? Math.min(p, bruto || p) : 0;
+  openModal(`<div class="sphd spx"><b>${pago ? "Pago de sueldo" : "Adelanto"}</b><span>${pago ? "Pagar" : "Vale"}</span><button class="sphx" data-a="close">Cerrar <kbd>Esc</kbd></button></div>
+    <h2 class="spo">${pago ? "Pagar sueldo" : "Adelanto"}</h2><p class="muted spo" style="margin-bottom:12px">${esc(w.name)}${p > 0 ? ` · adelantos por descontar <b>${money(p)}</b>` : ""}</p>
+    ${stWho(w, p)}
+    <div class="spbd">${pago ? `<div class="pyrows">
+      <label class="fld pyr"><span>Sueldo<small>lo que le toca (puedes cambiarlo)</small></span><span class="pyin"><i class="spx">S/</i><input class="inp num" id="spa" inputmode="decimal" placeholder="0.00" autocomplete="off" autofocus value="${bruto ? bruto.toFixed(2) : ""}"></span></label>
+      <label class="fld pyr dsc"><span>− Descontar adelantos<small>${p > 0 ? `tiene ${money(p)} en adelantos` : "no tiene adelantos"}</small></span><span class="pyin"><i class="spx">− S/</i><input class="inp num" id="std" inputmode="decimal" placeholder="0.00" autocomplete="off" value="${desc > 0 ? desc.toFixed(2) : ""}"${p > 0 ? "" : " disabled"}></span></label>
+      <div class="pyt"><span>Le pagas</span><b class="num" id="stn">${money(r2(Math.max(0, bruto - desc)))}</b></div></div>`
+      : `<div class="spaw"><label class="fld"><span>Monto<i class="spo"> (S/)</i><i class="spx"> del adelanto</i></span><input class="inp num big" id="spa" inputmode="decimal" placeholder="0.00" autocomplete="off" autofocus></label><i class="spcur spx" aria-hidden="true">S/</i></div>
+      <p class="sprest spx" id="sprest" aria-live="polite"></p>`}
+    ${stSrcHtml()}
+    <label class="fld"><span>Nota (opcional)</span><input class="inp" id="spn" maxlength="50" placeholder="${pago ? "Ej: sueldo de noviembre" : "Ej: para pasajes"}"></label></div>
+    <div class="btns h"><button class="btn sec" data-a="close">Cancelar<kbd class="spx">Esc</kbd></button><button class="btn" data-enter data-a="stok">${pago ? "Registrar pago" : "Registrar adelanto"}<span class="spx" id="spamt"></span><kbd class="spx">Enter</kbd></button></div>`, "spay stpay");
+  ["spa", "std"].forEach((k) => { const i = $("#" + k); if (i) i.oninput = stUpd; });
+  stUpd();
+  setTimeout(() => { const i = $("#spa"); if (i && i.value) i.select(); }, 0);
+}
+// Lo que se le paga, al toque: sueldo − adelantos (sin pasar de los adelantos que tiene ni del sueldo).
+function stCalc() {
+  const p = ui.sp || {}, a = r2(num(($("#spa") || {}).value || "")) || 0;
+  if (p.kind !== "pago") return { a, neto: a, desc: 0 };
+  const d = Math.min(r2(num(($("#std") || {}).value || "")) || 0, p.p || 0, a);
+  return { a, desc: Math.max(0, d), neto: r2(Math.max(0, a - Math.max(0, d))) };
+}
+function stUpd() {
+  const p = ui.sp; if (!p || !p.st) return; const c = stCalc(), am = $("#spamt"), n = $("#stn"), r = $("#sprest");
+  if (n) n.textContent = money(c.neto);
+  if (am) am.textContent = c.neto > 0 ? " " + money(c.neto) : "";
+  if (r) r.innerHTML = c.a > 0 ? `Se le descontará del sueldo · adelantos: <b>${money(r2((p.p || 0) + c.a))}</b>` : "";
+}
+act({
+  stback: () => { ui.st = null; render(); },
+  stopen: (el) => { ui.st = el.dataset.id; render(); window.scrollTo(0, 0); },
+  stnew: () => staffForm(""),
+  stedit: (el) => staffForm(el.dataset.id),
+  stsave: (el) => {
+    const g = (k) => ($("#wf-" + k) || { value: "" }).value.trim(), name = g("name"), id = el.dataset.id, pay = r2(num(g("pay"))) || 0;
+    if (!name) return toast("Escribe el nombre");
+    if (DB.staff.some((x) => x.id !== id && x.name.toLowerCase() === name.toLowerCase())) return toast("Ya tienes un trabajador con ese nombre");
+    const per = ST_PER[g("per")] ? g("per") : "mes";
+    let w = id ? staff(id) : null;
+    if (w) Object.assign(w, { name, role: g("role"), phone: g("phone"), pay, per }); else { w = { id: uid(), name, role: g("role"), phone: g("phone"), pay, per, t: Date.now() }; DB.staff.push(w); log("Trabajador agregado", name); }
+    save(); toast("Trabajador guardado"); closeModal(); ui.st = w.id; render();
+  },
+  strm: (el) => { const w = staff(el.dataset.id); if (!w) return; const n = DB.stm.filter((x) => x.wid === w.id).length;
+    confirmBox(`¿Eliminar a ${w.name}?`, "Eliminar", () => { DB.staff = DB.staff.filter((x) => x !== w); DB.stm = DB.stm.filter((x) => x.wid !== w.id); log("Trabajador eliminado", w.name); save(); ui.st = null; toast("Trabajador eliminado"); render(); }, true, n ? `Se borran también sus ${n} pagos y adelantos. Lo que salió de la caja no vuelve.` : ""); },
+  stadv: (el) => staffMoney("adelanto", el.dataset.id),
+  stpay: (el) => staffMoney("pago", el.dataset.id),
+  stok: () => {
+    const p = ui.sp; if (!p || !p.st) return; const w = staff(p.id); if (!w) return;
+    const c = stCalc(), pago = p.kind === "pago";
+    if (pago ? !(c.a > 0) : !(c.neto > 0)) return toast(pago ? "Escribe el sueldo" : "Escribe un monto mayor a 0");
+    if (c.neto > 0 && p.m === "efectivo" && !can("caja")) return toast("Tu usuario no puede sacar dinero de la caja");
+    const note = ($("#spn").value || "").trim(), u = me();
+    const e = { id: uid(), wid: w.id, t: Date.now(), date: dkey(), type: p.kind, amt: c.neto, note, m: c.neto > 0 ? p.m : "", u: u ? u.id : "", un: u ? u.name : "" };
+    if (pago) Object.assign(e, { bruto: c.a, desc: c.desc });
+    if (c.neto > 0 && p.m !== "central") { const mv = addMove("personal", c.neto, `${w.name} · ${pago ? "sueldo" : "adelanto"}${note ? " · " + note : ""}`, { m: p.m, staff: w.id }); e.mv = mv.id; }
+    DB.stm.push(e); log(pago ? "Pago al personal" : "Adelanto al personal", `${w.name} ${money(c.neto)}${pago && c.desc ? ` (sueldo ${money(c.a)} − adelantos ${money(c.desc)})` : ""}`); save();
+    if (ui.st === w.id) ui.stNew = e.id;
+    ui.sp = null; closeModal(); toast(pago ? `Pagado: ${money(c.neto)} a ${w.name}` : `Adelanto anotado: ${money(c.neto)}`); render();
+  },
+  stmdel: (el) => { const x = DB.stm.find((y) => y.id === el.dataset.id); if (!x) return; const w = staff(x.wid);
+    need("cierre", () => confirmBox(`¿Borrar este ${x.type === "pago" ? "pago" : "adelanto"}?`, "Borrar", () => {
+      DB.stm = DB.stm.filter((y) => y !== x);
+      if (x.mv) { const m = DB.moves.find((y) => y.id === x.mv); if (m) { DB.moves = DB.moves.filter((y) => y !== m); save(m.date); } }
+      log("Pago al personal borrado", `${w ? w.name : ""} ${money(x.amt)}`); save(); render();
+    }, true, x.mv ? "Si fue en efectivo, el dinero vuelve a la caja." : ""));
   }
 });
 
@@ -3861,13 +4013,13 @@ const REM_KEY = "cf-remoto"; // sessionStorage: { neg, sid, name } de la caja qu
 // así al volver a abrir entra directo a manejar su caja (pedido de David, 25 oct 2026).
 const REM_FIJO = "cf-remoto-fijo";
 const remFijoGet = () => { try { return cloudLoad().ver ? JSON.parse(localStorage.getItem(REM_FIJO) || "null") : null; } catch (e) { return null; } };
-const REM_T = ["products", "clients", "supp", "sm", "users", "moves", "shifts", "closes", "periods"]; // registros que viajan por su clave (como en la nube)
+const REM_T = ["products", "clients", "supp", "sm", "staff", "stm", "users", "moves", "shifts", "closes", "periods"]; // registros que viajan por su clave (como en la nube)
 // Caja a distancia (pedido de David, 26 oct 2026: «que aparezca caja… y todas las funciones»): gastos, ingresos, retiros,
 // Yapes anotados, abrir caja, sencillo, cambiar turno, cerrar cajas, cierre del día y del mes viajan como los productos.
 // Al aplicarlos, la caja de la tienda vuelve a calcular lo que debía haber con SUS ventas (siguió vendiendo).
 const REM_CFG_NO = { lastBackup: 1, avisoDia: 1, series: 1 }; // ajustes que cambian solos o llevan el correlativo
 // Acciones que mueven dinero o datos de toda la tienda: solo en la caja de la tienda.
-const REM_NO = { pmchg: 1, pmchgok: 1, void: 1, ret: 1, retok: 1, dispatch: 1, prevgo: 1, prevvoid: 1, abono: 1, abok: 1, pspay: 1, pspayall: 1, sample: 1, reset: 1, archive: 1, dbcheck: 1, cloudrecover: 1, cloudrec: 1, cloudnew: 1, cloudout: 1, cloudpush: 1, cloudview: 1, sopon: 1, sopoff: 1, lock: 1, codecanje: 1, remgo: 1, remcli: 1, rempick: 1 };
+const REM_NO = { pmchg: 1, pmchgok: 1, void: 1, ret: 1, retok: 1, dispatch: 1, prevgo: 1, prevvoid: 1, abono: 1, abok: 1, pspay: 1, pspayall: 1, stpay: 1, stadv: 1, stok: 1, stmdel: 1, sample: 1, reset: 1, archive: 1, dbcheck: 1, cloudrecover: 1, cloudrec: 1, cloudnew: 1, cloudout: 1, cloudpush: 1, cloudview: 1, sopon: 1, sopoff: 1, lock: 1, codecanje: 1, remgo: 1, remcli: 1, rempick: 1 };
 const remState = { busy: false, err: "", sent: [], timer: 0, watch: 0, pull: false };
 const remNo = () => toast("Eso se hace en la caja de la tienda. Desde aquí cambias productos, clientes, proveedores, usuarios y ajustes.");
 
@@ -3923,7 +4075,7 @@ function remDiff() {
   REM.cfg.forEach((_, p) => { if (!(p in cd)) cu.push(p); });
   return { r, kx: kxOut, log: lg.map((e) => ({ a: e.a, x: e.x, u: e.u })), c, cu, n: r.length + kxOut.length + Object.keys(c).length + cu.length };
 }
-const REM_NOM = { products: ["producto", "productos"], clients: ["cliente", "clientes"], supp: ["proveedor", "proveedores"], sm: ["deuda de proveedor", "deudas de proveedor"], users: ["usuario", "usuarios"], moves: ["movimiento de caja", "movimientos de caja"], shifts: ["turno de caja", "turnos de caja"], closes: ["cierre del día", "cierres del día"], periods: ["cierre de mes", "cierres de mes"] };
+const REM_NOM = { products: ["producto", "productos"], clients: ["cliente", "clientes"], supp: ["proveedor", "proveedores"], sm: ["deuda de proveedor", "deudas de proveedor"], staff: ["trabajador", "trabajadores"], stm: ["pago al personal", "pagos al personal"], users: ["usuario", "usuarios"], moves: ["movimiento de caja", "movimientos de caja"], shifts: ["turno de caja", "turnos de caja"], closes: ["cierre del día", "cierres del día"], periods: ["cierre de mes", "cierres de mes"] };
 function remResumen(d) {
   const by = {}, partes = [];
   d.r.forEach((x) => { (by[x.t] = by[x.t] || new Set()).add(x.k); });
@@ -4253,7 +4405,7 @@ const SB_URL = "https://ohdpfdzledddmhanscln.supabase.co";
 const SB_KEY = "sb_publishable_ZTDGiZUQYzGXQ0Pv0J33pQ_759qa460"; // clave pública: los datos los protegen las reglas de seguridad (RLS)
 const CLOUD_KEY = "cf-cloud";
 // Lo que se respalda: cada elemento de estas listas es un registro en la nube.
-const CLOUD_TYPES = ["products", "clients", "sales", "moves", "kx", "shifts", "closes", "periods", "prev", "supp", "sm"];
+const CLOUD_TYPES = ["products", "clients", "sales", "moves", "kx", "shifts", "closes", "periods", "prev", "supp", "sm", "staff", "stm"];
 const cloud = { st: null, busy: false, timer: 0, err: "", last: 0, pending: 0, panel: null };
 
 function cloudLoad() {
@@ -6279,7 +6431,7 @@ const HELP_DEST = {
   venta: ["venta", "", "Vender"],
   ventas: ["ventas", "ventas", "Ventas"], "ventas.prev": ["ventas", "prev", "Preventas"], "ventas.desp": ["ventas", "desp", "Por despachar"], "ventas.dev": ["ventas", "dev", "Devoluciones"],
   prod: ["prod", "lista", "Productos"], "prod.low": ["prod", "low", "Por reponer"], "prod.exp": ["prod", "exp", "Por vencer"], "prod.idle": ["prod", "idle", "Sin mover"], "prod.kx": ["prod", "kx", "Movimientos"],
-  cli: ["cli", "", "Clientes"], caja: ["caja", "", "Caja"], prov: ["prov", "", "Proveedores"], rep: ["rep", "", "Reportes"],
+  cli: ["cli", "", "Clientes"], caja: ["caja", "", "Caja"], prov: ["prov", "", "Proveedores"], pers: ["pers", "", "Personal"], rep: ["rep", "", "Reportes"],
   aj: ["aj", "negocio", "Ajustes"], "aj.negocio": ["aj", "negocio", "Ajustes › Negocio"], "aj.comp": ["aj", "comp", "Comprobantes"], "aj.cobros": ["aj", "cobros", "Cobros y puntos"],
   "aj.venta": ["aj", "venta", "Pantalla de venta"], "aj.balanza": ["aj", "balanza", "Balanza"], "aj.usuarios": ["aj", "usuarios", "Usuarios y permisos"], "aj.tiendas": ["aj", "tiendas", "Tiendas"],
   "aj.nube": ["aj", "nube", "Nube"], "aj.datos": ["aj", "datos", "Datos y respaldo"], "aj.bitacora": ["aj", "bitacora", "Bitácora"]
@@ -6316,6 +6468,7 @@ const HELP_CHIPS = {
   prod: { q: ["¿Cómo creo un producto?", "¿Cómo pongo precio por mayor?", "¿Cómo registro vencimientos?"], c: ["qué hay que comprar", "qué vence pronto"] },
   cli: { q: ["¿Cómo fío a un cliente?", "¿Cómo le recuerdo su deuda?"], c: ["nuevo cliente Rosa celular 987654321"] },
   caja: { q: ["¿Cómo cierro mi caja?", "¿Cómo anoto un gasto?"], c: ["anota un gasto de 20 en bolsas", "cierra la caja", "cuánto vendí hoy"] },
+  pers: { q: ["¿Cómo le pago el sueldo a un trabajador?", "¿Cómo doy un adelanto?"], c: [] },
   prov: { q: ["¿Cómo pago a un proveedor?", "¿Cómo anoto lo que me fiaron?"], c: ["crea el proveedor Gloria celular 987654321", "qué hay que comprar"] },
   rep: { q: ["¿Cómo veo mi ganancia?"], c: ["cuánto vendí hoy", "cuánto vendí esta semana"] },
   aj: { q: ["¿Cómo hago una copia de seguridad?", "¿Cómo creo un cajero con PIN?", "¿Cómo instalo la app?"], c: [] }
@@ -6354,6 +6507,7 @@ const HELP_KB = [
   { k: ["turno", "cambio de turno", "cambiar turno", "turno de la tarde", "turno de la noche", "pasar la caja", "otro cajero"], t: "Cambiar turno", go: "caja", s: ["En Caja toca «Cambiar turno».", "Escribe cuánto hay en el cajón y toca «Cerrar y pasar la caja».", "El que sigue abre la caja: ya sale lo que se contó como sencillo."] },
   { k: ["flechas", "teclado", "sin mouse", "sin el mouse", "moverme"], t: "Usar la caja con las flechas", s: ["Fuera de Vender, las flechas ↑ ↓ ← → mueven el borde verde al botón de al lado, también al botón «MENÚ» de arriba (o al menú de la izquierda en tema oscuro). F12 abre el menú.", "Enter aprieta lo marcado; Esc cierra la ventana o vuelve atrás.", "En Vender las flechas siguen igual: tickets, líneas del ticket, resultados y cobro."] },
   { k: ["gasto", "retiro", "ingreso de dinero", "sale dinero", "saque plata"], t: "Anotar un gasto, ingreso o retiro", go: "caja", s: ["Entra a Caja.", "Toca Gasto, Ingreso de dinero o Retiro de dinero.", "Escribe el monto y el motivo, y guarda."] },
+  { k: ["personal", "trabajador", "sueldo", "adelanto", "vale", "pagar al personal", "planilla", "empleado"], t: "Pagar al personal y dar adelantos", go: "pers", s: ["Abre el MENÚ y entra a Personal. Si es la primera vez, toca «Nuevo trabajador» y escribe su nombre, cargo y sueldo (por día, semana, quincena o mes; es solo para tenerlo a la mano).", "Para un adelanto (vale): toca «Adelanto» en su fila, escribe el monto y elige de dónde sale la plata (Efectivo de esta caja o Caja central si sale de otra caja o de tu bolsillo). Queda guardado para descontarlo del sueldo.", "Para pagar: toca «Pagar». Ya sale su sueldo y abajo los adelantos que se le descuentan; «Le pagas» es lo que le das. Puedes cambiar los montos. Elige de dónde sale la plata y toca «Registrar pago».", "Si sale de esta caja, baja el efectivo que debe haber y aparece en Caja como «Pago al personal». Necesita el permiso «Ver y pagar al personal» (los cajeros no lo tienen)."] },
   { k: ["proveedor", "me fiaron", "llego", "debo a", "pago a", "pagar a", "abonar"], t: "Pagar a un proveedor", go: "prov", s: ["Entra a Proveedores y toca «Llegó un proveedor» (arriba).", "Elige al proveedor y escribe de cuánto es la boleta. Ya sale marcado «La boleta» (le pagas eso); si te fió toca «Nada, me fió», o «Una parte (abono)».", "Elige con qué pagas (Efectivo, Yape, Plin, BCP o Caja central si la plata no sale de la caja donde vendes), mira abajo cuánto le quedas debiendo y toca «Guardar». Si solo viene a cobrar, deja la boleta vacía y toca «Todo lo que le debes» o «Una parte».", "Rápido desde Vender: escribe el monto, un asterisco y el proveedor en el buscador (por ejemplo 200*Dario) y Enter. Salen los proveedores que coinciden: con las flechas ↑ ↓ eliges uno y Enter abre «Pagar» con el monto puesto; revisa y toca «Registrar pago». Hace falta el permiso de caja."] },
   { k: ["report", "ganancia", "cuanto vendi", "resumen", "utilidad"], t: "Ver ventas y ganancia", go: "rep", s: ["Entra a Reportes y elige el periodo.", "Si tienes la voz activa, también puedes escribirme: «cuánto vendí hoy»."] },
   { k: ["balanza", "kilo", "peso", "gramos", "fruta", "verdura"], t: "Vender por peso", go: "venta", s: ["Pon el producto como «por kilo» en Productos.", "En Vender, si escribes su código (por ejemplo «1») entra 1 kg directo; cámbialo con − / + o escribe «0.5*1» para medio kilo. Si buscas por nombre, escribe el peso o usa la balanza.", "Configura la balanza en Ajustes › Balanza."] },
