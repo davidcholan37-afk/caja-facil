@@ -5910,3 +5910,73 @@ html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .colors .sw.on{box-s
 html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .prow,html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .rrow{border-radius:4px!important;box-shadow:inset 0 0 0 1px #C2CAD2!important;border:0!important;background:#F4F6F8!important}
 html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .prow .x,html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .rrow .x{border-radius:3px!important}
 }
+
+/* ===== Contar la caja (arqueo) «Oracle Xstore» =====
+   David, 8 dic 2026: «¿y al momento de arquear?» (después de pasar Caja y la ficha del producto al estilo Xstore). Como el
+   conteo de caja de Xstore («Till Count»): barra carbón con el título, debajo una franja gris con la cajera y la hora, a la
+   izquierda el resumen con «Debe haber» en visor oscuro, «Contaste» y el resultado (cuadra en verde, falta en rojo, sobra en
+   naranja) y a la derecha la tabla de billetes y monedas con cabecera gris y filas en dos tonos (− cantidad + y subtotal en
+   números de caja); abajo una barra gris fija con Cancelar (Esc) y el botón azul (Enter). Al terminar, la ventana chica del
+   resultado con la misma barra y botones rectos. Solo tema claro y ≥960 px; solo CSS (mismas funciones y teclas). */
+@media (min-width:960px){
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv){width:780px!important;max-width:calc(100vw - 32px)!important;padding:0!important;border-radius:6px!important;background:#fff!important;box-shadow:0 0 0 1px #8D99A6,0 24px 48px -20px rgba(20,28,38,.55)!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv > h2{position:sticky;top:0;z-index:4;display:flex;align-items:center;height:44px;margin:0!important;padding:0 16px;background:#2B3138;color:#fff!important;font:800 13px var(--f)!important;letter-spacing:.09em;text-transform:uppercase}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv > p.muted{margin:0 0 12px!important;padding:8px 16px;background:#F4F6F8;box-shadow:inset 0 -1px 0 #D5DBE1;font:600 13px var(--f)!important;color:#3A424B!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv > .cols2{gap:14px!important;margin:0 16px!important;align-items:start}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv > .cols2 > div:first-child{border-radius:4px;box-shadow:inset 0 0 0 1px #C2CAD2;padding:0 12px 12px;overflow:hidden}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv > .cols2 > div:first-child::before{content:"LO QUE DEBE HABER";display:block;margin:0 -12px 6px;padding:7px 12px;background:#F1F3F5;box-shadow:inset 0 -1px 0 #D5DBE1;font:800 11px var(--f);letter-spacing:.07em;color:#3A424B}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .kv{padding:5px 0!important;border-color:#E1E6EB!important;font:600 14px var(--f)!important;color:#1B2128}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .kv b{font:700 15px "Geist Mono",ui-monospace,monospace!important;letter-spacing:0!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .kv.strong{margin:6px -12px!important;padding:8px 12px!important;border:0!important;background:#1E2329;color:#fff!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .kv.strong span{font:800 11px var(--f)!important;letter-spacing:.07em;text-transform:uppercase;color:#9FB9DA!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .kv.strong b{font:700 24px "Geist Mono",ui-monospace,monospace!important;color:#fff!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .arqsum{margin-top:10px!important;padding:8px 12px!important;border-radius:4px!important;background:#E2ECF8!important;box-shadow:inset 0 0 0 1px #B9CDE6,inset 5px 0 0 #1F5FAD!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .arqsum span{font:800 11px var(--f)!important;letter-spacing:.07em;text-transform:uppercase;color:#1F5FAD!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .arqsum b{font:700 24px "Geist Mono",ui-monospace,monospace!important;color:#1B2128!important;letter-spacing:0!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .verdict{margin-top:8px!important;padding:8px 12px!important;border-radius:4px!important;border:0!important;box-shadow:inset 0 0 0 1px currentColor,inset 5px 0 0 currentColor!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .verdict span{font:800 12px var(--f)!important;letter-spacing:.06em;text-transform:uppercase}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .verdict b{font:700 22px "Geist Mono",ui-monospace,monospace!important;letter-spacing:0!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .verdict.ok{background:#E7F4EA!important;color:#1E6B35!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .verdict.short{background:#FDECEC!important;color:#B42318!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .verdict.over{background:#FFF1E0!important;color:#B54708!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .arqver{min-height:32px!important;margin-top:6px!important;color:#1F5FAD!important;font:700 13px var(--f)!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .arqlist{border-radius:4px!important;border:0!important;box-shadow:inset 0 0 0 1px #C2CAD2!important;background:#fff!important;font-family:"Geist Mono",ui-monospace,monospace}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .arqlist b{font-family:"Geist Mono",ui-monospace,monospace!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv > .cols2 > div:last-child{border-radius:4px;box-shadow:inset 0 0 0 1px #C2CAD2;overflow:hidden;padding:0 0 10px}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv > .cols2 > div:last-child > p.muted{margin:0 0 2px!important;padding:7px 12px;background:#2B3138;color:#fff!important;font-size:0!important;line-height:0}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv > .cols2 > div:last-child > p.muted::before{content:"BILLETES Y MONEDAS";font:800 11px/1.3 var(--f);letter-spacing:.07em}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .den{grid-template-columns:72px auto 1fr!important;align-items:center;gap:8px!important;padding:0 12px!important;border:0!important;min-height:29px}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .den:nth-of-type(even){background:#F4F6F8}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .den b{font:700 14px "Geist Mono",ui-monospace,monospace!important;letter-spacing:0!important;color:#1B2128}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .den .step{gap:0!important;background:none!important;border-radius:0!important;box-shadow:none!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .den .step button{width:32px!important;height:27px!important;border:0!important;border-radius:3px!important;background:#fff!important;box-shadow:inset 0 0 0 1px #AEB8C2!important;color:#1B2128!important;font:700 17px var(--f)!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .den .step button[data-v="1"]{background:#1F5FAD!important;box-shadow:none!important;color:#fff!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .den .step .num{min-width:32px!important;font:700 15px "Geist Mono",ui-monospace,monospace!important;text-align:center}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .den .s{font:600 13px "Geist Mono",ui-monospace,monospace!important;color:#3A424B!important;text-align:right}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .cols2 > div:last-child > .fld{margin:8px 12px 0!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .fld > span{margin-bottom:4px!important;font:800 11px/1.3 var(--f)!important;letter-spacing:.07em;text-transform:uppercase;color:#5E6873!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .fld .inp{min-height:44px!important;border:0!important;border-radius:4px!important;background:#fff!important;box-shadow:inset 0 0 0 1px #AEB8C2!important;font:600 16px var(--f)!important;color:#1B2128!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv #cntd{box-shadow:inset 0 0 0 2px #1F5FAD!important;font:700 20px "Geist Mono",ui-monospace,monospace!important;text-align:right}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .fld .inp:focus{box-shadow:inset 0 0 0 2px #1F5FAD!important;outline:0!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv > .fld{margin:10px 16px 0!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .btns.h{position:sticky;bottom:0;z-index:4;display:flex!important;gap:10px;margin:12px 0 0!important;padding:12px 16px!important;border-top:1px solid #D5DBE1;background:#F4F6F8!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .btns.h .btn{min-height:50px!important;border:0!important;border-radius:4px!important;font:700 16px var(--f)!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .btns.h .btn.sec{flex:0 0 190px!important;background:#fff!important;color:#1B2128!important;box-shadow:inset 0 0 0 1px #AEB8C2!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .btns.h #arqok{flex:1;background:#1F5FAD!important;color:#fff!important;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .btns.h #arqok:disabled{background:#D5DBE1!important;color:#6B7682!important;box-shadow:none!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .btns.h .btn::after{display:inline-block;margin-left:8px;padding:3px 5px;border-radius:3px;font:700 11px/1 "Geist Mono",ui-monospace,monospace;background:rgba(255,255,255,.18)}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .btns.h .btn.sec::after{content:"Esc";background:#E6E9ED}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .btns.h #arqok:not(:disabled)::after{content:"Enter"}
+/* Resultado (Turno cerrado / Caja cerrada / Día cerrado) */
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqfin){width:520px!important;padding:0!important;border-radius:6px!important;background:#fff!important;box-shadow:0 0 0 1px #8D99A6,0 24px 48px -20px rgba(20,28,38,.55)!important;overflow:hidden}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqfin) > .arqfin{padding:0 20px 6px!important;text-align:center}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqfin) > .arqfin::before{content:"CIERRE DE CAJA";display:block;margin:0 -20px 18px;padding:13px 16px;background:#2B3138;color:#fff;font:800 13px var(--f);letter-spacing:.09em;text-align:left}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqfin) .arqico{border-radius:4px!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqfin) .arqfin h2{font:800 22px var(--f)!important;letter-spacing:0!important;color:#1B2128!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqfin) .arqfin b.num{font-family:"Geist Mono",ui-monospace,monospace!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqfin) > .btns.h{display:flex!important;gap:10px;margin:14px 0 0!important;padding:12px 16px!important;border-top:1px solid #D5DBE1;background:#F4F6F8!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqfin) > .btns.h .btn{flex:1;min-height:48px!important;padding:0 10px!important;border:0!important;border-radius:4px!important;font:700 15px var(--f)!important;white-space:nowrap}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqfin) > .btns.h .btn.sec{background:#fff!important;color:#1B2128!important;box-shadow:inset 0 0 0 1px #AEB8C2!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqfin) > .btns.h .btn:not(.sec){background:#1F5FAD!important;color:#fff!important;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqfin) > .arqprn{display:flex;margin:0 auto!important;padding:10px 16px 14px!important;color:#1F5FAD!important;font:700 14px var(--f)!important;background:#F4F6F8;width:100%;justify-content:center}
+}
