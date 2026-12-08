@@ -4488,3 +4488,55 @@ html:not([data-theme=dark]) body #modal#modal#modal .sheet.spay .pyt span{font:8
 html:not([data-theme=dark]) body #modal#modal#modal .sheet.spay .pyt b{font:700 30px "Geist Mono",ui-monospace,monospace!important;color:#fff}
 html:not([data-theme=dark]) body #modal#modal#modal .sheet.spay .btns.h .btn[data-a=stok]{flex:1;background:#1F5FAD!important;color:#fff!important;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)!important}
 html:not([data-theme=dark]) body #modal#modal#modal .sheet.spay .btns.h .btn[data-a=stok]:hover{background:#1A54A0!important}}
+@media (min-width:960px){html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> #pe.pe4){width:740px!important;max-width:calc(100vw - 32px)!important;padding:0!important;border-radius:6px!important;background:#fff!important;box-shadow:0 0 0 1px #8D99A6,0 24px 48px -20px rgba(20,28,38,.55)!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4{--pk:#1B2128;--pl:#AEB8C2;--pg:#1F5FAD}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 h2{position:sticky;top:0;z-index:4;display:flex;align-items:center;height:46px;margin:0 0 12px!important;padding:0 16px;background:#2B3138;color:#fff!important;font:800 13px var(--f)!important;letter-spacing:.09em;text-transform:uppercase}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 > .opbar,html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 > .oppanel,html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 > .pe-main{margin-left:16px!important;margin-right:16px!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .opbar{gap:2px!important;margin-bottom:0!important;box-shadow:inset 0 -2px 0 #1F5FAD}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .opbar button{min-height:44px!important;padding:6px!important;border:0!important;border-radius:4px 4px 0 0!important;background:#D5DBE1!important;color:#3A424B!important;font:700 14px var(--f)!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .opbar button svg{width:19px!important;height:19px!important;stroke:#3A424B!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .opbar button.on{background:#1F5FAD!important;color:#fff!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .opbar button.on svg{stroke:#fff!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .opbar .opn{top:5px!important;background:#1F5FAD!important;border-radius:3px!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .opbar button.on .opn{background:#fff!important;color:#1F5FAD!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .oppanel{margin-top:0!important;margin-bottom:12px!important;padding:0 14px 14px!important;border:0!important;border-radius:0 0 4px 4px!important;background:#fff!important;box-shadow:inset 0 0 0 1px #C2CAD2!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .ophead{margin:0 -14px 12px!important;padding:8px 14px;background:#F1F3F5;box-shadow:inset 0 -1px 0 #D5DBE1}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .ophead b{font:800 12px var(--f)!important;letter-spacing:.07em;text-transform:uppercase;color:#3A424B!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .opx{font:700 13px var(--f)!important;color:#1F5FAD!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .pe-main{border-top:0!important;padding-top:12px!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .fld > span{margin:0 0 5px!important;font:800 12px/1.3 var(--f)!important;letter-spacing:.06em;text-transform:uppercase;color:#5E6873!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .inp{min-height:48px!important;border:0!important;border-radius:4px!important;background:#fff!important;box-shadow:inset 0 0 0 1px #AEB8C2!important;font:600 18px var(--f)!important;color:#1B2128!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .oppanel .inp{min-height:44px!important;font-size:16px!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .inp:focus{box-shadow:inset 0 0 0 2px #1F5FAD!important;outline:0!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .inp::placeholder{font-size:15px!important;font-weight:500!important;color:#8A95A1!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .pe-main [data-f=name]{font:700 19px var(--f)!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .pe-main .fld{margin-bottom:12px!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .ck input{accent-color:#1F5FAD}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .tiles{grid-template-columns:1.25fr 1fr!important;gap:0!important;margin-bottom:14px!important;border:1px solid #C2CAD2;border-radius:4px;overflow:hidden}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .tiles .fld{margin:0!important;padding:10px 16px!important;border-radius:0!important;background:#fff!important;box-shadow:inset -1px 0 0 #D5DBE1!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .tiles .fld:first-child{background:#EEF4FB!important;box-shadow:inset 5px 0 0 #1F5FAD,inset -1px 0 0 #D5DBE1!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .tiles .fld:focus-within{box-shadow:inset 0 0 0 2px #1F5FAD!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .tiles .inp{min-height:0!important;padding:0!important;background:transparent!important;box-shadow:none!important;font:700 40px/1.15 "Geist Mono",ui-monospace,monospace!important;letter-spacing:-.01em!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .tiles [data-f=price]{color:#1F5FAD!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .tiles .inp::placeholder{font:600 28px var(--f)!important;color:#AEB8C2!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .useg{min-height:48px!important;gap:2px!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .useg button{border:0!important;border-radius:4px!important;background:#fff!important;box-shadow:inset 0 0 0 1px #AEB8C2!important;font:700 16px var(--f)!important;color:#1B2128!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .useg button.on{background:#1F5FAD!important;color:#fff!important;box-shadow:none!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .codein .scanb{width:40px!important;height:40px!important;border-radius:4px!important;background:#E6E9ED!important;color:#1F5FAD!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .codein .scanb svg{stroke:#1F5FAD!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 > .btns.h{position:sticky;bottom:0!important;margin:4px 0 0!important;padding:12px 16px!important;border-top:1px solid #D5DBE1!important;background:#F4F6F8!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 > .btns.h .btn{min-height:50px!important;border:0!important;border-radius:4px!important;font:700 17px var(--f)!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 > .btns.h .btn.sec{flex:0 0 190px!important;background:#fff!important;color:#1B2128!important;box-shadow:inset 0 0 0 1px #AEB8C2!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 > .btns.h .btn[data-a=psave]{background:#1F5FAD!important;color:#fff!important;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 > .btns.h .btn::after{display:inline-block;margin-left:8px;padding:3px 5px;border-radius:3px;font:700 11px/1 "Geist Mono",ui-monospace,monospace;background:rgba(255,255,255,.18)}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 > .btns.h .btn[data-a=close]::after{content:"Esc";background:#E6E9ED}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 > .btns.h .btn[data-a=psave]::after{content:"Enter"}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 > .btns.h + .btns{margin:0!important;padding:0 16px 14px!important;background:#F4F6F8}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 > .btns.three .btn{min-height:40px!important;border:0!important;border-radius:4px!important;background:#fff!important;box-shadow:inset 0 0 0 1px #AEB8C2!important;color:#1B2128!important;font:700 14px var(--f)!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 > .btns.three .btn.red{color:#B42318!important}}
+@media (min-width:960px){html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .oppanel .btn{border-radius:4px!important;box-shadow:inset 0 0 0 1px #AEB8C2!important;border:0!important;background:#fff!important;color:#1B2128!important;font:700 14px var(--f)!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .pe-img{border-radius:4px!important;box-shadow:inset 0 0 0 1px #C2CAD2!important;border:0!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .colors .sw{border-radius:3px!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .colors .sw.on{box-shadow:0 0 0 2px #fff,0 0 0 4px #1F5FAD!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .prow,html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .rrow{border-radius:4px!important;box-shadow:inset 0 0 0 1px #C2CAD2!important;border:0!important;background:#F4F6F8!important}
+html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .prow .x,html:not([data-theme=dark]) body #modal#modal#modal #pe.pe4 .rrow .x{border-radius:3px!important}}
