@@ -54,6 +54,7 @@ $$;
 -- Sumas por mes (p_desde y p_hasta = 'AAAA-MM') de las cajas p_tiendas de un negocio.
 -- Ventas: solo las no anuladas. «costo» = costo × cantidad de cada línea (igual que Reportes de la caja);
 -- «costo_ret» = costo de lo devuelto; «sin_costo» = lo vendido en líneas sin costo.
+-- «pays_n» = cuántos pagos hubo con cada medio (para «Medios de pago»).
 -- Movimientos: suma por tipo; los pagos a proveedores con proveedor van en «sm» (por eso «proveedor_sup» aparte).
 create or replace function public.numeros_mes(p_neg uuid, p_tiendas text[], p_desde text, p_hasta text)
 returns jsonb
@@ -90,8 +91,8 @@ language sql stable security invoker set search_path = '' as $$
     group by s.mes
   ),
   sp as (
-    select mes, jsonb_object_agg(m, v) as pays from (
-      select s.mes, coalesce(p ->> 'm', 'efectivo') as m, sum(coalesce((p ->> 'amt')::numeric, 0)) as v
+    select mes, jsonb_object_agg(m, v) as pays, jsonb_object_agg(m, c) as pays_n from (
+      select s.mes, coalesce(p ->> 'm', 'efectivo') as m, sum(coalesce((p ->> 'amt')::numeric, 0)) as v, count(*) as c
       from s, jsonb_array_elements(case when jsonb_typeof(s.d -> 'pays') = 'array' and jsonb_array_length(s.d -> 'pays') > 0 then s.d -> 'pays'
         else jsonb_build_array(jsonb_build_object('m', coalesce(s.d ->> 'method', 'efectivo'), 'amt', s.d -> 'total')) end) p
       group by 1, 2) z group by mes
@@ -120,7 +121,7 @@ language sql stable security invoker set search_path = '' as $$
     'total', round(coalesce(sv.total, 0), 2), 'ret', round(coalesce(sv.ret, 0), 2),
     'costo', round(coalesce(si.costo, 0), 2), 'bruto', round(coalesce(si.bruto, 0), 2), 'sin_costo', round(coalesce(si.sin_costo, 0), 2),
     'costo_ret', round(coalesce(sr.costo_ret, 0), 2),
-    'pays', coalesce(sp.pays, '{}'::jsonb), 'mv', coalesce(mv.mv, '{}'::jsonb), 'sm', coalesce(sm.sm, '{}'::jsonb), 'stm', coalesce(st.stm, '{}'::jsonb)
+    'pays', coalesce(sp.pays, '{}'::jsonb), 'pays_n', coalesce(sp.pays_n, '{}'::jsonb), 'mv', coalesce(mv.mv, '{}'::jsonb), 'sm', coalesce(sm.sm, '{}'::jsonb), 'stm', coalesce(st.stm, '{}'::jsonb)
   )), '{}'::jsonb)
   from meses
   left join sv on sv.mes = meses.mes left join sa on sa.mes = meses.mes left join si on si.mes = meses.mes

@@ -264,6 +264,7 @@ const IC = {
   pers: '<rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17a3.5 3.5 0 0 1 7 0M14.5 9.5h4M14.5 13h4"/>',
   caja: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v.01M18 15v.01"/>',
   rep: '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
+  num: '<path d="M3 20h18M5 15l4-5 4 3 6-8"/><path d="M15 5h4v4"/>',
   aj: '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.7a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.7a7 7 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.2-.8.2-1.2z"/>',
   mas: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
@@ -365,14 +366,17 @@ function mainMenu() {
   if (modalOpen() && $("#modal .sheet.mnu")) return closeModal(); // tocar «MENÚ» otra vez lo cierra
   const u = me(), dark = document.documentElement.dataset.theme === "dark";
   const row = ([id, label]) => `<button class="mk${ui.tab === id ? " on" : ""}${TAB_GRUPO[id] ? " g" : ""}" data-a="tab" data-t="${id}"${ui.tab === id ? ' aria-current="page" autofocus' : ""}><span class="ic">${svg(id)}</span><span>${label}</span></button>`;
-  openModal(`<nav class="mnul" aria-label="Menú">${TABS.filter((t) => tabOk(t[0])).map(row).join("")}</nav>
+  // «Mis números» (numeros/, app aparte vinculada a la caja) va justo después de Reportes y se abre en otra pestaña.
+  const num = can("costos") ? `<button class="mk" data-a="numeros"><span class="ic">${svg("num")}</span><span>Mis números</span></button>` : "";
+  openModal(`<nav class="mnul" aria-label="Menú">${TABS.filter((t) => tabOk(t[0])).map((t) => row(t) + (t[0] === "rep" ? num : "")).join("")}${tabOk("rep") ? "" : num}</nav>
     <div class="mnuf"><div class="mnus"><button data-a="mnufull">${FS_IC}<span>${fsOn() ? "Salir de completa" : "Pantalla completa"}</span></button><button data-a="mnutheme">${svg("moon")}<span>${dark ? "Tema claro" : "Tema oscuro"}</span></button></div>
     ${u ? `<div class="mnuu"><span class="av" style="--h:${avHue(u)}">${esc(initials(u.name))}</span><span class="un"><b>${esc(u.name)}</b><small>${esc(ROLE_LABEL[u.role] || u.role)}</small></span><button class="mnuo" data-a="switchuser">${svg("lock")}<span>Salir</span></button></div>` : ""}</div>`, "mnu");
 }
-act({ menu: mainMenu, mnufull: () => { closeModal(); A.fulltoggle(); }, mnutheme: () => { closeModal(); toggleTheme(); } });
+act({ menu: mainMenu, mnufull: () => { closeModal(); A.fulltoggle(); }, mnutheme: () => { closeModal(); toggleTheme(); }, numeros: () => { if (modalOpen()) closeModal(); window.open("numeros/", "_blank", "noopener"); } });
 function moreMenu() {
   const items = [["cli", "Clientes"], ["prov", "Proveedores", "caja"], ["rep", "Reportes", "reportes"], ["aj", "Ajustes", "ajustes"]].filter((x) => !x[2] || can(x[2]));
   openModal(`<h2>Más opciones</h2><div class="menu">${items.map(([t, l]) => `<button class="mi" data-a="tab" data-t="${t}"><span class="ic">${svg(t)}</span>${l}</button>`).join("")}
+    ${can("costos") ? `<button class="mi" data-a="numeros"><span class="ic">${svg("num")}</span>Mis números</button>` : ""}
     <button class="mi" data-a="theme"><span class="ic">${svg("moon")}</span>${document.documentElement.dataset.theme === "dark" ? "Tema claro" : "Tema oscuro"}</button>
     <button class="mi" data-a="switchuser"><span class="ic">${svg("user")}</span>Cambiar de usuario</button></div>`);
 }

@@ -1,4 +1,4 @@
-/* Mis números — ¿la tienda está en azul o en rojo? (pedido de David, 8 dic 2026)
+/* Mis números — ¿la tienda está en azul o en rojo? (pedido de David, 8 dic 2026; estilo «Oracle Xstore Back Office», opción A)
    App aparte de Caja Fácil: entra con la misma cuenta de Google y lee lo que la caja sube a la nube.
    Sin librerías. Usa la clave PÚBLICA de Supabase: los datos los protegen las reglas (RLS).
    Funciones de la nube: numeros_tiendas(), numeros_mes() y la tabla gastos_fijos (supabase/finanzas.sql). */
@@ -26,7 +26,7 @@ const mesNom = (mes, corto) => { const [y, m] = mes.split("-").map(Number), n = 
 /* ---------- estado ---------- */
 let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { st = {}; }
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
-const S = { tiendas: null, sel: "", mes: hoy().mes, m: {}, f: {}, t: {}, err: "", busy: false, aviso: "" };
+const S = { tiendas: null, sel: "", mes: hoy().mes, m: {}, f: {}, t: {}, err: "", aviso: "", menu: false, at: 0 };
 
 /* ---------- sesión con Google (Supabase Auth, sin librerías) ---------- */
 function userOf(at) { try { const p = JSON.parse(atob(at.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))); return { id: p.sub, email: p.email || "" }; } catch (e) { return { id: "", email: "" }; } }
@@ -44,7 +44,7 @@ function login() {
   const back = new URL("../", location.href).href;
   location.href = `${SB_URL}/auth/v1/authorize?provider=google&prompt=select_account&redirect_to=${encodeURIComponent(back)}`;
 }
-function logout() { st = {}; store(); S.tiendas = null; S.m = {}; S.f = {}; S.t = {}; paint(); }
+function logout() { st = {}; store(); S.tiendas = null; S.sel = ""; S.m = {}; S.f = {}; S.t = {}; S.menu = false; paint(); }
 async function token() {
   if (!st.ses) throw new Error("auth");
   if (Date.now() < st.ses.exp - 60000) return st.ses.at;
@@ -84,11 +84,11 @@ function grupos(sel) {
 const tiendaDe = (k) => [...S.tiendas.act, ...S.tiendas.otras].find((t) => t.k === k);
 
 /* ---------- datos del mes ---------- */
-const VACIO = () => ({ n: 0, dias: 0, voids: 0, total: 0, ret: 0, costo: 0, bruto: 0, sin_costo: 0, costo_ret: 0, pays: {}, mv: {}, sm: {}, stm: {} });
+const VACIO = () => ({ n: 0, dias: 0, voids: 0, total: 0, ret: 0, costo: 0, bruto: 0, sin_costo: 0, costo_ret: 0, pays: {}, pays_n: {}, mv: {}, sm: {}, stm: {} });
 function sumar(a, b) {
   const o = Object.assign(VACIO(), a);
   ["n", "dias", "voids", "total", "ret", "costo", "bruto", "sin_costo", "costo_ret"].forEach((k) => { o[k] = r2((+o[k] || 0) + (+b[k] || 0)); });
-  ["pays", "mv", "sm", "stm"].forEach((k) => { o[k] = Object.assign({}, o[k]); Object.entries(b[k] || {}).forEach(([x, v]) => { o[k][x] = r2((o[k][x] || 0) + (+v || 0)); }); });
+  ["pays", "pays_n", "mv", "sm", "stm"].forEach((k) => { o[k] = Object.assign({}, o[k]); Object.entries(b[k] || {}).forEach(([x, v]) => { o[k][x] = r2((o[k][x] || 0) + (+v || 0)); }); });
   return o;
 }
 // Trae (si hace falta) los 6 meses que terminan en el mes elegido. El mes en curso se vuelve a pedir cada 3 minutos.
@@ -125,124 +125,151 @@ function cuentas(M, fijos, mes) {
   const abonos = r2(mv.abono), entro = r2(cobradas + abonos + yapes);
   const prov = r2((sm.pago || 0) + (sm.compra || 0) + (mv.proveedor || 0));
   const salio = r2(prov + gastos + personal + fijosVan), queda = r2(entro - salio);
-  return { M, enCurso, dia: Math.min(dia, dias), dias, parte, ventas, costo, bruta, margen: ventas ? Math.round((bruta / ventas) * 100) : 0, gastos, personal, fijosMes, fijosVan, neta, ritmo, sinCosto, yapes, cobradas, abonos, entro, prov, salio, queda, fiado: r2(pays.credito), retiros: r2(mv.retiro), ingresos: r2(mv.ingreso), sinFijos: !(fijos || []).length, vacio: !M.n && !fijosMes && !gastos && !personal && !prov };
+  return { M, enCurso, dia: Math.min(dia, dias), dias, parte, ventas, costo, bruta, margen: ventas ? (bruta / ventas) * 100 : 0, gastos, personal, fijosMes, fijosVan, neta, ritmo, sinCosto, yapes, cobradas, abonos, entro, prov, salio, queda, fiado: r2(pays.credito), retiros: r2(mv.retiro), ingresos: r2(mv.ingreso), sinFijos: !(fijos || []).length, vacio: !M.n && !fijosMes && !gastos && !personal && !prov };
 }
 
-/* ---------- pintar ---------- */
+/* ---------- pintar (estilo Oracle Xstore Back Office, como la caja) ---------- */
 const app = () => $("#app");
+const MED = { efectivo: "Efectivo", yape: "Yape", plin: "Plin", bcp: "BCP", culqi: "Culqi", tarjeta: "Tarjeta", transferencia: "Transferencia", credito: "Fiado (crédito)", puntos: "Puntos" };
+const pct = (a, b) => (b ? `${((a / b) * 100).toFixed(1)} %` : "—");
+const MES_UP = (mes) => { const [y, m] = mes.split("-").map(Number); return `${MESES[m - 1].slice(0, 3).toUpperCase()} ${y}`; };
+const hm = (t) => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const ICO = {
+  caja: '<path d="M6 7h13l-1.5 8H8zM6 7 5 3H2"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>',
+  num: '<path d="M3 20h18M5 15l4-5 4 3 6-8"/><path d="M15 5h4v4"/>',
+  re: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
+  pr: '<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>',
+  out: '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/>',
+};
+const ico = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`;
+
+function paintBar() {
+  const t = S.tiendas && S.sel && S.sel !== "todas" ? tiendaDe(S.sel) : null, now = hoy();
+  $("#tbn").textContent = S.sel === "todas" ? "Todas mis tiendas" : t ? tNom(t) : "Mis números";
+  const M = S.sel && S.m[S.sel] ? S.m[S.sel][S.mes] : null;
+  const dias = S.mes === now.mes ? `${Math.min(now.dia, diasDe(S.mes))} DE ${diasDe(S.mes)}` : M ? `${M.dias} CON VENTAS` : "—";
+  const user = st.ses && st.ses.user ? (st.ses.user.email || "").split("@")[0].toUpperCase() : "";
+  $("#tbs").innerHTML = !st.ses ? "" : `${t ? `<div><small>TIENDA</small><b class="n">${esc(t.tienda)}</b></div>` : ""}<div><small>PERIODO</small><b>${MES_UP(S.mes)}</b></div><div><small>DÍAS</small><b class="n">${dias}</b></div><div><small>NUBE</small><b>${S.at ? `<span class="dot ${navigator.onLine ? "" : "off"}"></span>${navigator.onLine ? "AL DÍA" : "SIN INTERNET"} ${hm(S.at)}` : "—"}</b></div><div class="su"><small>USUARIO</small><b>${esc(user.slice(0, 18))}</b></div>`;
+}
+function paintMenu() {
+  const m = $("#mnu"), b = $(".mn"), sc = $(".scrim");
+  b.setAttribute("aria-expanded", S.menu ? "true" : "false");
+  if (!S.menu) { m.hidden = true; if (sc) sc.remove(); return; }
+  m.innerHTML = `<a class="mk" href="../">${ico("caja")}Abrir Caja Fácil</a><button class="mk on" data-a="menu">${ico("num")}Mis números</button>${st.ses ? `<button class="mk" data-a="actualizar">${ico("re")}Actualizar</button><button class="mk" data-a="imprimir">${ico("pr")}Imprimir</button>` : ""}
+    ${st.ses ? `<div class="who"><b>Entraste como</b>${esc(st.ses.user && st.ses.user.email)}</div><button class="mk" data-a="salir">${ico("out")}Salir</button>` : ""}`;
+  m.hidden = false;
+  if (!sc) { const d = document.createElement("div"); d.className = "scrim"; d.dataset.a = "menu"; document.body.appendChild(d); }
+}
 function paint() {
-  const who = $("#who");
-  who.innerHTML = st.ses ? `<span class="mail">${esc(st.ses.user && st.ses.user.email)}</span><button class="link" data-a="salir">Salir</button>` : "";
+  paintBar(); paintMenu();
   if (!st.ses) return paintLogin();
-  if (!S.tiendas) { app().innerHTML = S.err ? errHtml() : `<p class="loading">Buscando tus cajas…</p>`; return; }
+  if (!S.tiendas) { app().innerHTML = `<main>${S.err ? errHtml() : `<p class="loading">Buscando tus cajas…</p>`}</main>`; return; }
   if (!S.tiendas.act.length && !S.tiendas.otras.length) return paintSinCajas();
   paintMain();
 }
-function errHtml() { return `<section class="card msg"><h2>No se pudo traer tus números</h2><p>${esc(S.err)}</p><button class="btn" data-a="reintentar">Intentar otra vez</button></section>`; }
+const tbl = (title, right, body, extra = "") => `<section class="tbl"><h2>${title}${right ? `<span>${right}</span>` : ""}</h2>${body}${extra}</section>`;
+function errHtml() { return `<div style="max-width:560px;margin:24px auto">${tbl("NO SE PUDO TRAER TUS NÚMEROS", "", `<p class="empty">${esc(S.err)}</p><div style="padding:0 14px 14px"><button class="btn p" data-a="reintentar">Intentar otra vez</button></div>`)}</div>`; }
 function paintLogin() {
-  app().innerHTML = `<section class="hello">
+  app().innerHTML = `<main><section class="hello"><h2>MIS NÚMEROS · CAJA FÁCIL</h2><div class="in">
     <div class="sample" aria-hidden="true"><span class="sa">EN AZUL</span><span class="sr">EN ROJO</span></div>
     <h1>¿Tu tienda está en azul o en rojo?</h1>
-    <p>Mira cuánto ganaste en el mes con lo que vendió tu caja, lo que te costó la mercadería, los gastos y el personal. También la plata que entró y la que salió.</p>
+    <p>Tu utilidad bruta y tu utilidad neta del mes con lo que vendió tu caja, lo que te costó la mercadería, los gastos y el personal. También la plata que entró y la que salió.</p>
     ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
-    <button class="btn big" data-a="entrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z"/><path fill="#fff" opacity=".85" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z"/><path fill="#fff" opacity=".7" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2L6.4 14z"/><path fill="#fff" opacity=".85" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10c.8-2.3 3-4.1 5.6-4.1z"/></svg>Entrar con Google</button>
+    <button class="btn p big" data-a="entrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z"/><path fill="#fff" opacity=".85" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z"/><path fill="#fff" opacity=".7" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2L6.4 14z"/><path fill="#fff" opacity=".85" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10c.8-2.3 3-4.1 5.6-4.1z"/></svg>Entrar con Google</button>
     <p class="small">Usa la misma cuenta de Google con la que activaste tu Caja Fácil. Lee lo que tu caja sube a la nube; la caja sigue igual.</p>
-  </section>`;
+  </div></section></main>`;
 }
 function paintSinCajas() {
-  app().innerHTML = `<section class="card msg"><h2>No encontramos cajas en esta cuenta</h2><p>Entraste con <b>${esc(st.ses.user.email)}</b>. Sal y entra con la cuenta de Google con la que activaste la caja de tu tienda.</p><button class="btn" data-a="salir">Entrar con otra cuenta</button></section>`;
+  app().innerHTML = `<main><div style="max-width:560px;margin:24px auto">${tbl("NO ENCONTRAMOS CAJAS EN ESTA CUENTA", "", `<p class="empty">Entraste con <b>${esc(st.ses.user.email)}</b>. Sal y entra con la cuenta de Google con la que activaste la caja de tu tienda.</p><div style="padding:0 14px 14px"><button class="btn p" data-a="salir">Entrar con otra cuenta</button></div>`)}</div></main>`;
 }
 function selHtml() {
   const T = S.tiendas, opt = (t) => `<option value="${esc(t.k)}" ${t.k === S.sel ? "selected" : ""}>${esc(t.label)}</option>`;
-  const one = T.act.length + T.otras.length === 1;
-  if (one) return `<div class="store one"><span class="lbl">Tienda</span><b>${esc(T.act[0].label)}</b></div>`;
-  return `<label class="store"><span class="lbl">Tienda</span><select id="sel">${T.act.length > 1 ? `<option value="todas" ${S.sel === "todas" ? "selected" : ""}>Todas mis tiendas (${T.act.length})</option>` : ""}${T.act.map(opt).join("")}${T.otras.length ? `<optgroup label="Sin ventas los últimos 60 días">${T.otras.map(opt).join("")}</optgroup>` : ""}</select></label>`;
+  if (T.act.length + T.otras.length === 1) return `<span class="sel one"><small>TIENDA</small>${esc(T.act[0].label)}</span>`;
+  return `<label class="sel"><small>TIENDA</small><select id="sel" aria-label="Tienda">${T.act.length > 1 ? `<option value="todas" ${S.sel === "todas" ? "selected" : ""}>Todas mis tiendas (${T.act.length})</option>` : ""}${T.act.map(opt).join("")}${T.otras.length ? `<optgroup label="Sin ventas los últimos 60 días">${T.otras.map(opt).join("")}</optgroup>` : ""}</select></label>`;
 }
 function paintMain() {
   const sel = S.sel, mes = S.mes, now = hoy().mes, M = (S.m[sel] || {})[mes], F = (S.f[sel] || {})[mes];
-  const top = `<div class="bar">${selHtml()}<div class="month" role="group" aria-label="Mes"><button class="nav" data-a="mesmenos" aria-label="Mes anterior">‹</button><b>${mesNom(mes)}</b><button class="nav" data-a="mesmas" aria-label="Mes siguiente" ${mes >= now ? "disabled" : ""}>›</button></div></div>`;
-  if (!M) { app().innerHTML = top + (S.err ? errHtml() : `<div class="skel" aria-label="Cargando"><i></i><i></i><i></i></div>`); return; }
+  const ph = `<div class="ph"><div><div class="crumb">MENÚ &nbsp;›&nbsp; MIS NÚMEROS</div><h1>Resultado del mes</h1></div><div class="acts">${selHtml()}<span class="mon" role="group" aria-label="Mes"><button data-a="mesmenos" aria-label="Mes anterior">‹</button><b>${esc(mesNom(mes))}</b><button data-a="mesmas" aria-label="Mes siguiente" ${mes >= now ? "disabled" : ""}>›</button></span><button class="btn" data-a="imprimir">Imprimir</button></div></div>`;
+  if (!M) { app().innerHTML = ph + `<main>${S.err ? errHtml() : `<div class="skel" aria-label="Cargando"><i></i><i></i><i></i></div>`}</main>`; return; }
   const C = cuentas(M, F, mes);
   // Si estabas escribiendo en un gasto fijo, se conserva lo escrito y el cursor al volver a pintar.
-  const a = document.activeElement, fx = a && a.closest && a.closest(".fx"), keep = fx ? { id: fx.dataset.id, k: a.dataset.k, v: a.value, s: a.selectionStart, e: a.selectionEnd } : null;
-  const hadV = !!$(".verdict", app());
-  app().innerHTML = top + `<div class="grid"><div class="col">${veredictoHtml(C)}${gananciaHtml(C)}${fijosHtml(C, F)}</div><div class="col">${flujoHtml(C)}${mesesHtml()}</div></div>`;
-  if (hadV) { const v = $(".verdict", app()); if (v) v.style.animation = "none"; } // la entrada se ve una sola vez, no en cada cambio
-  if (keep) { const el = $(`.fx[data-id="${keep.id}"] [data-k="${keep.k}"]`); if (el) { el.value = keep.v; el.focus(); try { el.setSelectionRange(keep.s, keep.e); } catch (e) {} } }
+  const a = document.activeElement, fx = a && a.closest && a.closest(".fxr"), keep = fx ? { id: fx.dataset.id, k: a.dataset.k, v: a.value, s: a.selectionStart, e: a.selectionEnd } : null;
+  const had = !!$(".visor", app());
+  app().innerHTML = ph + `<main>${stripHtml(C)}${visorHtml(C)}<div class="cols"><div class="col">${estadoHtml(C)}${fijosHtml(C, F)}</div><div class="col">${mediosHtml(C)}${flujoHtml(C)}${mesesHtml()}</div></div></main>`;
+  if (had) { const v = $(".visor", app()); if (v) v.style.animation = "none"; } // la entrada se ve una sola vez
+  if (keep) { const el = $(`.fxr[data-id="${keep.id}"] [data-k="${keep.k}"]`); if (el) { el.value = keep.v; el.focus(); try { el.setSelectionRange(keep.s, keep.e); } catch (e) {} } }
 }
-function veredictoHtml(C) {
-  if (C.vacio) return `<section class="verdict none"><span class="word">SIN VENTAS</span><p class="sub">No hay ventas de ${esc(mesNom(S.mes).toLowerCase())} en la nube.</p><p class="note">Si tu caja vendió, revisa que tenga internet y la nube conectada (Ajustes › Nube).</p></section>`;
+function stripHtml(C) {
+  const n = C.M.n;
+  return `<div class="strip"><div><small>VENTAS NETAS</small><b>${plain(C.ventas)}</b></div><div><small>UTILIDAD BRUTA</small><b>${plain(C.bruta)}</b></div><div><small>MARGEN BRUTO</small><b>${C.ventas ? C.margen.toFixed(1) + " %" : "—"}</b></div><div><small>TICKETS</small><b>${n.toLocaleString("es-PE")}</b></div><div><small>TICKET PROMEDIO</small><b>${n ? plain(C.ventas / n) : "—"}</b></div></div>`;
+}
+function visorHtml(C) {
+  const nom = MESES[+S.mes.slice(5) - 1];
+  if (C.vacio) return `<section class="visor none"><div class="l"><small>UTILIDAD NETA DE ${nom.toUpperCase()}</small><div class="big">S/ 0.00</div><p>No hay ventas de ${esc(nom)} en la nube. Si tu caja vendió, revisa que tenga internet y la nube conectada (Ajustes › Nube).</p></div><div class="st"><b>SIN VENTAS</b><span>Elige otro mes con ‹ ›</span></div></section>`;
   const azul = C.neta >= 0;
-  const ritmo = C.ritmo == null ? "" : `<p class="note">Van ${C.dia} de ${C.dias} días. Si sigue así, cierras el mes ${C.ritmo >= 0 ? `ganando <b>${money(C.ritmo)}</b>` : `perdiendo <b>${money(-C.ritmo)}</b>`}.</p>`;
-  return `<section class="verdict ${azul ? "azul" : "rojo"}">
-    <span class="word">${azul ? "EN AZUL" : "EN ROJO"}</span>
-    <p class="sub">${C.enCurso ? (azul ? "Vas ganando este mes" : "Vas perdiendo este mes") : azul ? `Ganaste en ${esc(MESES[+S.mes.slice(5) - 1])}` : `Perdiste en ${esc(MESES[+S.mes.slice(5) - 1])}`}</p>
-    <p class="amt num">${money(Math.abs(C.neta))}</p>
-    ${ritmo}
-    ${C.sinFijos ? `<a class="hint" href="#fijos">Aún no anotaste los gastos fijos de este mes (alquiler, luz…). Anótalos abajo para que la cuenta salga completa.</a>` : ""}
-  </section>`;
+  return `<section class="visor ${azul ? "azul" : "rojo"}"><div class="l">
+    <small>${C.enCurso ? `UTILIDAD NETA DEL MES · VAN ${C.dia} DE ${C.dias} DÍAS` : `UTILIDAD NETA DE ${nom.toUpperCase()}`}</small>
+    <div class="big">${azul ? "" : "−"}S/ ${NF.format(Math.abs(C.neta))}</div>
+    ${C.ritmo != null ? `<p>Si sigue así, ${esc(nom)} cierra ${C.ritmo >= 0 ? "con" : "con una pérdida de"} <b>S/ ${NF.format(Math.abs(C.ritmo))}</b> de utilidad neta.</p>` : `<p>${azul ? "Ganaste" : "Perdiste"} ${C.ventas ? pct(Math.abs(C.neta), C.ventas) : ""} de lo que vendiste.</p>`}
+    ${C.sinFijos && S.sel !== "todas" ? `<a class="hint" href="#fijos">Aún no anotaste los gastos fijos de ${esc(nom)} (alquiler, luz…): anótalos abajo.</a>` : ""}
+  </div><div class="st"><b>${azul ? "EN AZUL" : "EN ROJO"}</b><span>${azul ? "Ganas más de lo que gastas" : "Gastas más de lo que ganas"}</span></div></section>`;
 }
-const line = (lbl, v, cls = "", sub = "") => `<div class="ln ${cls}"><span class="l">${lbl}${sub ? `<small>${sub}</small>` : ""}</span><span class="v num">${v}</span></div>`;
-function gananciaHtml(C) {
-  const M = C.M, pct = C.ventas > 0 ? (C.sinCosto / C.ventas) * 100 : 0;
-  return `<section class="card">
-    <h2>Ganancia del mes</h2>
-    <div class="stmt">
-      ${line("Ventas", plain(C.ventas), "", `${M.n.toLocaleString("es-PE")} ${M.n === 1 ? "venta" : "ventas"}${M.ret ? ` · devoluciones −${plain(M.ret)}` : ""}${C.yapes ? ` · Yapes anotados ${plain(C.yapes)}` : ""}`)}
-      ${line("Costo de lo vendido", plain(-C.costo), "neg", "lo que te costó la mercadería que vendiste")}
-      ${line("Ganancia en productos", plain(C.bruta), "sum", `${C.margen} % de lo vendido`)}
-      ${line("Gastos de la caja", plain(-C.gastos), "neg", "pasajes, bolsas… anotados en Caja")}
-      ${line("Personal", plain(-C.personal), "neg", "sueldos y adelantos")}
-      ${line("Gastos fijos", plain(-C.fijosVan), "neg", C.enCurso && C.fijosMes ? `${C.dia} de ${C.dias} días de ${plain(C.fijosMes)} al mes` : "alquiler, luz, agua…")}
-      ${line(C.neta >= 0 ? "Ganaste" : "Perdiste", plain(C.neta), "total " + (C.neta >= 0 ? "azul" : "rojo"))}
-    </div>
-    ${pct >= 0.5 ? `<p class="warn">${money(C.sinCosto)} de lo vendido no tiene costo anotado (${pct < 10 ? pct.toFixed(1) : Math.round(pct)} %). Ponle costo a esos productos en la caja para que la ganancia salga exacta.</p>` : ""}
-    ${C.enCurso && C.fijosMes ? `<p class="foot">El mes aún no termina: de los gastos fijos se cuenta la parte de los días que van.</p>` : ""}
-  </section>`;
+const row = (l, v, o = {}) => `<tr class="${o.cls || ""}"><td>${l}${o.sub ? `<small>${o.sub}</small>` : ""}</td><td class="r n ${v < 0 ? "neg" : ""}">${plain(v)}</td>${o.pc === false ? "" : `<td class="r n pc">${o.pc != null ? o.pc : ""}</td>`}</tr>`;
+function estadoHtml(C) {
+  const M = C.M, V = C.ventas, p = (x) => pct(Math.abs(x), V), sc = V > 0 ? (C.sinCosto / V) * 100 : 0;
+  return tbl("ESTADO DE RESULTADOS", MES_UP(S.mes), `<table><thead><tr><th>CONCEPTO</th><th class="r">S/</th><th class="r">% VENTAS</th></tr></thead><tbody>
+    ${row("Ventas brutas", r2(M.total + C.yapes), { sub: `${M.n.toLocaleString("es-PE")} tickets${C.yapes ? ` · incluye Yapes anotados ${plain(C.yapes)}` : ""}`, pc: p(M.total + C.yapes) })}
+    ${row("Devoluciones", -M.ret, { pc: p(M.ret) })}
+    ${row("Ventas netas", V, { cls: "s", pc: p(V) })}
+    ${row("Costo de lo vendido", -C.costo, { sub: "lo que costó la mercadería que vendiste", pc: p(C.costo) })}
+    ${row("UTILIDAD BRUTA", C.bruta, { cls: "s", pc: p(C.bruta) })}
+    ${row("Gastos de caja", -C.gastos, { sub: "pasajes, bolsas… anotados en Caja", pc: p(C.gastos) })}
+    ${row("Personal", -C.personal, { sub: "sueldos y adelantos", pc: p(C.personal) })}
+    ${row("Gastos fijos", -C.fijosVan, { sub: C.enCurso && C.fijosMes ? `${C.dia} de ${C.dias} días de ${money(C.fijosMes)}` : "alquiler, luz, agua…", pc: p(C.fijosVan) })}
+    <tr class="tot ${C.neta >= 0 ? "" : "rojo"}"><td>UTILIDAD NETA</td><td class="r n">${plain(C.neta)}</td><td class="r n">${V ? pct(C.neta, V) : "—"}</td></tr>
+  </tbody></table>`, `${sc >= 0.5 ? `<div class="warn">${money(C.sinCosto)} de lo vendido no tiene costo anotado (${sc < 10 ? sc.toFixed(1) : Math.round(sc)} %). Ponle costo a esos productos en la caja para que la utilidad salga exacta.</div>` : ""}<div class="foot">Utilidad bruta = ventas netas − costo de lo vendido. Utilidad neta = utilidad bruta − gastos.${C.enCurso && C.fijosMes ? " El mes aún no termina: de los gastos fijos va la parte de los días que van." : ""}</div>`);
+}
+function mediosHtml(C) {
+  const P = C.M.pays || {}, N = C.M.pays_n || {}, tot = Object.values(P).reduce((a, v) => a + (+v || 0), 0) + C.yapes;
+  const ks = Object.keys(P).sort((a, b) => (a === "credito") - (b === "credito") || P[b] - P[a]);
+  if (!ks.length && !C.yapes) return tbl("MEDIOS DE PAGO", `COBRADO EN ${MESES[+S.mes.slice(5) - 1].toUpperCase()}`, `<p class="empty">Sin ventas en este mes.</p>`);
+  const nT = ks.reduce((a, k) => a + (+N[k] || 0), 0);
+  return tbl("MEDIOS DE PAGO", `COBRADO EN ${MESES[+S.mes.slice(5) - 1].toUpperCase()}`, `<table><thead><tr><th>MEDIO</th><th class="r">N.º</th><th class="r">S/</th><th class="r">%</th></tr></thead><tbody>
+    ${ks.map((k) => `<tr><td>${esc(MED[k] || k)}</td><td class="r n">${(+N[k] || 0).toLocaleString("es-PE")}</td><td class="r n">${plain(P[k])}</td><td class="r n pc">${pct(P[k], tot)}</td></tr>`).join("")}
+    ${C.yapes ? `<tr><td>Yapes anotados<small>en Caja, sin venta</small></td><td class="r n">—</td><td class="r n">${plain(C.yapes)}</td><td class="r n pc">${pct(C.yapes, tot)}</td></tr>` : ""}
+    <tr class="s"><td>Total</td><td class="r n">${nT.toLocaleString("es-PE")}</td><td class="r n">${plain(tot)}</td><td class="r n">100.0 %</td></tr>
+  </tbody></table>`, `<div class="foot">N.º = cuántos pagos hubo con cada medio (una venta con pago dividido cuenta en cada medio).</div>`);
 }
 function flujoHtml(C) {
-  const mx = Math.max(C.entro, C.salio, 1), w = (v) => Math.max(1.5, (v / mx) * 100).toFixed(1);
-  const ok = C.queda >= 0, notes = [];
-  if (C.fiado > 0) notes.push(`Fiaste ${money(C.fiado)} este mes: cuenta cuando te pagan.`);
+  const mx = Math.max(C.entro, C.salio, 1), w = (v) => Math.max(1.5, (v / mx) * 100).toFixed(1), ok = C.queda >= 0, notes = [];
+  if (C.fiado > 0) notes.push(`Fiaste ${money(C.fiado)} este mes: entra cuando te pagan.`);
   if (C.costo > 0 && C.prov < C.costo * 0.6) notes.push(`En la caja anotaste ${money(C.prov)} en pagos a proveedores, pero lo que vendiste costó ${money(C.costo)}. Si compras mercadería con plata de fuera de la caja, anótala en Proveedores (Llegó un proveedor › Caja central) para que esta cuenta salga bien.`);
   if (C.retiros || C.ingresos) notes.push(`No cuentan ${[C.retiros ? `los retiros (${money(C.retiros)})` : "", C.ingresos ? `los otros ingresos (${money(C.ingresos)})` : ""].filter(Boolean).join(" ni ")}: es tu plata que sale o entra de la caja.`);
-  return `<section class="card">
-    <h2>Plata que entró y salió</h2>
-    <div class="flow">
-      <div class="fl"><span class="l">Entró</span><span class="track"><i class="in" style="width:${w(C.entro)}%"></i></span><span class="v num">${plain(C.entro)}</span></div>
-      <div class="fl"><span class="l">Salió</span><span class="track"><i class="out" style="width:${w(C.salio)}%"></i></span><span class="v num">${plain(C.salio)}</span></div>
-    </div>
-    <div class="stmt">
-      ${line("Ventas cobradas", plain(C.cobradas), "", "efectivo, Yape, tarjeta… (sin fiados)")}
-      ${C.abonos ? line("Cobros de fiados", plain(C.abonos)) : ""}
-      ${C.yapes ? line("Yapes anotados", plain(C.yapes)) : ""}
-      ${line("Proveedores", plain(-C.prov), "neg", "pagos y compras anotadas")}
-      ${line("Gastos de la caja", plain(-C.gastos), "neg")}
-      ${line("Personal", plain(-C.personal), "neg")}
-      ${line("Gastos fijos", plain(-C.fijosVan), "neg")}
-      ${line(ok ? "Te quedó" : "Salió más de lo que entró", plain(C.queda), "total " + (ok ? "azul" : "rojo"))}
-    </div>
-    ${notes.map((n) => `<p class="warn">${esc(n)}</p>`).join("")}
-  </section>`;
+  const l = (t, v, sub) => `<tr><td>${t}${sub ? `<small>${sub}</small>` : ""}</td><td class="r n ${v < 0 ? "neg" : ""}">${plain(v)}</td><td class="bc"></td></tr>`;
+  return tbl("FLUJO DE CAJA", "PLATA QUE ENTRÓ Y SALIÓ", `<table><thead><tr><th>CONCEPTO</th><th class="r">S/</th><th class="bc"></th></tr></thead><tbody>
+    <tr class="grp"><td colspan="3">ENTRÓ</td></tr>
+    ${l("Cobros de ventas", C.cobradas, "efectivo, Yape, tarjeta… (sin fiados)")}
+    ${C.abonos ? l("Cobros de fiados", C.abonos) : ""}${C.yapes ? l("Yapes anotados", C.yapes) : ""}
+    <tr class="s"><td>Total que entró</td><td class="r n">${plain(C.entro)}</td><td class="bc"><div class="bar"><i style="width:${w(C.entro)}%"></i></div></td></tr>
+    <tr class="grp"><td colspan="3">SALIÓ</td></tr>
+    ${l("Proveedores", -C.prov, "pagos y compras anotadas")}${l("Gastos de caja", -C.gastos)}${l("Personal", -C.personal)}${l("Gastos fijos", -C.fijosVan)}
+    <tr class="s"><td>Total que salió</td><td class="r n">${plain(-C.salio)}</td><td class="bc"><div class="bar"><i class="out" style="width:${w(C.salio)}%"></i></div></td></tr>
+    <tr class="tot ${ok ? "" : "rojo"}"><td>${ok ? "TE QUEDÓ" : "SALIÓ MÁS DE LO QUE ENTRÓ"}</td><td class="r n">${plain(C.queda)}</td><td class="bc"></td></tr>
+  </tbody></table>`, notes.map((n) => `<div class="warn">${esc(n)}</div>`).join(""));
 }
 function fijosHtml(C, F) {
-  F = F || [];
+  F = F || []; const nom = MESES[+S.mes.slice(5) - 1].toUpperCase();
   if (S.sel === "todas") {
-    const por = {}; F.forEach((g) => { const t = tiendaDe(`${g.negocio_id}|${g.tienda}`); const n = t ? t.label : g.tienda; por[n] = r2((por[n] || 0) + (+g.monto || 0)); });
-    return `<section class="card" id="fijos"><h2>Gastos fijos de ${esc(MESES[+S.mes.slice(5) - 1])}</h2>${Object.keys(por).length ? `<div class="stmt">${Object.entries(por).map(([n, v]) => line(esc(n), plain(v))).join("")}${line("Total al mes", plain(C.fijosMes), "sum")}</div>` : `<p class="empty">Ninguna tienda tiene gastos fijos anotados en este mes.</p>`}<p class="foot">Para anotarlos, elige una tienda arriba.</p></section>`;
+    const por = {}; F.forEach((g) => { const t = tiendaDe(`${g.negocio_id}|${g.tienda}`), n = t ? t.label : g.tienda; por[n] = r2((por[n] || 0) + (+g.monto || 0)); });
+    return `<section class="tbl" id="fijos"><h2>GASTOS FIJOS · ${nom}<span>TODAS LAS TIENDAS</span></h2>${Object.keys(por).length ? `<table><thead><tr><th>TIENDA</th><th class="r">S/ AL MES</th></tr></thead><tbody>${Object.entries(por).map(([n, v]) => `<tr><td>${esc(n)}</td><td class="r n">${plain(v)}</td></tr>`).join("")}<tr class="s"><td>Total al mes</td><td class="r n">${plain(C.fijosMes)}</td></tr></tbody></table>` : `<p class="empty">Ninguna tienda tiene gastos fijos anotados en este mes.</p>`}<div class="foot">Para anotarlos, elige una tienda arriba.</div></section>`;
   }
-  const prev = ((S.f[S.sel] || {})[addM(S.mes, -1)]) || [];
-  const rows = F.map((g) => `<div class="fx" data-id="${g.id}"><input class="fn" value="${esc(g.nombre)}" maxlength="60" aria-label="Gasto" data-k="nombre"><label class="fm"><span>S/</span><input class="num" value="${(+g.monto).toFixed(2)}" inputmode="decimal" aria-label="Monto de ${esc(g.nombre)}" data-k="monto"></label><button class="x" data-a="fxdel" aria-label="Quitar ${esc(g.nombre)}">✕</button></div>`).join("");
-  const usados = new Set(F.map((g) => g.nombre.toLowerCase()));
-  return `<section class="card" id="fijos">
-    <h2>Gastos fijos de ${esc(MESES[+S.mes.slice(5) - 1])}</h2>
-    <p class="foot lead">Lo que pagas cada mes y no pasa por la caja.</p>
-    ${rows ? `<div class="fxs">${rows}</div>` : `<p class="empty">Aún no hay gastos fijos en este mes.</p>`}
-    ${!F.length && prev.length ? `<button class="btn sec wide" data-a="fxcopy">Usar los del mes pasado · ${money(prev.reduce((a, g) => a + (+g.monto || 0), 0))}</button>` : ""}
-    <div class="chips" role="group" aria-label="Agregar gasto">${RAPIDOS.filter((n) => !usados.has(n.toLowerCase())).map((n) => `<button class="chip" data-a="fxadd" data-n="${esc(n)}">+ ${esc(n)}</button>`).join("")}<button class="chip other" data-a="fxadd" data-n="">+ Otro</button></div>
-    ${F.length ? `<div class="fxtot"><span>Total al mes</span><b class="num">${money(C.fijosMes)}</b></div>` : ""}
-    ${S.aviso ? `<p class="saved">${esc(S.aviso)}</p>` : ""}
-  </section>`;
+  const prev = ((S.f[S.sel] || {})[addM(S.mes, -1)]) || [], usados = new Set(F.map((g) => g.nombre.toLowerCase()));
+  return `<section class="tbl fx" id="fijos"><h2>GASTOS FIJOS · ${nom}<span>FUERA DE LA CAJA</span></h2>
+    ${F.length ? `<table><thead><tr><th>CONCEPTO</th><th class="r">S/ AL MES</th><th class="fxx"></th></tr></thead><tbody>${F.map((g) => `<tr class="fxr" data-id="${g.id}"><td><input value="${esc(g.nombre)}" maxlength="60" aria-label="Gasto" data-k="nombre"></td><td class="fm"><span>S/</span><input value="${(+g.monto).toFixed(2)}" inputmode="decimal" aria-label="Monto de ${esc(g.nombre)}" data-k="monto"></td><td class="fxx"><button class="x" data-a="fxdel" aria-label="Quitar ${esc(g.nombre)}">✕</button></td></tr>`).join("")}
+      <tr class="s"><td>Total al mes</td><td class="r n">${plain(C.fijosMes)}</td><td class="fxx"></td></tr></tbody></table>` : `<p class="empty">Aún no hay gastos fijos en ${esc(MESES[+S.mes.slice(5) - 1])}. Anota el alquiler, la luz, el agua, internet o los impuestos que pagas cada mes.</p>`}
+    ${!F.length && prev.length ? `<div class="copy"><button class="btn p" data-a="fxcopy" style="width:100%">Usar los del mes pasado · ${money(prev.reduce((a, g) => a + (+g.monto || 0), 0))}</button></div>` : ""}
+    <div class="chips" role="group" aria-label="Agregar gasto">${RAPIDOS.filter((n) => !usados.has(n.toLowerCase())).map((n) => `<button class="chip" data-a="fxadd" data-n="${esc(n)}">+ ${esc(n)}</button>`).join("")}<button class="chip" data-a="fxadd" data-n="">+ Otro</button></div>
+    ${S.aviso ? `<p class="saved">${esc(S.aviso)}</p>` : ""}</section>`;
 }
 function mesesHtml() {
   const now = hoy().mes, rows = [];
@@ -252,12 +279,11 @@ function mesesHtml() {
     rows.push({ x, C });
   }
   if (rows.length < 2) return "";
-  const mx = Math.max(...rows.map((r) => Math.abs(r.C.neta)), 1), neg = rows.some((r) => r.C.neta < 0);
-  return `<section class="card">
-    <h2>Últimos meses</h2>
-    <div class="months ${neg ? "two" : ""}">${rows.map(({ x, C }) => { const a = C.neta >= 0, w = Math.max(1.5, (Math.abs(C.neta) / mx) * (neg ? 50 : 100)).toFixed(1);
-      return `<button class="mrow ${x === S.mes ? "on" : ""}" data-a="mesir" data-m="${x}" title="${esc(mesNom(x))}: ${a ? "ganaste" : "perdiste"} ${money(Math.abs(C.neta))}"><span class="ml">${esc(mesNom(x, true))}${x === now ? " <em>va</em>" : ""}${C.sinFijos ? `<small>sin gastos fijos</small>` : ""}</span><span class="track"><i class="${a ? "azul" : "rojo"}" style="width:${w}%"></i></span><span class="v num ${a ? "azul" : "rojo"}">${a ? "+" : "−"}${plain(Math.abs(C.neta))}</span></button>`; }).join("")}</div>
-  </section>`;
+  const mx = Math.max(...rows.map((r) => Math.abs(r.C.neta)), 1), two = rows.some((r) => r.C.neta < 0);
+  return tbl("ÚLTIMOS MESES", "UTILIDAD NETA", `<table class="meses"><thead><tr><th>MES</th><th class="r">VENTAS</th><th class="r">UTILIDAD NETA</th><th class="bc"></th></tr></thead><tbody>
+    ${rows.map(({ x, C }) => { const az = C.neta >= 0, w = Math.max(1.5, (Math.abs(C.neta) / mx) * (two ? 50 : 100)).toFixed(1);
+      return `<tr class="${x === S.mes ? "on" : ""}" data-a="mesir" data-m="${x}" tabindex="0" title="Ver ${esc(mesNom(x))}"><td>${esc(mesNom(x))}${x === now ? `<span class="tagx va">VA</span>` : ""}${C.sinFijos ? `<span class="tagx">SIN FIJOS</span>` : ""}</td><td class="r n">${plain(C.ventas)}</td><td class="r n ${az ? "az" : "rj"}">${plain(C.neta)}</td><td class="bc"><div class="bar ${two ? "two" : ""}"><i class="${az ? "azul" : "rojo"}" style="width:${w}%"></i></div></td></tr>`; }).join("")}
+  </tbody></table>`, `<div class="foot">Toca un mes para verlo.</div>`);
 }
 
 /* ---------- acciones ---------- */
@@ -267,7 +293,9 @@ async function cargar(force) {
     if (!S.tiendas) { paint(); await loadTiendas(); }
     if (!S.sel) return paint();
     paint();
+    const t0 = S.t[S.sel] ? S.t[S.sel][S.mes] : 0;
     await loadMeses(S.sel, S.mes, force);
+    if ((S.t[S.sel] || {})[S.mes] !== t0) S.at = Date.now();
   } catch (e) { if (String(e.message) !== "auth") S.err = navigator.onLine ? "Revisa tu internet e intenta otra vez." : "No hay internet. Conéctate e intenta otra vez."; }
   paint();
 }
@@ -278,13 +306,13 @@ async function fxAdd(nombre) {
   try {
     const r = await sb("gastos_fijos", { method: "POST", headers: { Prefer: "return=representation" }, body: { negocio_id: t.negocio_id, tienda: t.tienda, mes: S.mes, nombre: nombre || "Otro gasto", monto: 0 } });
     fxList().push(r[0]); paint();
-    const row = $(`.fx[data-id="${r[0].id}"]`); if (row) { const i = row.querySelector(nombre ? '[data-k="monto"]' : '[data-k="nombre"]'); i.focus(); i.select(); }
+    const tr = $(`.fxr[data-id="${r[0].id}"]`); if (tr) { const i = tr.querySelector(nombre ? '[data-k="monto"]' : '[data-k="nombre"]'); i.focus(); i.select(); }
   } catch (e) { avisar("No se pudo guardar. Revisa tu internet."); paint(); }
 }
 async function fxSave(input) {
-  const row = input.closest(".fx"), id = +row.dataset.id, g = fxList().find((x) => x.id === id); if (!g) return;
+  const tr = input.closest(".fxr"), id = +tr.dataset.id, g = fxList().find((x) => x.id === id); if (!g) return;
   const k = input.dataset.k, v = k === "monto" ? r2(Math.max(0, num(input.value))) : (input.value.trim() || "Otro gasto").slice(0, 60);
-  if (k === "monto") input.value = v.toFixed(2); else input.value = v;
+  input.value = k === "monto" ? v.toFixed(2) : v;
   if (g[k] == v) return;
   const old = g[k]; g[k] = v;
   try { await sb(`gastos_fijos?id=eq.${id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: { [k]: v } }); avisar("Guardado ✓"); }
@@ -304,36 +332,42 @@ async function fxCopy() {
     fxList().push(...r); avisar("Listo: copiados del mes pasado ✓"); paint();
   } catch (e) { avisar("No se pudo copiar. Revisa tu internet."); paint(); }
 }
-function irMes(m) {
-  const now = hoy().mes; if (m > now) m = now;
-  S.mes = m; paint(); cargar();
-}
+function irMes(m) { const now = hoy().mes; if (m > now) m = now; S.mes = m; paint(); cargar(); }
+function menu(on) { S.menu = on == null ? !S.menu : on; paintMenu(); if (S.menu) { const f = $("#mnu .mk"); if (f && document.documentElement.classList.contains("kbd")) f.focus(); } }
 
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-a]"); if (!b || b.disabled) return;
   const a = b.dataset.a;
+  if (a === "menu") return menu();
+  if (S.menu && a !== "fxadd") menu(false);
   if (a === "entrar") login();
   else if (a === "salir") logout();
-  else if (a === "reintentar") cargar(true);
+  else if (a === "reintentar" || a === "actualizar") cargar(true);
+  else if (a === "imprimir") setTimeout(() => window.print(), 50);
   else if (a === "mesmenos") irMes(addM(S.mes, -1));
   else if (a === "mesmas") irMes(addM(S.mes, 1));
   else if (a === "mesir") { irMes(b.dataset.m); window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
   else if (a === "fxadd") fxAdd(b.dataset.n);
-  else if (a === "fxdel") fxDel(+b.closest(".fx").dataset.id);
+  else if (a === "fxdel") fxDel(+b.closest(".fxr").dataset.id);
   else if (a === "fxcopy") fxCopy();
 });
 document.addEventListener("change", (e) => {
   if (e.target.id === "sel") { S.sel = e.target.value; st.sel = S.sel; store(); cargar(); }
-  else if (e.target.closest(".fx")) fxSave(e.target);
+  else if (e.target.closest(".fxr")) fxSave(e.target);
 });
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && e.target.closest(".fx")) { e.preventDefault(); e.target.blur(); }
+  document.documentElement.classList.add("kbd");
+  if (e.key === "Escape" && S.menu) { menu(false); $(".mn").focus(); return; }
+  if (e.key === "Enter" && e.target.closest(".fxr")) { e.preventDefault(); e.target.blur(); return; }
+  if (e.key === "Enter" && e.target.matches("tr[data-a=mesir]")) { e.target.click(); return; }
   if (e.target.closest("input,select,textarea")) return;
-  if (e.key === "ArrowLeft") irMes(addM(S.mes, -1));
-  else if (e.key === "ArrowRight" && S.mes < hoy().mes) irMes(addM(S.mes, 1));
+  if (e.key === "ArrowLeft" && st.ses && S.sel) irMes(addM(S.mes, -1));
+  else if (e.key === "ArrowRight" && st.ses && S.sel && S.mes < hoy().mes) irMes(addM(S.mes, 1));
 });
-// Al volver a la pestaña después de un rato, se trae lo último del mes en curso.
+document.addEventListener("pointerdown", () => document.documentElement.classList.remove("kbd"));
+// Al volver a la pestaña, se trae lo último del mes en curso (cada 3 minutos como máximo).
 document.addEventListener("visibilitychange", () => { if (!document.hidden && st.ses && S.sel && S.mes === hoy().mes) cargar(); });
+window.addEventListener("online", paintBar); window.addEventListener("offline", paintBar);
 
 catchRedirect();
 if (st.ses) cargar(); else paint();
