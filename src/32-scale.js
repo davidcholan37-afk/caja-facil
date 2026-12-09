@@ -118,7 +118,7 @@ function weighOk() {
   const total = w.mode === "add" ? r3(w.have + kg) : kg;
   if (setLine(p.id, "", total)) {
     const l = DB.cart.items.find((i) => lineKey(i.id, i.pres) === lineKey(p.id, ""));
-    if (l) { if (pk !== p.price) l.pr = pk; else delete l.pr; save(); paintSale(); }
+    if (l) { if (pk !== p.price) l.pr = pk; else delete l.pr; saveCart(); paintSale(); } // solo cambió el ticket: antes save() reescribía productos y ventas
     ui.w = null; closeModal();
   }
 }

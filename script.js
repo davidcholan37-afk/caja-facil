@@ -315,6 +315,18 @@ async function loadDB() {
 }
 
 /* ---------- ayudas de datos ---------- */
+// Los n primeros de a.sort(cmp).slice(0, n), en el mismo orden (también en empates), sin ordenar toda la lista:
+// con los 6 600 productos de la NCR, ordenar todo con localeCompare en cada venta era lo más lento de Vender.
+function topN(a, cmp, n) {
+  const out = [];
+  for (let j = 0; j < a.length; j++) {
+    const x = a[j];
+    if (out.length === n && cmp(x, out[n - 1]) >= 0) continue;
+    let i = out.length; while (i > 0 && cmp(x, out[i - 1]) < 0) i--;
+    out.splice(i, 0, x); if (out.length > n) out.pop();
+  }
+  return out;
+}
 // Producto por id con un índice (antes recorría los 6 000+ productos en cada búsqueda: ticket, cobro, kardex…).
 // Se rehace si cambia la lista o los datos (DBV); si algo no está en el índice, se busca como antes.
 let prodIdx = { a: null, n: -1, v: -1, m: null };
@@ -598,10 +610,14 @@ function toast(msg, long) {
 /* ---------- ventanas ---------- */
 let modalBack = null;
 function openModal(html, cls = "") {
-  const m = $("#modal"); if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  // El foco se suelta antes solo si está dentro de la ventana que se reemplaza; si está afuera (el buscador), después de
+  // poner la ventana: así el navegador calcula los estilos una sola vez y no dos (mega optimización, 8 dic 2026).
+  const m = $("#modal"), ae = document.activeElement, dentro = !!(ae && ae !== document.body && m.contains(ae));
+  if (dentro && ae.blur) ae.blur();
   ui.mk = "";
   const sh = $(".sheet", m), st = m.hidden ? 0 : sh.scrollTop; sh.className = "sheet " + cls; sh.innerHTML = html; m.hidden = false; if (st) sh.scrollTop = 0;
   document.body.classList.add("noscroll");
+  if (!dentro && ae && ae !== document.body && ae.blur) ae.blur();
   const f = $("[autofocus]", m); if (f && (DESK() || f.dataset.mfocus !== undefined)) setTimeout(() => { f.focus(); if (f.select && f.value) f.select(); }, 60);
 }
 // Al cerrar con el mouse o el dedo, el fondo oscuro se desvanece en 160 ms (antes desaparecía de golpe junto con la
@@ -1089,7 +1105,7 @@ function topIds() {
   topMemo = { k, v: topPick(m), m, a, n, day, lid: last ? last.id : null }; return topMemo.v;
 }
 function topAdd(m, a, i0, from) {
-  for (let j = i0; j < a.length; j++) { const x = a[j]; if (x.void || x.date < from) continue; x.items.forEach((i) => { if (!i.quick) m[i.id] = (m[i.id] || 0) + i.qty * (i.f || 1); }); }
+  for (let j = i0; j < a.length; j++) { const x = a[j]; if (x.void || x.date < from) continue; const it = x.items; for (let k = 0; k < it.length; k++) { const i = it[k]; if (!i.quick) m[i.id] = (m[i.id] || 0) + i.qty * (i.f || 1); } }
 }
 // Los 18 con más unidades, en el mismo orden que antes (ordenar de mayor a menor; con empate, el que aparece primero).
 function topPick(m) {
@@ -1144,13 +1160,14 @@ const VIT_SETS = [
 ];
 const vitFotos = () => VIT_SETS[Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5) % VIT_SETS.length];
 let quickMemo = { k: "", v: [] };
+// Orden de los accesos «sin código»: favoritos, luego los más vendidos (en su orden) y luego por nombre.
+const quickCmp = (tops) => { const ti = new Map(tops.map((id, i) => [id, i + 1])); return (a, b) => ((b.fav ? 1 : 0) - (a.fav ? 1 : 0)) || ((ti.get(a.id) || 999) - (ti.get(b.id) || 999)) || cmpEs(a.name, b.name); };
 function vitHome() {
   const lines = cartLines(), cur = lines.find(({ l }) => lineKey(l.id, l.pres) === ui.sel) || lines[lines.length - 1];
   const tops = topIds();
   // Los accesos «sin código» solo cambian si cambian los productos o las ventas: antes se ordenaban los 6 600 productos de la NCR en cada venta.
   const qk = DBV + "|" + topMemo.k;
-  if (quickMemo.k !== qk) quickMemo = { k: qk, v: DB.products.filter((p) => p.on !== false && (!p.code || p.code.length <= 5))
-    .sort((a, b) => ((b.fav ? 1 : 0) - (a.fav ? 1 : 0)) || ((tops.indexOf(a.id) + 1 || 999) - (tops.indexOf(b.id) + 1 || 999)) || cmpEs(a.name, b.name)).slice(0, 10) };
+  if (quickMemo.k !== qk) quickMemo = { k: qk, v: topN(DB.products.filter((p) => p.on !== false && (!p.code || p.code.length <= 5)), quickCmp(tops), 10) };
   const quick = quickMemo.v;
 
   const tiles = vitFotos().map((k) => { const s = FB(k); return `<i${s ? ` style="background-image:url('${s}')"` : ""}></i>`; }).join("");
@@ -1172,8 +1189,7 @@ let quickMemoS = { k: "", v: [] };
 function scanHome() {
   const lines = cartLines(), cur = lines.find(({ l }) => lineKey(l.id, l.pres) === ui.sel) || lines[lines.length - 1];
   const tops = topIds(), qk = "s|" + DBV + "|" + topMemo.k;
-  if (quickMemoS.k !== qk) quickMemoS = { k: qk, v: DB.products.filter((p) => p.on !== false && (!p.code || p.code.length <= 5))
-    .sort((a, b) => ((b.fav ? 1 : 0) - (a.fav ? 1 : 0)) || ((tops.indexOf(a.id) + 1 || 999) - (tops.indexOf(b.id) + 1 || 999)) || cmpEs(a.name, b.name)).slice(0, 18) };
+  if (quickMemoS.k !== qk) quickMemoS = { k: qk, v: topN(DB.products.filter((p) => p.on !== false && (!p.code || p.code.length <= 5)), quickCmp(tops), 18) };
   const quick = quickMemoS.v;
   const last = cur ? `<div class="lastp ${ui.bump ? "fresh" : ""}">${cur.r.p ? pinHtml(cur.r.p) : ""}<small>Último</small><b class="ln1">${esc(cur.r.name)}</b><span class="ln2 num">${fmtQ(cur.l.qty)}${unitTxt(cur.r)} × ${money(cur.r.price)}</span><b class="ln3 num">${money(r2(cur.r.price * cur.l.qty))}</b></div>`
     : `<div class="lastp idle">${svg("scan")}<b class="ln1">Escanea un producto</b></div>`;
@@ -1456,13 +1472,16 @@ function payRcHtml() {
 // Cobro «Oracle Xstore» (David, 7 dic 2026): en PC con tema claro el cobro se pone justo encima de la columna de la derecha
 // (vitrina + botones de pago) y el ticket de verdad queda a la vista a la izquierda. Aquí solo se mide dónde va; el resto es CSS
 // (bloque «Cobro «Oracle Xstore»» de style.css). Sin Vender a la vista, en celular o en oscuro sale la ventana de siempre.
+// Las medidas van en #modal (antes en <html>: cambiar una variable de <html> hacía recalcular el estilo de TODA la pantalla
+// dos veces al abrir el cobro) y solo se vuelven a poner si cambiaron (mega optimización, 8 dic 2026).
+let payPP = "";
 function payPlace() {
-  const H = document.documentElement, L = $(".pos > section.left"), B = $(".pos .paybox");
+  const H = document.documentElement, M = $("#modal"), L = $(".pos > section.left"), B = $(".pos .paybox");
   const l = L && L.getBoundingClientRect(), b = B && B.getBoundingClientRect();
   if (!l || !b || !l.width || !b.height || innerWidth < 960 || H.dataset.theme === "dark") { H.classList.remove("payin"); return; }
-  H.style.setProperty("--px", l.left + "px"); H.style.setProperty("--py", l.top + "px");
-  H.style.setProperty("--pw", l.width + "px"); H.style.setProperty("--ph", Math.max(l.height, b.bottom - l.top) + "px");
-  H.classList.add("payin");
+  const v = [l.left, l.top, l.width, Math.max(l.height, b.bottom - l.top)].map((x) => x + "px"), k = v.join();
+  if (payPP !== k || !M.style.getPropertyValue("--px")) { payPP = k; ["--px", "--py", "--pw", "--ph"].forEach((n, i) => M.style.setProperty(n, v[i])); }
+  if (!H.classList.contains("payin")) H.classList.add("payin");
 }
 addEventListener("resize", () => { if ($("#modal .sheet.paym")) payPlace(); });
 function paintPay() {
@@ -2017,7 +2036,7 @@ function weighOk() {
   const total = w.mode === "add" ? r3(w.have + kg) : kg;
   if (setLine(p.id, "", total)) {
     const l = DB.cart.items.find((i) => lineKey(i.id, i.pres) === lineKey(p.id, ""));
-    if (l) { if (pk !== p.price) l.pr = pk; else delete l.pr; save(); paintSale(); }
+    if (l) { if (pk !== p.price) l.pr = pk; else delete l.pr; saveCart(); paintSale(); } // solo cambió el ticket: antes save() reescribía productos y ventas
     ui.w = null; closeModal();
   }
 }
@@ -2709,7 +2728,8 @@ VIEWS.prod = function viewProducts(v) {
       <button class="btn sec sm" data-a="prodmas">Más</button>${can("precios") ? `<button class="btn sm" data-a="pnew">+ Nuevo producto</button>` : ""}</div></div>
     <div class="seg tabs2">${T.map(([k, l]) => `<button class="${ui.ptab === k ? "on" : ""}" data-a="ptab" data-t="${k}">${l}</button>`).join("")}</div>
     <div id="pbody"></div>`;
-  { const on = $(".tabs2 .on"); if (on && on.scrollIntoView) on.scrollIntoView({ inline: "center", block: "nearest" }); }
+  // La pestaña elegida se centra cuando ya está todo pintado (antes forzaba a medir la pantalla a medio dibujar).
+  requestAnimationFrame(() => { const on = $(".tabs2 .on"), t = on && on.parentNode; if (on && t && t.scrollWidth > t.clientWidth + 1) on.scrollIntoView({ inline: "center", block: "nearest" }); });
   if (ui.ptab === "kx") return paintKardex();
   if (ui.ptab === "low") return paintLow();
   if (ui.ptab === "exp") return paintExp();
@@ -2957,7 +2977,7 @@ function paintKardex() {
   if (q && sug) {
     // Palabras en cualquier orden y a medias: «glori roj» o «roja gloria» encuentran «GLORIA ROJA».
     const pinta = () => { const v = norm(q.value.trim()); if (!v || (pp && q.value === pp.name)) { sug.hidden = true; return; }
-      const l = DB.products.filter((p) => nameHit(p.name, v)).sort((a, b) => nameRank(a.name, v) - nameRank(b.name, v) || cmpEs(a.name, b.name)).slice(0, 12);
+      const l = topN(DB.products.filter((p) => nameHit(p.name, v)), (a, b) => nameRank(a.name, v) - nameRank(b.name, v) || cmpEs(a.name, b.name), 12);
       sug.innerHTML = l.map((p, i) => `<button type="button" class="kxs${i ? "" : " on"}" data-a="kxpick" data-id="${p.id}">${esc(p.name)}</button>`).join("") || `<span class="muted">Ningún producto se llama así</span>`; sug.hidden = false; };
     q.addEventListener("input", () => { if (!q.value.trim() && ui.kxp) { ui.kxp = ""; render(); return; } pinta(); });
     q.addEventListener("keydown", (e) => { const bs = $$("#kxsug .kxs"); if (!bs.length || sug.hidden) return; let k = bs.findIndex((b) => b.classList.contains("on"));

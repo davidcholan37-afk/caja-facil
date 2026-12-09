@@ -202,10 +202,14 @@ function toast(msg, long) {
 /* ---------- ventanas ---------- */
 let modalBack = null;
 function openModal(html, cls = "") {
-  const m = $("#modal"); if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  // El foco se suelta antes solo si está dentro de la ventana que se reemplaza; si está afuera (el buscador), después de
+  // poner la ventana: así el navegador calcula los estilos una sola vez y no dos (mega optimización, 8 dic 2026).
+  const m = $("#modal"), ae = document.activeElement, dentro = !!(ae && ae !== document.body && m.contains(ae));
+  if (dentro && ae.blur) ae.blur();
   ui.mk = "";
   const sh = $(".sheet", m), st = m.hidden ? 0 : sh.scrollTop; sh.className = "sheet " + cls; sh.innerHTML = html; m.hidden = false; if (st) sh.scrollTop = 0;
   document.body.classList.add("noscroll");
+  if (!dentro && ae && ae !== document.body && ae.blur) ae.blur();
   const f = $("[autofocus]", m); if (f && (DESK() || f.dataset.mfocus !== undefined)) setTimeout(() => { f.focus(); if (f.select && f.value) f.select(); }, 60);
 }
 // Al cerrar con el mouse o el dedo, el fondo oscuro se desvanece en 160 ms (antes desaparecía de golpe junto con la

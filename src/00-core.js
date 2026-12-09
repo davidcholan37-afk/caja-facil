@@ -297,6 +297,18 @@ async function loadDB() {
 }
 
 /* ---------- ayudas de datos ---------- */
+// Los n primeros de a.sort(cmp).slice(0, n), en el mismo orden (también en empates), sin ordenar toda la lista:
+// con los 6 600 productos de la NCR, ordenar todo con localeCompare en cada venta era lo más lento de Vender.
+function topN(a, cmp, n) {
+  const out = [];
+  for (let j = 0; j < a.length; j++) {
+    const x = a[j];
+    if (out.length === n && cmp(x, out[n - 1]) >= 0) continue;
+    let i = out.length; while (i > 0 && cmp(x, out[i - 1]) < 0) i--;
+    out.splice(i, 0, x); if (out.length > n) out.pop();
+  }
+  return out;
+}
 // Producto por id con un índice (antes recorría los 6 000+ productos en cada búsqueda: ticket, cobro, kardex…).
 // Se rehace si cambia la lista o los datos (DBV); si algo no está en el índice, se busca como antes.
 let prodIdx = { a: null, n: -1, v: -1, m: null };

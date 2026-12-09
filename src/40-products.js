@@ -32,7 +32,8 @@ VIEWS.prod = function viewProducts(v) {
       <button class="btn sec sm" data-a="prodmas">Más</button>${can("precios") ? `<button class="btn sm" data-a="pnew">+ Nuevo producto</button>` : ""}</div></div>
     <div class="seg tabs2">${T.map(([k, l]) => `<button class="${ui.ptab === k ? "on" : ""}" data-a="ptab" data-t="${k}">${l}</button>`).join("")}</div>
     <div id="pbody"></div>`;
-  { const on = $(".tabs2 .on"); if (on && on.scrollIntoView) on.scrollIntoView({ inline: "center", block: "nearest" }); }
+  // La pestaña elegida se centra cuando ya está todo pintado (antes forzaba a medir la pantalla a medio dibujar).
+  requestAnimationFrame(() => { const on = $(".tabs2 .on"), t = on && on.parentNode; if (on && t && t.scrollWidth > t.clientWidth + 1) on.scrollIntoView({ inline: "center", block: "nearest" }); });
   if (ui.ptab === "kx") return paintKardex();
   if (ui.ptab === "low") return paintLow();
   if (ui.ptab === "exp") return paintExp();
@@ -280,7 +281,7 @@ function paintKardex() {
   if (q && sug) {
     // Palabras en cualquier orden y a medias: «glori roj» o «roja gloria» encuentran «GLORIA ROJA».
     const pinta = () => { const v = norm(q.value.trim()); if (!v || (pp && q.value === pp.name)) { sug.hidden = true; return; }
-      const l = DB.products.filter((p) => nameHit(p.name, v)).sort((a, b) => nameRank(a.name, v) - nameRank(b.name, v) || cmpEs(a.name, b.name)).slice(0, 12);
+      const l = topN(DB.products.filter((p) => nameHit(p.name, v)), (a, b) => nameRank(a.name, v) - nameRank(b.name, v) || cmpEs(a.name, b.name), 12);
       sug.innerHTML = l.map((p, i) => `<button type="button" class="kxs${i ? "" : " on"}" data-a="kxpick" data-id="${p.id}">${esc(p.name)}</button>`).join("") || `<span class="muted">Ningún producto se llama así</span>`; sug.hidden = false; };
     q.addEventListener("input", () => { if (!q.value.trim() && ui.kxp) { ui.kxp = ""; render(); return; } pinta(); });
     q.addEventListener("keydown", (e) => { const bs = $$("#kxsug .kxs"); if (!bs.length || sug.hidden) return; let k = bs.findIndex((b) => b.classList.contains("on"));
