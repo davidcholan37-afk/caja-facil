@@ -4310,3 +4310,52 @@ html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqfin) > .arq
 #pe .pmk b{display:block;font-size:13.5px;margin-bottom:2px}
 #pe .pmkh{margin:2px 0 4px;font-size:12.5px;min-height:1em}
 #pe input[readonly][data-f=cost]{background:var(--s1,#F2F3F5);color:var(--t2,#4A5057);cursor:default}
+.pvtabs{margin:0 0 12px}
+.pvgo{cursor:pointer}
+.pvgo small i{font-style:normal;color:var(--ac);margin-left:6px}
+.pvpf{flex-wrap:wrap;margin:0 0 12px}
+.pvpdt{position:relative;display:inline-flex;align-items:center;min-height:48px;padding:0 14px;border-radius:12px;background:var(--s1);box-shadow:0 0 0 1px var(--hl2);color:var(--t1);font:700 14px var(--f,inherit);cursor:pointer}
+.pvpdt.on{background:var(--fv,#0F4D32);color:#fff;box-shadow:none}
+.pvpdt input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.pvsum.pvp5{grid-template-columns:1.3fr 1fr 1fr 1fr .6fr}
+.pvpcard{padding:0!important;overflow:hidden}
+.pvptbl td{vertical-align:middle}
+.pvptbl .pvph{white-space:nowrap;color:var(--t2)}
+.pvptbl .pvpn b{font-weight:700}
+.pvptbl .pvpn small{display:block;color:var(--t3);font-size:12px}
+.pvptbl .pvpmm{display:none!important}
+.pvptbl .pvpm{display:inline-block;padding:2px 8px;border-radius:6px;font-weight:700;font-size:12px;background:var(--s3);white-space:nowrap}
+.pvptbl .pvpa{font-weight:700;white-space:nowrap}
+.pvptbl tr.click{cursor:pointer}
+.pvptbl .pvpday td{font-weight:800;background:var(--s3)}
+.pvptbl tfoot td{font-weight:800;border-top:2px solid var(--hl2)}
+.pvpempty{margin-top:8px}
+@media (max-width:959px){.pvsum.pvp5{grid-template-columns:1fr 1fr}
+.pvsum.pvp5 .pvptot{grid-column:1/-1}
+.pvptbl .pvpt,.pvptbl .pvpu,.pvptbl .pvpx{display:none}
+.pvptbl .pvpmm{display:block!important}
+.pvptbl td,.pvptbl th{padding:8px 6px}
+.pvpf button,.pvpdt{flex:1 1 auto;justify-content:center}}
+@media (min-width:960px){html:not([data-theme=dark]) body[data-tab=prov] main#view#view#view#view .pvpdt{height:48px;padding:0 16px;border-radius:4px;background:#fff;color:#1B2128;box-shadow:inset 0 0 0 1px #C2CAD2;font:700 15px var(--f)}
+html:not([data-theme=dark]) body[data-tab=prov] main#view#view#view#view .pvpdt.on{background:#1F5FAD;color:#fff;box-shadow:none}
+html:not([data-theme=dark]) body[data-tab=prov] main#view#view#view#view .pvsum.pvp5 .pvptot{background:#2B3138!important}
+html:not([data-theme=dark]) body[data-tab=prov] main#view#view#view#view .pvsum.pvp5 .pvptot small{color:#AEB8C2!important}
+html:not([data-theme=dark]) body[data-tab=prov] main#view#view#view#view .pvsum.pvp5 .pvptot b{color:#fff!important}
+html:not([data-theme=dark]) body[data-tab=prov] main#view#view#view#view .card.pvpcard:not(.x1):not(.x2):not(.x3):not(.x4){padding:0!important;border:0!important;border-radius:4px!important;background:#fff!important;box-shadow:inset 0 0 0 1px #D5DBE1!important}
+html:not([data-theme=dark]) body[data-tab=prov] main#view#view#view#view .pvptbl{font-size:15px}
+html:not([data-theme=dark]) body[data-tab=prov] main#view#view#view#view .pvptbl th{background:#2B3138;color:#fff;font:800 11px var(--f);letter-spacing:.08em;text-transform:uppercase;padding:10px 12px;border:0}
+html:not([data-theme=dark]) body[data-tab=prov] main#view#view#view#view .pvptbl td{height:46px;padding:0 12px;border:0;border-top:1px solid #E3E7EB;color:#1B2128;font-weight:600}
+html:not([data-theme=dark]) body[data-tab=prov] main#view#view#view#view .pvptbl tbody tr:nth-child(even) td{background:#F3F5F7}
+html:not([data-theme=dark]) body[data-tab=prov] main#view#view#view#view .pvptbl tbody tr.click:hover td{background:#E8EEF6}
+html:not([data-theme=dark]) body[data-tab=prov] main#view#view#view#view .pvptbl .pvph{font:600 14px "Geist Mono",ui-monospace,monospace;color:#5E6873;width:110px}
+html:not([data-theme=dark]) body[data-tab=prov] main#view#view#view#view .pvptbl .pvpa{font:700 16px "Geist Mono",ui-monospace,monospace}
+html:not([data-theme=dark]) body[data-tab=prov] main#view#view#view#view .pvptbl .pvpm{border-radius:3px;background:#E8EEF6;color:#1F5FAD}
+html:not([data-theme=dark]) body[data-tab=prov] main#view#view#view#view .pvptbl .pvpm.md-central{background:#FFF1DE;color:#9A4A00}
+html:not([data-theme=dark]) body[data-tab=prov] main#view#view#view#view .pvptbl .pvpm.md-yape{background:#F1E8FB;color:#6B2FA8}
+html:not([data-theme=dark]) body[data-tab=prov] main#view#view#view#view .pvptbl .pvpm.md-plin{background:#E3F4FA;color:#0E6A86}
+html:not([data-theme=dark]) body[data-tab=prov] main#view#view#view#view .pvptbl .pvpday td{height:38px;background:#E6E9ED!important;font:800 13px var(--f);color:#1B2128;border-top:1px solid #C2CAD2}
+html:not([data-theme=dark]) body[data-tab=prov] main#view#view#view#view .pvptbl .pvpday td.num{font:800 15px "Geist Mono",ui-monospace,monospace}
+html:not([data-theme=dark]) body[data-tab=prov] main#view#view#view#view .pvptbl tfoot td{height:48px;background:#E6E9ED;font:800 14px var(--f);border-top:1px solid #C2CAD2}
+html:not([data-theme=dark]) body[data-tab=prov] main#view#view#view#view .pvptbl tfoot td.num{font:800 18px "Geist Mono",ui-monospace,monospace}
+html:not([data-theme=dark]) body[data-tab=prov] main#view#view#view#view .pvgo small i{color:#1F5FAD}
+html:not([data-theme=dark]) body[data-tab=prov] main#view#view#view#view .pvgo:hover{background:#F3F6FA!important}}

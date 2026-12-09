@@ -3823,6 +3823,7 @@ function pvFilter() {
 VIEWS.prov = function viewProv(v) {
   if (ui.ps && !supp(ui.ps)) ui.ps = null;
   if (ui.ps) return provDetail(v, supp(ui.ps));
+  if (ui.pvTab === "pagos" && DB.supp.length) return provPagos(v);
   const list = DB.supp.slice().sort((a, b) => suppBal(b) - suppBal(a) || cmpEs(a.name, b.name));
   const debt = suppTotalDebt(), owing = DB.supp.filter((s) => suppBal(s) > 0).length, mes = dkey().slice(0, 7);
   const hoy = r2(DB.sm.filter((x) => (x.type === "pago" || x.type === "compra") && x.date === dkey()).reduce((a, x) => a + x.amt, 0));
@@ -3836,12 +3837,62 @@ VIEWS.prov = function viewProv(v) {
       <div class="pvacts">${b > 0 ? `<button class="pvb pay" data-a="pspayall" data-id="${s.id}">${pvI("pay")}Pagar</button><button class="pvb abo" data-a="pspay" data-id="${s.id}">${pvI("abono")}Abonar</button>` : `<button class="pvb fio" data-a="pspay" data-id="${s.id}">${pvI("pay")}Pagar</button>`}</div></div>`;
   };
   v.innerHTML = `<div class="ph"><h1>Proveedores</h1><button class="btn sm" data-a="psnew">${svg("plus", "bi")}Nuevo proveedor</button></div>
-    ${list.length ? `<button class="pvllego" data-a="llego">${pvI("truck")}<span>Llegó un proveedor</span><small>anota lo que dejó y lo que le pagas, de una</small></button><div class="pvsum"><div class="card pvs ${debt > 0 ? "big" : ""}"><small>Debes en total${owing ? ` · ${owing} ${owing === 1 ? "proveedor" : "proveedores"}` : ""}</small><b class="num">${money(debt)}</b></div><div class="card pvs"><small>Pagado hoy</small><b class="num">${money(hoy)}</b></div><div class="card pvs"><small>Te fiaron este mes</small><b class="num">${money(fiado)}</b></div></div>
+    ${list.length ? `${pvTabs()}<button class="pvllego" data-a="llego">${pvI("truck")}<span>Llegó un proveedor</span><small>anota lo que dejó y lo que le pagas, de una</small></button><div class="pvsum"><div class="card pvs ${debt > 0 ? "big" : ""}"><small>Debes en total${owing ? ` · ${owing} ${owing === 1 ? "proveedor" : "proveedores"}` : ""}</small><b class="num">${money(debt)}</b></div><div class="card pvs pvgo" data-a="pvtab" data-t="pagos" data-r="hoy" role="button" tabindex="0" title="Ver los pagos de hoy"><small>Pagado hoy <i>Ver ›</i></small><b class="num">${money(hoy)}</b></div><div class="card pvs"><small>Te fiaron este mes</small><b class="num">${money(fiado)}</b></div></div>
     <div class="pvtools"><label class="pvq">${pvI("srch")}<input type="search" id="psq" placeholder="Buscar proveedor…" value="${esc(ui.psq || "")}" autocomplete="off" aria-label="Buscar proveedor"></label><div class="pvfl" role="group" aria-label="Mostrar">${[["all", "Todos"], ["debo", "Les debo"], ["cero", "Sin deuda"]].map(([k, t]) => `<button class="${f === k ? "on" : ""}" data-a="pvf" data-f="${k}" aria-pressed="${f === k}">${t}</button>`).join("")}</div></div>
     <div id="pvlist">${list.map(row).join("")}<p class="muted pvnone" id="pvnone" hidden>No hay proveedores así.</p></div>`
       : `<div class="empty"><h2>Aún no tienes proveedores</h2><p>Agrega a quien te surte para anotar lo que le debes y lo que le vas pagando.</p><button class="btn" data-a="psnew">Agregar proveedor</button></div>`}`;
   const q = $("#psq"); if (q) { q.oninput = () => { ui.psq = q.value; pvFilter(); }; pvFilter(); }
 };
+// Pagos a proveedores por día (opción A de David, 9 dic 2026: «que aparezca los pagos de hoy, ayer… como caja de supermercado
+// de EE. UU. o Europa»): copia el reporte «Paid In / Paid Out» de Oracle Xstore: Hoy / Ayer / Últimos 7 días / Este mes /
+// Otro día, totales según de dónde salió la plata y la lista con hora, proveedor, tipo, cajero y monto. Se imprime.
+const PVP_R = [["hoy", "Hoy"], ["ayer", "Ayer"], ["7", "Últimos 7 días"], ["mes", "Este mes"]];
+const pvpMed = (m) => (m === "efectivo" ? "Efectivo de caja" : m === "central" ? "Caja central" : METHODS[m] || m || "—");
+const pvTabs = () => `<div class="seg tabs2 pvtabs">${[["", "Proveedores"], ["pagos", "Pagos a proveedores"]].map(([k, t]) => `<button class="${(ui.pvTab || "") === k ? "on" : ""}" data-a="pvtab" data-t="${k}" aria-pressed="${(ui.pvTab || "") === k}">${t}</button>`).join("")}</div>`;
+function pvpRange() {
+  const r = ui.pvpR || "hoy", t = dkey(), add = (n) => { const d = pk(t); d.setDate(d.getDate() + n); return dkeyOf(d.getTime()); };
+  if (r === "ayer") { const a = add(-1); return [a, a, "ayer"]; }
+  if (r === "7") return [add(-6), t, "en 7 días"];
+  if (r === "mes") return [t.slice(0, 8) + "01", t, "este mes"];
+  if (r === "dia" && ui.pvpD) return [ui.pvpD, ui.pvpD, ui.pvpD === t ? "hoy" : "el " + dmy(ui.pvpD)];
+  return [t, t, "hoy"];
+}
+const pvpList = (f, to) => DB.sm.filter((x) => (x.type === "pago" || x.type === "compra") && x.date >= f && x.date <= to).sort((a, b) => b.t - a.t);
+function pvpData() {
+  const [f, to, lab] = pvpRange(), l = pvpList(f, to), sum = (fn) => r2(l.filter(fn).reduce((a, x) => a + x.amt, 0));
+  const tot = sum(() => true), ef = sum((x) => x.m === "efectivo"), ce = sum((x) => x.m === "central");
+  return { f, to, lab, l, tot, ef, ce, ot: r2(tot - ef - ce) };
+}
+const pvpN = (n) => `${n} ${n === 1 ? "pago" : "pagos"}`;
+function pvpRows(D, print) {
+  let out = "", last = "";
+  D.l.forEach((x) => {
+    if (D.f !== D.to && x.date !== last) { last = x.date; const dl = D.l.filter((y) => y.date === x.date); out += `<tr class="pvpday"><td colspan="2">${esc(print ? dmy(x.date) : pvDia(x.date))} · ${pvpN(dl.length)}</td><td class="pvpt"></td><td class="pvpx"></td><td class="pvpu"></td><td class="r num">${money(r2(dl.reduce((a, y) => a + y.amt, 0)))}</td></tr>`; }
+    const s = supp(x.sid), go = s && !print ? ` class="click" data-a="psopen" data-id="${s.id}"` : "";
+    out += `<tr${go}><td class="num pvph">${hhmm(x.t)}</td><td class="pvpn"><b>${esc(s ? s.name : "Proveedor borrado")}</b>${x.note ? `<small>${esc(x.note)}</small>` : ""}${print ? "" : `<small class="pvpmm">${esc(pvpMed(x.m))}${x.un ? " · " + esc(x.un) : ""}</small>`}</td><td class="pvpt">${x.type === "compra" ? "Boleta pagada" : "Pago"}</td><td class="pvpx"><span class="pvpm md-${esc(x.m || "x")}">${esc(pvpMed(x.m))}</span></td><td class="pvpu">${esc(x.un || "")}</td><td class="r num pvpa">${money(x.amt)}</td></tr>`;
+  });
+  return out;
+}
+function provPagos(v) {
+  const D = pvpData(), r = ui.pvpR || "hoy";
+  v.innerHTML = `<div class="ph"><h1>Proveedores</h1><div class="row"><button class="btn sec sm" data-a="pvpprint">${svg("print", "bi")}Imprimir</button><button class="btn sm" data-a="psnew">${svg("plus", "bi")}Nuevo proveedor</button></div></div>
+    ${pvTabs()}
+    <div class="pvfl pvpf" role="group" aria-label="¿Qué días?">${PVP_R.map(([k, t]) => `<button class="${r === k ? "on" : ""}" data-a="pvpr" data-r="${k}" aria-pressed="${r === k}">${t}</button>`).join("")}<label class="pvpdt ${r === "dia" ? "on" : ""}"><span>${r === "dia" && ui.pvpD ? dmy(ui.pvpD) : "Otro día…"}</span><input type="date" id="pvpd" value="${esc(ui.pvpD || "")}" max="${dkey()}" aria-label="Elegir otro día"></label></div>
+    <div class="pvsum pvp5"><div class="card pvs pvptot"><small>Total pagado ${esc(D.lab)}</small><b class="num">${money(D.tot)}</b></div><div class="card pvs"><small>Efectivo de caja</small><b class="num">${money(D.ef)}</b></div><div class="card pvs"><small>Caja central</small><b class="num">${money(D.ce)}</b></div><div class="card pvs"><small>Yape / otros</small><b class="num">${money(D.ot)}</b></div><div class="card pvs"><small>Pagos</small><b class="num">${D.l.length}</b></div></div>
+    ${D.l.length ? `<div class="card pvpcard"><div class="tablewrap"><table class="tbl pvptbl"><thead><tr><th>Hora</th><th>Proveedor</th><th class="pvpt">Tipo</th><th class="pvpx">Sale de</th><th class="pvpu">Cajero</th><th class="r">Monto</th></tr></thead><tbody>${pvpRows(D)}</tbody><tfoot><tr><td colspan="2">Total · ${pvpN(D.l.length)}</td><td class="pvpt"></td><td class="pvpx"></td><td class="pvpu"></td><td class="r num">${money(D.tot)}</td></tr></tfoot></table></div></div>`
+      : `<div class="empty pvpempty"><h2>No hay pagos a proveedores ${esc(D.lab)}</h2><p>Cuando pagues a un proveedor (con «Llegó un proveedor», Pagar o Abonar) aparece aquí con la hora y de dónde salió la plata.</p></div>`}`;
+  const dt = $("#pvpd");
+  if (dt) {
+    dt.onclick = () => { try { dt.showPicker(); } catch (e) {} };
+    dt.onchange = () => { if (dt.value && dt.value <= dkey()) { ui.pvpD = dt.value; ui.pvpR = "dia"; } else { ui.pvpD = ""; ui.pvpR = "hoy"; } render(); };
+  }
+}
+function pvpPrint() {
+  const D = pvpData(), u = me();
+  return `<h2>Pagos a proveedores · ${esc(DB.biz.name)}</h2><p>${D.f === D.to ? dmy(D.f) : `${dmy(D.f)} al ${dmy(D.to)}`} · impreso ${fmtDT(Date.now())}${u ? " por " + esc(u.name) : ""}</p>
+    <table class="tbl"><tbody><tr><td>Total pagado</td><td class="r"><b>${money(D.tot)}</b></td></tr><tr><td>Efectivo de caja</td><td class="r">${money(D.ef)}</td></tr><tr><td>Caja central</td><td class="r">${money(D.ce)}</td></tr><tr><td>Yape / otros</td><td class="r">${money(D.ot)}</td></tr><tr><td>N.º de pagos</td><td class="r">${D.l.length}</td></tr></tbody></table>
+    ${D.l.length ? `<h3>Detalle</h3><table class="tbl"><thead><tr><th>Hora</th><th>Proveedor</th><th>Tipo</th><th>Sale de</th><th>Cajero</th><th class="r">Monto</th></tr></thead><tbody>${pvpRows(D, true)}</tbody></table>` : `<p>No hay pagos a proveedores ${esc(D.lab)}.</p>`}`;
+}
 const dkeyOf = (t) => { const d = new Date(t), p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 
 // Día de un movimiento como lo dice la gente: «Hoy», «Ayer», «Hace 3 días · jueves 23 de octubre» (hasta 30 días) y luego «lunes 19 de octubre».
@@ -4006,6 +4057,9 @@ function spUpd() {
 }
 act({
   psback: () => { ui.ps = null; render(); },
+  pvtab: (el) => { ui.pvTab = el.dataset.t || ""; if (el.dataset.r) { ui.pvpR = el.dataset.r; ui.pvpD = ""; } render(); window.scrollTo(0, 0); },
+  pvpr: (el) => { ui.pvpR = el.dataset.r; ui.pvpD = ""; render(); },
+  pvpprint: () => printHtml(pvpPrint(), "rep"),
   psopen: (el) => { ui.ps = el.dataset.id; render(); window.scrollTo(0, 0); },
   pvall: (el) => { ui.pvAll = el.dataset.id; render(); },
   psnew: () => suppForm(""),
@@ -6553,6 +6607,7 @@ const HELP_KB = [
   { k: ["cambiar precio", "cambiar el precio", "editar producto", "subir precio", "precio de un producto", "cambio el precio"], t: "Cambiar un precio", go: "prod", s: ["Entra a Productos.", "Toca el producto.", "Cambia el precio y guarda."] },
   { k: ["stock", "reponer", "se acaba", "agotad", "poco", "pedido"], t: "Ver qué falta y pedir al proveedor", go: "prod.low", s: ["En Productos abre «Por reponer».", "Verás lo que falta ordenado por proveedor.", "Toca el botón de WhatsApp de cada proveedor para mandarle el pedido."] },
   { k: ["venc", "caduc"], t: "Controlar vencimientos", go: "prod.exp", s: ["En la ficha del producto pon la fecha de vencimiento.", "En Productos abre «Por vencer» para ver lo que vence pronto."] },
+  { k: ["pagos a proveedores", "pagos de hoy", "pagos de ayer", "cuanto pague", "pague a proveedores", "pagado hoy"], t: "Ver los pagos a proveedores de hoy, ayer u otro día", go: "prov", s: ["Entra a Proveedores y toca la pestaña «Pagos a proveedores» (o toca «Pagado hoy»).", "Elige Hoy, Ayer, Últimos 7 días, Este mes u «Otro día…».", "Arriba ves el total y cuánto salió del efectivo de la caja, de la Caja central y por Yape u otros; abajo cada pago con la hora, el proveedor y el cajero.", "Toca un pago para abrir a ese proveedor. «Imprimir» saca el reporte."] },
   { k: ["por monto", "pollo", "54*00", "ganancia del pollo", "sillao", "vinagre", "precio del kilo"], t: "Cobrar por monto (pollo) y ver tu ganancia", go: "prod", s: ["Abre el producto (por ejemplo el pollo, código 00) en Productos y toca «Oferta y más».", "En «¿Lo cobras por monto?» pon el precio del kilo (10.80) y lo que te cuesta el kilo (8.80).", "Sigue cobrando igual: 54*00 = S/ 5.40. La caja calcula sola el costo y tu ganancia sale bien en Reportes y en Mis números.", "Cuando cambie lo que te cuesta el pollo, cambia solo el «Costo del kilo»."] },
   { k: ["mayor", "docena", "por cantidad", "mayorista"], t: "Precio por mayor", go: "prod", s: ["Abre el producto en Productos y toca «Oferta y más» (arriba).", "Pon desde cuántas unidades y el precio por unidad.", "En la venta el precio baja solo cuando llegas a esa cantidad."] },
   { k: ["sin mover", "no se vende", "no vende", "estancad"], t: "Productos que no se mueven", go: "prod.idle", s: ["En Productos abre «Sin mover».", "Ahí están los productos que no se venden hace tiempo."] },
