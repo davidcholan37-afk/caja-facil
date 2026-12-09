@@ -83,6 +83,7 @@ function openProduct(id) {
   if (p && !can("precios")) return productInfo(p);
   const base = p ? JSON.parse(JSON.stringify(p)) : { id: "", name: "", price: "", cost: "", stock: "", min: 5, cat: ui.cat && !ui.cat.startsWith("__") ? ui.cat : "", code: "", unit: "u", pres: [], recipe: [], igv: true, img: "", fav: false, color: "", on: true };
   base.mq = base.mayor ? base.mayor.q : ""; base.mp = base.mayor ? base.mayor.p : ""; base.sup = base.sup || ""; base.exp = base.exp || ""; base.op = base.oferta ? base.oferta.p : ""; base.oh = base.oferta ? base.oferta.hasta || "" : "";
+  base.mkp = base.mk ? base.mk.pk : ""; base.mkc = base.mk ? base.mk.ck : "";
   ui.pe = { id: id || "", d: base, stock0: p ? p.stock : null };
   ui.peTab = "";
   paintPE();
@@ -93,13 +94,26 @@ function readPE() {
   d.pres = $$("#pe .prow").map((r) => ({ id: r.dataset.id, name: $("[data-pf=name]", r).value.trim(), f: num($("[data-pf=f]", r).value), price: num($("[data-pf=price]", r).value), code: $("[data-pf=code]", r).value.trim() }));
   d.recipe = $$("#pe .rrow").map((r) => ({ id: $("[data-rf=id]", r).value, qty: num($("[data-rf=qty]", r).value) }));
 }
+// Cobro por monto: lo que cuesta cada unidad (S/ 0.10 de pollo) sale del precio y el costo del kilo.
+const pemkOk = (d) => d.unit !== "kg" && num(d.mkp) > 0 && num(d.mkc) > 0;
+const pemkCost = (d) => r4(num(d.price) * num(d.mkc) / num(d.mkp));
+function pemkTxt(d) {
+  if (!pemkOk(d)) return "";
+  const pk = num(d.mkp), ck = num(d.mkc), g = r2(pk - ck), pct = Math.round((g / pk) * 1000) / 10;
+  return `Cada ${money(num(d.price))} te cuesta S/ ${pemkCost(d).toFixed(4)} · ganas ${money(g)} por kilo (${String(pct).replace(".", ",")} %)`;
+}
+function pemkUpd() {
+  readPE(); const d = ui.pe && ui.pe.d; if (!d) return;
+  const h = $("#pmkh"); if (h) h.textContent = pemkTxt(d);
+  const c = $("#pecost"); if (c && pemkOk(d)) { c.value = pemkCost(d).toFixed(4); c.readOnly = true; }
+}
 function paintPE() {
   const { id, d } = ui.pe, cats = [...new Set(DB.products.map((x) => x.cat).filter(Boolean))].sort();
   const kg = d.unit === "kg", others = prodsByName().filter((x) => x.id !== id);
   const imgMode = d.img && d.img.startsWith("data:") ? "Tu foto" : d.img && d.img.startsWith("foto:") ? "Foto elegida" : d.img && d.img.startsWith("lib:") ? "Ilustración elegida" : "Automática por nombre";
   // Ficha «precio arriba» (opción 4 elegida por David, 23 oct 2026): adelante lo principal en grande (precio, costo, nombre,
   // categoría, se vende, código y stock); lo demás en 4 botones de arriba que abren su parte (ui.peTab, se recuerda al repintar).
-  const tab = ui.peTab || "", hasOfe = !!(d.mq || d.sup || d.exp || d.op), nPres = (d.pres || []).length, nRec = (d.recipe || []).length;
+  const tab = ui.peTab || "", hasOfe = !!(d.mq || d.sup || d.exp || d.op || d.mkp), nPres = (d.pres || []).length, nRec = (d.recipe || []).length;
   const OPI = { foto: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3.5"/></svg>', ofe: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg>', pres: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V4h8v3"/></svg>', rec: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/></svg>' };
   const opb = (k, t, badge) => `<button type="button" class="${tab === k ? "on" : ""}" data-a="petab" data-p="${k}" aria-expanded="${tab === k}">${OPI[k]}<span>${t}</span>${badge ? `<i class="opn">${badge}</i>` : ""}</button>`;
   const opp = (k, t, html) => `<div class="oppanel ${tab === k ? "on" : ""}" data-p="${k}"><div class="ophead"><b>${t}</b><button type="button" class="opx" data-a="petab" data-p="${k}">Cerrar</button></div>${html}</div>`;
@@ -120,7 +134,11 @@ function paintPE() {
     <div class="two"><label class="fld"><span>Proveedor</span><select class="inp" data-f="sup"><option value="">Sin proveedor</option>${DB.supp.slice().sort((a, b) => cmpEs(a.name, b.name)).map((s) => `<option value="${s.id}" ${s.id === d.sup ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select></label>
       <label class="fld"><span>Fecha de vencimiento</span><input class="inp" type="date" data-f="exp" value="${esc(d.exp)}"></label></div>
     <div class="two"><label class="fld"><span>Avisar si baja de</span><input class="inp num" data-f="min" inputmode="decimal" value="${esc(d.min)}"></label>
-      <div class="checks"><label class="ck"><input type="checkbox" data-f="igv" ${d.igv !== false ? "checked" : ""}> Afecto a IGV</label><label class="ck"><input type="checkbox" data-f="fav" ${d.fav ? "checked" : ""}> Favorito (sale primero)</label><label class="ck"><input type="checkbox" data-f="on" ${d.on !== false ? "checked" : ""}> Mostrar en venta</label></div></div>`)}
+      <div class="checks"><label class="ck"><input type="checkbox" data-f="igv" ${d.igv !== false ? "checked" : ""}> Afecto a IGV</label><label class="ck"><input type="checkbox" data-f="fav" ${d.fav ? "checked" : ""}> Favorito (sale primero)</label><label class="ck"><input type="checkbox" data-f="on" ${d.on !== false ? "checked" : ""}> Mostrar en venta</label></div></div>
+    ${kg ? "" : `<div class="pmk"><b>¿Lo cobras por monto?</b> <span class="muted">Como el pollo: «54*00» cobra 54 × S/ ${num(d.price || 0).toFixed(2)}. Pon el precio y el costo del kilo y la caja calcula tu ganancia.</span></div>
+    <div class="two"><label class="fld"><span>Precio del kilo (S/)</span><input class="inp num" data-f="mkp" data-in="pemk" inputmode="decimal" value="${esc(d.mkp)}" placeholder="Ej: 10.80"></label>
+      <label class="fld"><span>Costo del kilo (S/)</span><input class="inp num" data-f="mkc" data-in="pemk" inputmode="decimal" value="${esc(d.mkc)}" placeholder="Ej: 8.80"></label></div>
+    <p class="muted pmkh" id="pmkh">${pemkTxt(d)}</p>`}`)}
     ${opp("pres", "Presentaciones", `
       <div class="prows">${(d.pres || []).map((x) => `<div class="prow" data-id="${x.id}"><input class="inp" data-pf="name" value="${esc(x.name)}" placeholder="Paquete x6"><input class="inp num" data-pf="f" inputmode="decimal" value="${esc(x.f || "")}" placeholder="${kg ? "kg" : "Unid."}" title="${kg ? "Kilos" : "Unidades"} que contiene"><input class="inp num" data-pf="price" inputmode="decimal" value="${esc(x.price || "")}" placeholder="Precio"><input class="inp" data-pf="code" value="${esc(x.code || "")}" placeholder="Código"><button class="x" data-a="presdel" data-id="${x.id}" aria-label="Quitar">✕</button></div>`).join("")}</div>
       <button class="btn sec sm" data-a="presadd">+ Agregar presentación</button>`)}
@@ -129,7 +147,7 @@ function paintPE() {
       ${others.length ? `<button class="btn sec sm" data-a="recadd">+ Agregar insumo</button>` : `<p class="muted">Primero crea los insumos como productos.</p>`}`)}
     <div class="pe-main">
     <div class="tiles"><label class="fld"><span>Precio de venta${kg ? " (por kilo)" : ""}</span><input class="inp num" data-f="price" inputmode="decimal" value="${esc(d.price === "" || d.price == null || isNaN(+d.price) ? d.price : num(d.price).toFixed(2))}" placeholder="0.00"></label>
-      <label class="fld"><span>Costo${kg ? " (por kilo)" : ""}</span><input class="inp num" data-f="cost" inputmode="decimal" value="${esc(d.cost === "" || d.cost == null || isNaN(+d.cost) ? d.cost : num(d.cost).toFixed(2))}" placeholder="${(d.recipe || []).length ? "De la receta" : "Opcional"}"></label></div>
+      ${pemkOk(d) ? `<label class="fld"><span>Costo (lo calcula la caja)</span><input class="inp num" data-f="cost" id="pecost" readonly value="${pemkCost(d).toFixed(4)}" title="Se calcula con el precio y el costo del kilo (Oferta y más)"></label></div>` : `<label class="fld"><span>Costo${kg ? " (por kilo)" : ""}</span><input class="inp num" data-f="cost" id="pecost" inputmode="decimal" value="${esc(d.cost === "" || d.cost == null || isNaN(+d.cost) ? d.cost : num(d.cost).toFixed(2))}" placeholder="${(d.recipe || []).length ? "De la receta" : "Opcional"}"></label></div>`}
     <label class="fld"><span>Nombre</span><input class="inp" data-f="name" value="${esc(d.name)}" ${id ? "" : "autofocus"} autocomplete="off" maxlength="60" placeholder="Ej: Tomate italiano"></label>
     <div class="two"><label class="fld"><span>Categoría</span><input class="inp" data-f="cat" list="catlist" value="${esc(d.cat)}" placeholder="Verduras, Bebidas..."><datalist id="catlist">${cats.map((c) => `<option value="${esc(c)}">`).join("")}</datalist></label>
       <div class="fld"><span>Se vende</span><input type="hidden" data-f="unit" value="${kg ? "kg" : "u"}"><div class="useg" role="group" aria-label="Se vende"><button type="button" class="${!kg ? "on" : ""}" data-a="punit" data-v="u" aria-pressed="${!kg}">Por unidad</button><button type="button" class="${kg ? "on" : ""}" data-a="punit" data-v="kg" aria-pressed="${kg}">Por kilo</button></div></div></div>
@@ -169,9 +187,12 @@ function saveProduct() {
   const op = String(d.op ?? "").trim();
   if (op && !(num(op) > 0 && num(op) < price)) return toast("El precio de oferta debe ser menor al precio normal");
   if (d.oh && !op) return toast("Pon el precio de oferta o quita la fecha");
+  const mkp = String(d.mkp ?? "").trim(), mkc = String(d.mkc ?? "").trim();
+  if (d.unit !== "kg" && (mkp || mkc) && !(num(mkp) > 0 && num(mkc) > 0)) return toast("Cobro por monto: pon el precio y el costo del kilo");
+  const mk = d.unit !== "kg" && mkp ? { pk: r2(num(mkp)), ck: r2(num(mkc)) } : null;
   const oferta = op ? { p: r2(num(op)), hasta: d.oh || "" } : null;
   const mayor = mq ? { q: r3(num(mq)), p: r2(num(mp)) } : null;
-  const data = { mayor, oferta, sup: d.sup || "", exp: d.exp || "", name, price, cost: r2(num(d.cost)), min: Math.max(0, r3(num(d.min))), cat: String(d.cat || "").trim(), code, unit: d.unit === "kg" ? "kg" : "u", pres, recipe, igv: !!d.igv, fav: !!d.fav, on: !!d.on, img: d.img || "", color: d.color || "" };
+  const data = { mayor, oferta, mk, sup: d.sup || "", exp: d.exp || "", name, price, cost: mk ? r4(price * mk.ck / mk.pk) : r2(num(d.cost)), min: Math.max(0, r3(num(d.min))), cat: String(d.cat || "").trim(), code, unit: d.unit === "kg" ? "kg" : "u", pres, recipe, igv: !!d.igv, fav: !!d.fav, on: !!d.on, img: d.img || "", color: d.color || "" };
   const apply = () => {
     let p = id ? prod(id) : null;
     if (p) {

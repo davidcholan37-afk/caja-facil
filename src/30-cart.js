@@ -1,6 +1,8 @@
 /* ===================== 30 · TICKET: líneas, presentaciones, totales con IGV, mesas y preventas ===================== */
 const lineKey = (id, pres) => id + (pres ? ":" + pres : "");
-const costOf = (p) => (p.recipe && p.recipe.length && !(p.cost > 0) ? r2(p.recipe.reduce((a, rc) => { const i = prod(rc.id); return a + (i ? (i.cost || 0) * rc.qty : 0); }, 0)) : p.cost || 0);
+// Cobro por monto (pollo «54*00» = 54 × S/ 0.10, pedido de David, 9 dic 2026): p.mk = {pk: precio del kilo, ck: costo del kilo}.
+const mkCost = (p) => r4((p.price || 0) * p.mk.ck / p.mk.pk);
+const costOf = (p) => (p.mk && p.mk.pk > 0 ? mkCost(p) : p.recipe && p.recipe.length && !(p.cost > 0) ? r2(p.recipe.reduce((a, rc) => { const i = prod(rc.id); return a + (i ? (i.cost || 0) * rc.qty : 0); }, 0)) : p.cost || 0);
 // Precio por mayor: desde cierta cantidad, cada unidad cuesta menos (solo producto sin presentación y sin precio cambiado a mano).
 const mayorOf = (p, qty) => (p && p.mayor && p.mayor.q > 0 && p.mayor.p > 0 && qty >= p.mayor.q ? p.mayor.p : null);
 // Precio de oferta: p.oferta = {p, hasta}; vale hasta el día «hasta» (inclusive); sin fecha vale siempre.
@@ -11,7 +13,7 @@ function resolveLine(l) {
   const ps = l.pres ? (p.pres || []).find((x) => x.id === l.pres) : null;
   if (l.pres && !ps) return null;
   const base = ps ? ps.price : p.price, my0 = !ps && l.pr == null ? mayorOf(p, l.qty) : null, of = !ps && l.pr == null ? ofertaOf(p) : null, my = of != null && (my0 == null || of <= my0) ? of : my0, tn = my != null && my === of ? "oferta" : "mayor";
-  return { p, ps, name: ps ? `${p.name} (${ps.name})` : p.name, price: l.pr != null ? l.pr : my != null ? my : base, tier: my != null, tn, base, cost: r2(costOf(p) * (ps ? ps.f : 1)), stock: p.stock, unit: ps ? "u" : p.unit, code: ps ? ps.code : p.code, f: ps ? ps.f : 1, igv: p.igv !== false, quick: false };
+  return { p, ps, name: ps ? `${p.name} (${ps.name})` : p.name, price: l.pr != null ? l.pr : my != null ? my : base, tier: my != null, tn, base, cost: (p.mk && p.mk.pk > 0 ? r4 : r2)(costOf(p) * (ps ? ps.f : 1)), stock: p.stock, unit: ps ? "u" : p.unit, code: ps ? ps.code : p.code, f: ps ? ps.f : 1, igv: p.igv !== false, quick: false };
 }
 const linesOf = (t) => t.items.map((l) => ({ l, r: resolveLine(l) })).filter((x) => x.r);
 const cartLines = () => linesOf(DB.cart);

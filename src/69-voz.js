@@ -724,15 +724,23 @@ function vzPlan(acc, prev) {
       if (a.stock != null && !can("stock")) return { ok: false, txt: "Tu usuario no puede cambiar el stock" };
       if (a.stock != null && p.stock == null) return { ok: false, txt: `${p.name}: no llevas stock de este producto. Actívalo en su ficha` };
       const kg = p.unit === "kg", partes = [];
-      if (a.precio) partes.push(`precio ${money(a.precio)} (antes ${money(p.price)})`);
-      if (a.costo) partes.push(`costo ${money(a.costo)}${p.cost ? ` (antes ${money(p.cost)})` : ""}`);
+      const mk = p.mk && p.mk.pk > 0; // se cobra por monto (pollo): precio y costo son los del kilo
+      if (a.precio) partes.push(mk ? `precio del kilo ${money(a.precio)} (antes ${money(p.mk.pk)})` : `precio ${money(a.precio)} (antes ${money(p.price)})`);
+      if (a.costo) partes.push(mk ? `costo del kilo ${money(a.costo)} (antes ${money(p.mk.ck)})` : `costo ${money(a.costo)}${p.cost ? ` (antes ${money(p.cost)})` : ""}`);
       if (a.stock != null) partes.push(`stock ${fmtQ(a.stock)}${kg ? " kg" : ""} (antes ${fmtQ(p.stock)})`);
       if (a.codigo) partes.push(`código ${a.codigo}${p.code ? ` (antes ${p.code})` : ""}`);
       if (!partes.length) return { ok: false, txt: `${p.name}: dime qué cambiar (precio, costo, stock o código)` };
       return { ok: true, txt: `${p.name}${vzAp(r, a.nombre)}: ${partes.join(", ")}`, exec: () => {
-        if (a.precio && a.precio !== p.price) log("Cambio de precio", `${p.name}: ${money(p.price)} → ${money(a.precio)} (voz)`);
-        if (a.precio) p.price = r2(a.precio);
-        if (a.costo) p.cost = r2(a.costo);
+        if (mk) {
+          if (a.precio && a.precio !== p.mk.pk) log("Cambio de precio", `${p.name}: kilo ${money(p.mk.pk)} → ${money(a.precio)} (voz)`);
+          if (a.precio) p.mk.pk = r2(a.precio);
+          if (a.costo) p.mk.ck = r2(a.costo);
+          p.cost = mkCost(p);
+        } else {
+          if (a.precio && a.precio !== p.price) log("Cambio de precio", `${p.name}: ${money(p.price)} → ${money(a.precio)} (voz)`);
+          if (a.precio) p.price = r2(a.precio);
+          if (a.costo) p.cost = r2(a.costo);
+        }
         if (a.codigo) p.code = a.codigo;
         if (a.stock != null) stockAdd(p, r3(a.stock - p.stock), "ajuste", "Por voz");
         save(); toast("Producto actualizado"); render();

@@ -44,6 +44,7 @@ document.addEventListener("input", (e) => {
   else if (t.dataset.vtx) { const f = t.dataset.vtx; vitTxSet(t.dataset.id, { [f]: f === "s" ? +t.value : t.value }, true); vitLive(); }
   else if (id === "rsq" || id === "rsc") updRestock();
   else if (t.dataset.in === "wk") paintWeighLcd();
+  else if (t.dataset.in === "pemk") pemkUpd();
   else if (id === "qv") updQty();
   else if (id === "cntd" && ui.cnt) { ui.cnt.direct = t.value; arqUpd(); }
   else if (id === "mva" && $("#mvsum")) { const l = parseAmounts(t.value); $("#mvsum").textContent = l.length ? `${l.length} ${l.length === 1 ? "monto" : "montos"} · Total ${money(l.reduce((a, b) => a + b, 0))}` : ""; }

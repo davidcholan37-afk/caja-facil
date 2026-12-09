@@ -8,6 +8,7 @@ const pk = (k) => { const [y, m, d] = k.split("-").map(Number); return new Date(
 const addD = (k, n) => { const d = pk(k); d.setDate(d.getDate() + n); return dkey(d); };
 const r2 = (n) => Math.round((+n || 0) * 100 + Number.EPSILON * 100) / 100;
 const r3 = (n) => Math.round((+n || 0) * 1000) / 1000;
+const r4 = (n) => Math.round((+n || 0) * 10000) / 10000; // costo de lo que se cobra por monto (pollo: S/ 0.0815 cada S/ 0.10)
 const fmtQ = (n) => String(+(+n || 0).toFixed(3));
 const money = (n) => "S/ " + r2(n).toFixed(2);
 const num = (v) => { const n = parseFloat(String(v ?? "").replace(/\s/g, "").replace(",", ".")); return isFinite(n) ? n : 0; };
