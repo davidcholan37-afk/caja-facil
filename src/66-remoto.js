@@ -358,6 +358,7 @@ async function remPull() {
     const ok = remOkList(), nuevos = l.filter((c) => !ok.includes(c.id));
     if (nuevos.length && modalOpen()) { setTimeout(remPull, 15000); return; } // está cobrando o con una ventana: espera a que termine
     nuevos.forEach((c) => { remApply(c.datos, false, c); ok.push(c.id); });
+    if (nuevos.length) mkFix();
     if (nuevos.length) {
       try { localStorage.setItem(REM_OK_KEY, JSON.stringify(ok.slice(-400))); } catch (e) {}
       save(); toast(`Cambios del dueño: ${nuevos.map((c) => c.resumen).join(" · ")}`);

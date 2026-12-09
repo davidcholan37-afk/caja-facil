@@ -329,6 +329,7 @@ async function boot() {
   await loadDB();
   await remLoad(); // «Manejar otra caja»: trae esa tienda de la nube en vez de la de este equipo
   if (REM) ui.lost = null;
+  mkFix(); // costo real de ventas pasadas del pollo «por monto», una sola vez
   if (!DB.users.some((u) => u.on && u.role === "admin")) { const a = DB.users.find((u) => u.role === "admin") || DB.users[0]; a.on = true; a.role = "admin"; }
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
   $("#lockPad").innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button data-a="lockkey" data-k="${n}">${n}</button>`).join("") + `<button class="ghost" tabindex="-1" aria-hidden="true"></button><button data-a="lockkey" data-k="0">0</button><button data-a="lockkey" data-k="del" aria-label="Borrar">⌫</button>`;

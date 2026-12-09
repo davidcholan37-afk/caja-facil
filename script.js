@@ -932,6 +932,26 @@ act({
 const lineKey = (id, pres) => id + (pres ? ":" + pres : "");
 // Cobro por monto (pollo «54*00» = 54 × S/ 0.10, pedido de David, 9 dic 2026): p.mk = {pk: precio del kilo, ck: costo del kilo}.
 const mkCost = (p) => r4((p.price || 0) * p.mk.ck / p.mk.pk);
+// Ventas de antes de «¿Lo cobras por monto?» (pollo «54*00», 9 dic 2026): si el producto trae p.mk.fix = "AAAA-MM-DD",
+// sus líneas vendidas desde ese día pasan a tener el costo real (precio de la línea × costo del kilo ÷ precio del kilo),
+// así Reportes y «Mis números» dan la ganancia de verdad. Se hace una sola vez (p.mk.fixOk) y queda en la Bitácora.
+function mkFix() {
+  if (REM) return 0;
+  const ps = DB.products.filter((p) => p.mk && p.mk.pk > 0 && p.mk.ck >= 0 && p.mk.fix && p.mk.fixOk !== p.mk.fix);
+  if (!ps.length) return 0;
+  const by = new Map(ps.map((p) => [p.id, p])), days = new Set();
+  let n = 0;
+  DB.sales.forEach((s) => (s.items || []).forEach((i) => {
+    const p = !i.quick && !i.pres ? by.get(i.id) : null;
+    if (!p || !(s.date >= p.mk.fix)) return;
+    const c = r4((+i.price || 0) * p.mk.ck / p.mk.pk);
+    if (i.cost !== c) { i.cost = c; n++; days.add(s.date); }
+  }));
+  ps.forEach((p) => { p.mk.fixOk = p.mk.fix; });
+  if (n) log("Costo corregido", `${ps.map((p) => p.name).join(", ")}: ${n} línea${n === 1 ? "" : "s"} vendida${n === 1 ? "" : "s"} desde el ${ps.map((p) => p.mk.fix.split("-").reverse().join("/")).join(", ")}`);
+  save(...days);
+  return n;
+}
 const costOf = (p) => (p.mk && p.mk.pk > 0 ? mkCost(p) : p.recipe && p.recipe.length && !(p.cost > 0) ? r2(p.recipe.reduce((a, rc) => { const i = prod(rc.id); return a + (i ? (i.cost || 0) * rc.qty : 0); }, 0)) : p.cost || 0);
 // Precio por mayor: desde cierta cantidad, cada unidad cuesta menos (solo producto sin presentación y sin precio cambiado a mano).
 const mayorOf = (p, qty) => (p && p.mayor && p.mayor.q > 0 && p.mayor.p > 0 && qty >= p.mayor.q ? p.mayor.p : null);
@@ -4464,6 +4484,7 @@ async function remPull() {
     const ok = remOkList(), nuevos = l.filter((c) => !ok.includes(c.id));
     if (nuevos.length && modalOpen()) { setTimeout(remPull, 15000); return; } // está cobrando o con una ventana: espera a que termine
     nuevos.forEach((c) => { remApply(c.datos, false, c); ok.push(c.id); });
+    if (nuevos.length) mkFix();
     if (nuevos.length) {
       try { localStorage.setItem(REM_OK_KEY, JSON.stringify(ok.slice(-400))); } catch (e) {}
       save(); toast(`Cambios del dueño: ${nuevos.map((c) => c.resumen).join(" · ")}`);
@@ -7484,6 +7505,7 @@ async function boot() {
   await loadDB();
   await remLoad(); // «Manejar otra caja»: trae esa tienda de la nube en vez de la de este equipo
   if (REM) ui.lost = null;
+  mkFix(); // costo real de ventas pasadas del pollo «por monto», una sola vez
   if (!DB.users.some((u) => u.on && u.role === "admin")) { const a = DB.users.find((u) => u.role === "admin") || DB.users[0]; a.on = true; a.role = "admin"; }
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
   $("#lockPad").innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button data-a="lockkey" data-k="${n}">${n}</button>`).join("") + `<button class="ghost" tabindex="-1" aria-hidden="true"></button><button data-a="lockkey" data-k="0">0</button><button data-a="lockkey" data-k="del" aria-label="Borrar">⌫</button>`;
