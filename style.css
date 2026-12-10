@@ -4692,3 +4692,5 @@ html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#v
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxn b:is([data-n="7"],[data-n="8"],[data-n="9"]){font-size:70px}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxs span{padding:8px 12px}}
 @media (prefers-reduced-motion:reduce){html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxa button:active,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .cart-in:has(.paper.done) .paybox .cobrar.next:active{transform:none}}
+:is(.cart .ln .nm b,#grid .pt>b.nm,.prow .pn>b,.lastp>b.ln1,.qgrid .qk>b,.vlist .vr>b,.wtop h2,body[data-tab=prod] .it .t>b,.kxs,.kxt td:nth-child(2),.rpprod td:first-child,.it2>span:first-child){text-transform:uppercase}
+html body #view#view#view#view#view#view#view#view#view#view#view .vlist .vr>b{text-transform:uppercase!important}

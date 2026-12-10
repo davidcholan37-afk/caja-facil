@@ -6391,3 +6391,11 @@ html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#v
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxs span{padding:8px 12px}
 }
 @media (prefers-reduced-motion:reduce){html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxa button:active,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .cart-in:has(.paper.done) .paybox .cobrar.next:active{transform:none}}
+
+/* ===== Nombres de productos en MAYÚSCULAS (David, 10 dic 2026: «las mayúsculas a todos los productos también»; el resto del
+   sistema queda como está). Solo se ven en mayúsculas: lo guardado no cambia (al escribir en la ficha sale como lo escribes).
+   Todas las pantallas y temas: ticket, fichas, lista del escáner, «Último», accesos sin código, búsqueda de la vitrina, ventana
+   del peso, Productos (todas las pestañas), kardex (`.kxt`), Reportes › Por producto (`.rpprod`) y el comprobante/ticket impreso
+   (`.it2`). ===== */
+:is(.cart .ln .nm b,#grid .pt>b.nm,.prow .pn>b,.lastp>b.ln1,.qgrid .qk>b,.vlist .vr>b,.wtop h2,body[data-tab=prod] .it .t>b,.kxs,.kxt td:nth-child(2),.rpprod td:first-child,.it2>span:first-child){text-transform:uppercase}
+html body #view#view#view#view#view#view#view#view#view#view#view .vlist .vr>b{text-transform:uppercase!important}
