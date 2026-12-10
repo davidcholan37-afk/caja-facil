@@ -6334,3 +6334,60 @@ html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#v
 html:not([data-theme=dark]) body[data-tab=venta] #stbar .sl{margin-left:auto}
 }
 @media (prefers-reduced-motion:reduce){html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .xkeys .xk:active,html:not([data-theme=dark]) body[data-tab=venta] #stbar .sl:active,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .paybox .pm:active:not(:disabled){transform:none}}
+
+/* ===== Después de cobrar «Entregue el vuelto» (David, 10 dic 2026: de A Toshiba ACE / B Oracle Retail / C Square eligió la B
+   «pero cámbiale ese color negro y amarillo»): como el «Issue Change» de Oracle Retail POS. En `.paper.done` va `.dx`
+   (doneXHtml en 31-sale): barra azul con lo que pasó (Entregue el vuelto / Pago exacto / Pagado con Yape / Anotado en la cuenta),
+   franja Total · Efectivo recibido · Productos (· Cliente), visor del color del medio (efectivo verde, Yape morado…) con el vuelto
+   grande, «¿Ticket para el cliente?» con Imprimir / WhatsApp / Ver comprobante y «¿Te equivocaste?». A la derecha se esconden
+   las 4 teclas (la vitrina crece) y «Nueva venta» es una tecla verde con Enter. Solo tema claro y ≥960 px. ===== */
+.paper.done .dx,.cobrar.next .nvi,.cobrar.next .nvt small{display:none}
+@media (min-width:960px){
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .paper.done{padding:0!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;text-align:left!important;gap:0!important;overflow:hidden!important;background:var(--kp)!important;border-radius:3px!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .paper.done::before,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .paper.done::after{display:none!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .paper.done>:not(.dx){display:none!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .paper.done>.dx{display:flex!important;flex-direction:column;flex:1;min-height:0}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dx{--dc:#1E7A3C;--dc2:#17663A;--dk:#CFF0DA}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dx[data-m=yape]{--dc:#742284;--dc2:#5E1A6C;--dk:#EBD3F2}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dx[data-m=plin]{--dc:#0B7FA8;--dc2:#086A8C;--dk:#CDEFFA}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dx:is([data-m=tarjeta],[data-m=bcp],[data-m=culqi],[data-m=transferencia],[data-m=mix]){--dc:#1F5FAD;--dc2:#174C8C;--dk:#D3E3F7}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dx[data-m=credito]{--dc:#A4500B;--dc2:#87410A;--dk:#FBE2CB}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxh{height:48px;flex:none;display:flex;align-items:center;gap:10px;padding:0 16px;background:var(--kn);color:#fff}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxh b{font:800 16px var(--f);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxh span{margin-left:auto;font:600 12px "Geist Mono",ui-monospace,monospace;color:#BFD0E6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxs{flex:none;display:flex;background:#E9EDF1;border-bottom:1px solid #9AA6B4}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxs span{flex:1;min-width:0;padding:8px 16px;font:700 11px var(--f);letter-spacing:.08em;text-transform:uppercase;color:#56616E;border-right:1px solid #C3CCD6}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxs span:last-child{border-right:0}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxs span b{display:block;margin-top:2px;font:700 18px "Geist Mono",ui-monospace,monospace;letter-spacing:0;color:var(--kt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxb{flex:1;min-height:0;display:flex;flex-direction:column;gap:16px;padding:20px 18px 14px;overflow:auto}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxv{flex:none;display:flex;flex-direction:column;gap:4px;padding:18px 22px 20px;border-radius:3px;background:linear-gradient(var(--dc),var(--dc2));color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxk{font:800 15px var(--f);letter-spacing:.14em;text-transform:uppercase;color:var(--dk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxn{display:flex;align-items:flex-start;justify-content:center;gap:10px}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxn i{font:500 40px "Geist Mono",ui-monospace,monospace;font-style:normal;margin-top:20px;opacity:.85}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxn b{font:600 124px/1.05 "Geist Mono",ui-monospace,monospace;letter-spacing:-.04em}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxn b[data-n="5"]{font-size:112px}html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxn b[data-n="6"]{font-size:96px}html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxn b:is([data-n="7"],[data-n="8"],[data-n="9"]){font-size:80px}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxt{font:600 13px "Geist Mono",ui-monospace,monospace;letter-spacing:.04em;text-transform:uppercase;text-align:center;color:var(--dk)}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxp{margin:-4px 0 0;font:700 13px var(--f);color:#1E7A3C;text-align:center}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxq{margin:2px 0 -6px;font:800 13px var(--f);letter-spacing:.1em;text-transform:uppercase;color:var(--kh)}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxa{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxa button{height:90px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:0 6px;border:1px solid #7D8A99;border-bottom-width:4px;border-radius:3px;background:linear-gradient(#FAFBFC,#D3DAE2);font:800 13.5px var(--f);letter-spacing:.06em;text-transform:uppercase;color:var(--kt);cursor:pointer;transition:transform 120ms var(--ease-out)}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxa button svg{width:22px;height:22px;fill:none;stroke:var(--kn);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxa button:active{transform:scale(.97);border-bottom-width:2px}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxc{margin-top:auto;align-self:flex-start;padding:4px 0;border:0;background:none;font:700 12.5px var(--f);letter-spacing:.04em;text-transform:uppercase;color:#1F5FAD;cursor:pointer}
+/* a la derecha: sin las 4 teclas mientras se ve el vuelto; «Nueva venta» como tecla verde */
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .pos:has(.paper.done) .xkeys{display:none!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .cart-in:has(.paper.done) .paybox{padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .cart-in:has(.paper.done) .paybox .phint{display:none!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .cart-in:has(.paper.done) .paybox .cobrar.next{width:100%!important;height:100%!important;min-height:0!important;margin:0!important;display:grid!important;grid-template-columns:auto minmax(0,1fr) auto!important;align-items:center!important;gap:14px!important;padding:0 20px!important;border:0!important;border-bottom:5px solid #145A2B!important;border-radius:3px!important;background:linear-gradient(#2E9C4F,#21823F)!important;color:#fff!important;text-align:left!important;box-shadow:none!important;font:800 25px var(--f)!important;letter-spacing:.05em!important;text-transform:uppercase!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .cart-in:has(.paper.done) .paybox .cobrar.next .nvi{display:grid!important;place-items:center;width:44px;height:44px;border-radius:3px;background:rgba(255,255,255,.16)}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .cart-in:has(.paper.done) .paybox .cobrar.next .nvi svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .cart-in:has(.paper.done) .paybox .cobrar.next .nvt{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .cart-in:has(.paper.done) .paybox .cobrar.next .nvt small{display:block!important;margin-top:3px;font:600 12px "Geist Mono",ui-monospace,monospace;letter-spacing:.04em;color:#D6F2DF;overflow:hidden;text-overflow:ellipsis}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .cart-in:has(.paper.done) .paybox .cobrar.next .kbd{position:static!important;font:800 13px "Geist Mono",ui-monospace,monospace!important;padding:6px 10px!important;border-radius:3px!important;background:#0F4D25!important;color:#fff!important;letter-spacing:.06em;opacity:1!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .cart-in:has(.paper.done) .paybox .cobrar.next:active{transform:scale(.97)}
+}
+@media (min-width:960px) and (max-width:1099px){
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxn b{font-size:112px}html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxn b[data-n="5"]{font-size:100px}html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxn b[data-n="6"]{font-size:86px}html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxn b:is([data-n="7"],[data-n="8"],[data-n="9"]){font-size:70px}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxs span{padding:8px 12px}
+}
+@media (prefers-reduced-motion:reduce){html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxa button:active,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .cart-in:has(.paper.done) .paybox .cobrar.next:active{transform:none}}

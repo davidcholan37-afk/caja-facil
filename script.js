@@ -1418,8 +1418,31 @@ function doneHtml(s) {
     ${s.ptsEarn ? `<p class="dpts">${esc(s.cname.split(" ")[0])} ganó ${s.ptsEarn} puntos</p>` : ""}
     <div class="dacts"><button class="btn sec" data-a="print" data-id="${s.id}">${svg("print", "bi")}Imprimir</button><button class="btn sec" data-a="wa" data-id="${s.id}">${svg("wa", "bi")}WhatsApp${c && c.phone ? "" : ""}</button></div>
     <button class="link" data-a="seercpt" data-id="${s.id}">Ver comprobante</button>${pmChgOk(s) ? `<button class="link" data-a="pmchg" data-id="${s.id}" data-f="1">¿Te equivocaste? Cambiar medio de pago</button>` : ""}
+    ${doneXHtml(s, pays, cash, c)}
   </div>
-  <div class="paybox"><button class="cobrar next" data-a="newsale">${DB.cart.items.length ? "Seguir con " + esc(ticketLabel(DB.cart)) : "Nueva venta"}<span class="kbd">Enter</span></button><p class="phint">${DB.cart.items.length ? `${esc(ticketLabel(DB.cart))} estaba en espera (${money(ticketTotal(DB.cart))}).` : "O escanea el siguiente producto y seguimos."}</p></div></div>`;
+  <div class="paybox"><button class="cobrar next" data-a="newsale"><span class="nvi">${svg("venta")}</span><span class="nvt">${DB.cart.items.length ? "Seguir con " + esc(ticketLabel(DB.cart)) : "Nueva venta"}<small>${DB.cart.items.length ? `${esc(ticketLabel(DB.cart))} estaba en espera · ${money(ticketTotal(DB.cart))}` : "O escanea el siguiente producto"}</small></span><span class="kbd">Enter</span></button><p class="phint">${DB.cart.items.length ? `${esc(ticketLabel(DB.cart))} estaba en espera (${money(ticketTotal(DB.cart))}).` : "O escanea el siguiente producto y seguimos."}</p></div></div>`;
+}
+// «Entregue el vuelto» (como el «Issue Change» de Oracle Retail POS): solo se ve en PC con tema claro; en oscuro y celular, lo de arriba.
+function doneXHtml(s, pays, cash, c) {
+  const vuelto = cash && s.change > 0, fiado = pays.some((p) => p.m === "credito"), one = pays.length === 1;
+  const t = vuelto ? "Entregue el vuelto" : cash && one ? "Pago exacto · sin vuelto" : fiado && one ? "Anotado en la cuenta" : "Venta pagada";
+  const k = vuelto || (cash && one) ? "Vuelto" : fiado && one ? `Fiado a ${s.cname || "cliente"}` : `Pagado con ${methodLabel(s)}`;
+  const v = vuelto || (cash && one) ? s.change : s.total;
+  const h = vuelto ? "Cuente el vuelto y cierre el cajón" : cash && one ? "Pagó justo: no hay vuelto" : fiado && one ? "Quedó en su cuenta de fiados" : s.ref ? "Operación " + esc(s.ref) : "Pago completo";
+  const cells = [["Total", money(s.total)], cash ? ["Efectivo recibido", money(s.recv)] : ["Medio de pago", esc(methodLabel(s))], ["Productos", String(s.items.length)]];
+  if (s.cname) cells.push(["Cliente", esc(s.cname)]);
+  const vs = money(v).replace(/^S\/ /, "");
+  const dm = one ? pays[0].m : "mix";
+  return `<div class="dx" data-m="${dm}">
+    <div class="dxh"><b>${t}</b><span class="num">${DOCS[s.doc ? s.doc.type : "NV"]} ${docNo(s)} · ${hhmm(s.t)}</span></div>
+    <div class="dxs">${cells.map(([a, b]) => `<span>${a}<b class="num">${b}</b></span>`).join("")}</div>
+    <div class="dxb">
+      <div class="dxv"><span class="dxk">${esc(k)}</span><div class="dxn"><i>S/</i><b class="num" data-n="${vs.length}">${vs}</b></div><span class="dxt">${h}</span></div>
+      ${s.ptsEarn ? `<p class="dxp">${esc(s.cname.split(" ")[0])} ganó ${s.ptsEarn} puntos</p>` : ""}
+      <p class="dxq">¿Ticket para el cliente?</p>
+      <div class="dxa"><button data-a="print" data-id="${s.id}">${svg("print")}Imprimir</button><button data-a="wa" data-id="${s.id}">${svg("wa")}WhatsApp</button><button data-a="seercpt" data-id="${s.id}">${svg("ventas")}Ver comprobante</button></div>
+      ${pmChgOk(s) ? `<button class="dxc" data-a="pmchg" data-id="${s.id}" data-f="1">¿Te equivocaste? Cambiar medio de pago</button>` : ""}
+    </div></div>`;
 }
 
 /* ---------- cliente y comprobante del ticket ---------- */
