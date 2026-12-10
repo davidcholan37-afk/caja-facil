@@ -189,55 +189,63 @@ function selHtml() {
 }
 function paintMain() {
   const sel = S.sel, mes = S.mes, now = hoy().mes, M = (S.m[sel] || {})[mes], F = (S.f[sel] || {})[mes];
-  const ph = `<div class="ph"><div><div class="crumb">MENÚ &nbsp;›&nbsp; MIS NÚMEROS</div><h1>Resultado del mes</h1></div><div class="acts">${selHtml()}<span class="mon" role="group" aria-label="Mes"><button data-a="mesmenos" aria-label="Mes anterior">‹</button><b>${esc(mesNom(mes))}</b><button data-a="mesmas" aria-label="Mes siguiente" ${mes >= now ? "disabled" : ""}>›</button></span><button class="btn" data-a="imprimir">Imprimir</button></div></div>`;
+  const ph = `<div class="ph"><div><div class="crumb">MENÚ &nbsp;›&nbsp; MIS NÚMEROS</div><h1>¿Cómo va el mes?</h1></div><div class="acts">${selHtml()}<span class="mon" role="group" aria-label="Mes"><button data-a="mesmenos" aria-label="Mes anterior">‹</button><b>${esc(mesNom(mes))}</b><button data-a="mesmas" aria-label="Mes siguiente" ${mes >= now ? "disabled" : ""}>›</button></span><button class="btn" data-a="imprimir">Imprimir</button></div></div>`;
   if (!M) { app().innerHTML = ph + `<main>${S.err ? errHtml() : `<div class="skel" aria-label="Cargando"><i></i><i></i><i></i></div>`}</main>`; return; }
   const C = cuentas(M, F, mes);
   // Si estabas escribiendo en un gasto fijo, se conserva lo escrito y el cursor al volver a pintar.
   const a = document.activeElement, fx = a && a.closest && a.closest(".fxr"), keep = fx ? { id: fx.dataset.id, k: a.dataset.k, v: a.value, s: a.selectionStart, e: a.selectionEnd } : null;
   const had = !!$(".visor", app());
-  app().innerHTML = ph + `<main>${stripHtml(C)}${visorHtml(C)}<div class="cols"><div class="col">${estadoHtml(C)}${fijosHtml(C, F)}</div><div class="col">${mediosHtml(C)}${flujoHtml(C)}${mesesHtml()}</div></div></main>`;
+  // Opción A elegida por David (9 dic 2026): arriba el visor y la cuenta del mes; lo demás en pestañas (entra en la pantalla de la NCR sin bajar).
+  const T = S.tab || "pagos", tab = (k, t) => `<button role="tab" class="${T === k ? "on" : ""}" aria-selected="${T === k}" data-a="ntab" data-t="${k}">${t}</button>`;
+  const pan = (k, h) => `<div class="np" role="tabpanel" ${T === k ? "" : "hidden"}>${h}</div>`;
+  app().innerHTML = ph + `<main class="m2"><div class="top2">${visorHtml(C)}${cuentaHtml(C)}</div>
+    <div class="ntabs" role="tablist">${tab("pagos", "Cómo te pagaron")}${tab("flujo", "Plata que entró y salió")}${tab("fijos", "Gastos fijos")}${tab("meses", "Últimos meses")}</div>
+    ${pan("pagos", mediosHtml(C))}${pan("flujo", flujoHtml(C))}${pan("fijos", fijosHtml(C, F))}${pan("meses", mesesHtml() || tbl("ÚLTIMOS MESES", "UTILIDAD NETA", `<p class="empty">Aún no hay meses anteriores con ventas en la nube.</p>`))}
+    ${avisoHtml(C)}</main>`;
   if (had) { const v = $(".visor", app()); if (v) v.style.animation = "none"; } // la entrada se ve una sola vez
   if (keep) { const el = $(`.fxr[data-id="${keep.id}"] [data-k="${keep.k}"]`); if (el) { el.value = keep.v; el.focus(); try { el.setSelectionRange(keep.s, keep.e); } catch (e) {} } }
 }
-function stripHtml(C) {
-  const n = C.M.n;
-  return `<div class="strip"><div><small>VENTAS NETAS</small><b>${plain(C.ventas)}</b></div><div><small>UTILIDAD BRUTA</small><b>${plain(C.bruta)}</b></div><div><small>MARGEN BRUTO</small><b>${C.ventas ? C.margen.toFixed(1) + " %" : "—"}</b></div><div><small>TICKETS</small><b>${n.toLocaleString("es-PE")}</b></div><div><small>TICKET PROMEDIO</small><b>${n ? plain(C.ventas / n) : "—"}</b></div></div>`;
-}
 function visorHtml(C) {
+  const nom = MESES[+S.mes.slice(5) - 1], Nom = nom[0].toUpperCase() + nom.slice(1);
+  if (C.vacio) return `<section class="visor none"><small>${Nom.toUpperCase()}</small><span class="vtag">SIN VENTAS</span><div class="big"><i>S/</i>0.00</div><p>No hay ventas de ${esc(nom)} en la nube. Si tu caja vendió, revisa que tenga internet y la nube conectada (Ajustes › Nube).</p><p>Elige otro mes con ‹ ›.</p></section>`;
+  const azul = C.neta >= 0, mini = [];
+  for (const k of [1, 2]) { const x = addM(S.mes, -k), Mx = (S.m[S.sel] || {})[x]; if (!Mx) continue; const Cx = cuentas(Mx, (S.f[S.sel] || {})[x], x); if (!Cx.vacio) mini.push(`<div><small>${MESES[+x.slice(5) - 1].toUpperCase()}</small><b class="${Cx.neta < 0 ? "rj" : ""}">${plain(Cx.neta)}</b></div>`); }
+  if (C.ventas) mini.push(`<div><small>MARGEN</small><b>${C.margen.toFixed(1)} %</b></div>`);
+  return `<section class="visor ${azul ? "azul" : "rojo"}"><small>${C.enCurso ? `${Nom.toUpperCase()} · VAN ${C.dia} DE ${C.dias} DÍAS` : Nom.toUpperCase()}</small><span class="vtag">${azul ? "EN AZUL" : "EN ROJO"}</span>
+    <div class="big">${azul ? "" : "−"}<i>S/</i>${NF.format(Math.abs(C.neta))}</div>
+    <p>${azul ? `Es lo que ganaste ${C.enCurso ? "este mes" : `en ${esc(nom)}`} después de pagar la mercadería y los gastos.` : `Es lo que perdiste ${C.enCurso ? "este mes" : `en ${esc(nom)}`}: los gastos fueron más que la ganancia de lo vendido.`}</p>
+    ${C.ritmo != null ? `<p>Si sigue así, cierras ${esc(nom)} ${C.ritmo >= 0 ? "con" : "con una pérdida de"} <b>S/ ${NF.format(Math.abs(C.ritmo))}</b>.</p>` : ""}
+    ${mini.length ? `<div class="mini">${mini.join("")}</div>` : ""}</section>`;
+}
+// La cuenta del mes en palabras simples: Vendiste − lo que costó − gastos = Ganaste (antes «Estado de resultados»).
+function cuentaHtml(C) {
+  const M = C.M, V = C.ventas, sc = V > 0 ? (C.sinCosto / V) * 100 : 0, n = M.n;
+  const ln = (op, t, v, sub) => `<tr><td class="op">${op}</td><td>${t}${sub ? `<small>${sub}</small>` : ""}</td><td class="r n">${plain(Math.abs(v))}</td></tr>`;
+  const vsub = [`${n.toLocaleString("es-PE")} tickets${n ? ` · promedio S/ ${plain(V / n)}` : ""}`, M.ret ? `ya sin devoluciones (${plain(M.ret)})` : "", C.yapes ? `con Yapes anotados (${plain(C.yapes)})` : ""].filter(Boolean).join(" · ");
+  return tbl("LA CUENTA DEL MES", MES_UP(S.mes), `<table class="cta"><tbody>
+    ${ln("", "Vendiste", V, vsub)}
+    ${ln("−", "Lo que te costó la mercadería", C.costo)}
+    ${ln("−", "Gastos de la caja", C.gastos, "pasajes, bolsas…")}
+    ${ln("−", "Personal", C.personal, "sueldos y adelantos")}
+    ${ln("−", "Gastos fijos", C.fijosVan, C.enCurso && C.fijosMes ? `${C.dia} de ${C.dias} días de ${money(C.fijosMes)}` : "alquiler, luz, agua…")}
+    <tr class="tot ${C.neta >= 0 ? "" : "rojo"}"><td class="op">=</td><td>${C.neta >= 0 ? "Ganaste" : "Perdiste"}</td><td class="r n">${plain(Math.abs(C.neta))}</td></tr>
+  </tbody></table>`, sc >= 0.5 ? `<div class="warn">${money(C.sinCosto)} de lo vendido no tiene costo anotado (${sc < 10 ? sc.toFixed(1) : Math.round(sc)} %). Ponle costo a esos productos en la caja para que la ganancia salga exacta.</div>` : "");
+}
+function avisoHtml(C) {
+  if (!C.sinFijos || S.sel === "todas" || C.vacio) return "";
   const nom = MESES[+S.mes.slice(5) - 1];
-  if (C.vacio) return `<section class="visor none"><div class="l"><small>UTILIDAD NETA DE ${nom.toUpperCase()}</small><div class="big">S/ 0.00</div><p>No hay ventas de ${esc(nom)} en la nube. Si tu caja vendió, revisa que tenga internet y la nube conectada (Ajustes › Nube).</p></div><div class="st"><b>SIN VENTAS</b><span>Elige otro mes con ‹ ›</span></div></section>`;
-  const azul = C.neta >= 0;
-  return `<section class="visor ${azul ? "azul" : "rojo"}"><div class="l">
-    <small>${C.enCurso ? `UTILIDAD NETA DEL MES · VAN ${C.dia} DE ${C.dias} DÍAS` : `UTILIDAD NETA DE ${nom.toUpperCase()}`}</small>
-    <div class="big">${azul ? "" : "−"}S/ ${NF.format(Math.abs(C.neta))}</div>
-    ${C.ritmo != null ? `<p>Si sigue así, ${esc(nom)} cierra ${C.ritmo >= 0 ? "con" : "con una pérdida de"} <b>S/ ${NF.format(Math.abs(C.ritmo))}</b> de utilidad neta.</p>` : `<p>${azul ? "Ganaste" : "Perdiste"} ${C.ventas ? pct(Math.abs(C.neta), C.ventas) : ""} de lo que vendiste.</p>`}
-    ${C.sinFijos && S.sel !== "todas" ? `<a class="hint" href="#fijos">Aún no anotaste los gastos fijos de ${esc(nom)} (alquiler, luz…): anótalos abajo.</a>` : ""}
-  </div><div class="st"><b>${azul ? "EN AZUL" : "EN ROJO"}</b><span>${azul ? "Ganas más de lo que gastas" : "Gastas más de lo que ganas"}</span></div></section>`;
+  return `<div class="aviso"><span>⚠</span><p>Aún no anotaste los <b>gastos fijos</b> de ${esc(nom)} (alquiler, luz…). Sin ellos la ganancia sale más alta.</p>${S.tab === "fijos" ? "" : `<button class="btn" data-a="ntab" data-t="fijos">Anotar</button>`}</div>`;
 }
 const row = (l, v, o = {}) => `<tr class="${o.cls || ""}"><td>${l}${o.sub ? `<small>${o.sub}</small>` : ""}</td><td class="r n ${v < 0 ? "neg" : ""}">${plain(v)}</td>${o.pc === false ? "" : `<td class="r n pc">${o.pc != null ? o.pc : ""}</td>`}</tr>`;
-function estadoHtml(C) {
-  const M = C.M, V = C.ventas, p = (x) => pct(Math.abs(x), V), sc = V > 0 ? (C.sinCosto / V) * 100 : 0;
-  return tbl("ESTADO DE RESULTADOS", MES_UP(S.mes), `<table><thead><tr><th>CONCEPTO</th><th class="r">S/</th><th class="r">% VENTAS</th></tr></thead><tbody>
-    ${row("Ventas brutas", r2(M.total + C.yapes), { sub: `${M.n.toLocaleString("es-PE")} tickets${C.yapes ? ` · incluye Yapes anotados ${plain(C.yapes)}` : ""}`, pc: p(M.total + C.yapes) })}
-    ${row("Devoluciones", -M.ret, { pc: p(M.ret) })}
-    ${row("Ventas netas", V, { cls: "s", pc: p(V) })}
-    ${row("Costo de lo vendido", -C.costo, { sub: "lo que costó la mercadería que vendiste", pc: p(C.costo) })}
-    ${row("UTILIDAD BRUTA", C.bruta, { cls: "s", pc: p(C.bruta) })}
-    ${row("Gastos de caja", -C.gastos, { sub: "pasajes, bolsas… anotados en Caja", pc: p(C.gastos) })}
-    ${row("Personal", -C.personal, { sub: "sueldos y adelantos", pc: p(C.personal) })}
-    ${row("Gastos fijos", -C.fijosVan, { sub: C.enCurso && C.fijosMes ? `${C.dia} de ${C.dias} días de ${money(C.fijosMes)}` : "alquiler, luz, agua…", pc: p(C.fijosVan) })}
-    <tr class="tot ${C.neta >= 0 ? "" : "rojo"}"><td>UTILIDAD NETA</td><td class="r n">${plain(C.neta)}</td><td class="r n">${V ? pct(C.neta, V) : "—"}</td></tr>
-  </tbody></table>`, `${sc >= 0.5 ? `<div class="warn">${money(C.sinCosto)} de lo vendido no tiene costo anotado (${sc < 10 ? sc.toFixed(1) : Math.round(sc)} %). Ponle costo a esos productos en la caja para que la utilidad salga exacta.</div>` : ""}<div class="foot">Utilidad bruta = ventas netas − costo de lo vendido. Utilidad neta = utilidad bruta − gastos.${C.enCurso && C.fijosMes ? " El mes aún no termina: de los gastos fijos va la parte de los días que van." : ""}</div>`);
-}
 function mediosHtml(C) {
   const P = C.M.pays || {}, N = C.M.pays_n || {}, tot = Object.values(P).reduce((a, v) => a + (+v || 0), 0) + C.yapes;
   const ks = Object.keys(P).sort((a, b) => (a === "credito") - (b === "credito") || P[b] - P[a]);
   if (!ks.length && !C.yapes) return tbl("MEDIOS DE PAGO", `COBRADO EN ${MESES[+S.mes.slice(5) - 1].toUpperCase()}`, `<p class="empty">Sin ventas en este mes.</p>`);
   const nT = ks.reduce((a, k) => a + (+N[k] || 0), 0);
-  return tbl("MEDIOS DE PAGO", `COBRADO EN ${MESES[+S.mes.slice(5) - 1].toUpperCase()}`, `<table><thead><tr><th>MEDIO</th><th class="r">N.º</th><th class="r">S/</th><th class="r">%</th></tr></thead><tbody>
-    ${ks.map((k) => `<tr><td>${esc(MED[k] || k)}</td><td class="r n">${(+N[k] || 0).toLocaleString("es-PE")}</td><td class="r n">${plain(P[k])}</td><td class="r n pc">${pct(P[k], tot)}</td></tr>`).join("")}
-    ${C.yapes ? `<tr><td>Yapes anotados<small>en Caja, sin venta</small></td><td class="r n">—</td><td class="r n">${plain(C.yapes)}</td><td class="r n pc">${pct(C.yapes, tot)}</td></tr>` : ""}
-    <tr class="s"><td>Total</td><td class="r n">${nT.toLocaleString("es-PE")}</td><td class="r n">${plain(tot)}</td><td class="r n">100.0 %</td></tr>
+  return tbl("MEDIOS DE PAGO", `COBRADO EN ${MESES[+S.mes.slice(5) - 1].toUpperCase()}`, `<table><thead><tr><th>MEDIO</th><th class="r">N.º DE PAGOS</th><th class="r">S/</th><th class="r">%</th><th class="bc"></th></tr></thead><tbody>
+    ${ks.map((k) => `<tr><td><i class="pmq m-${esc(k)}"></i>${esc(MED[k] || k)}</td><td class="r n">${(+N[k] || 0).toLocaleString("es-PE")}</td><td class="r n">${plain(P[k])}</td><td class="r n pc">${pct(P[k], tot)}</td><td class="bc"><div class="bar"><i style="width:${tot ? Math.max(1, (P[k] / tot) * 100).toFixed(1) : 0}%"></i></div></td></tr>`).join("")}
+    ${C.yapes ? `<tr><td><i class="pmq m-yape"></i>Yapes anotados<small>en Caja, sin venta</small></td><td class="r n">—</td><td class="r n">${plain(C.yapes)}</td><td class="r n pc">${pct(C.yapes, tot)}</td><td class="bc"><div class="bar"><i style="width:${Math.max(1, (C.yapes / tot) * 100).toFixed(1)}%"></i></div></td></tr>` : ""}
+    <tr class="s"><td>Total</td><td class="r n">${nT.toLocaleString("es-PE")}</td><td class="r n">${plain(tot)}</td><td class="r n">100.0 %</td><td class="bc"></td></tr>
   </tbody></table>`, `<div class="foot">N.º = cuántos pagos hubo con cada medio (una venta con pago dividido cuenta en cada medio).</div>`);
 }
 function flujoHtml(C) {
@@ -347,6 +355,7 @@ document.addEventListener("click", (e) => {
   else if (a === "mesmenos") irMes(addM(S.mes, -1));
   else if (a === "mesmas") irMes(addM(S.mes, 1));
   else if (a === "mesir") { irMes(b.dataset.m); window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
+  else if (a === "ntab") { S.tab = b.dataset.t; paint(); const t = $(`.ntabs [data-t="${S.tab}"]`); if (t && document.documentElement.classList.contains("kbd")) t.focus(); }
   else if (a === "fxadd") fxAdd(b.dataset.n);
   else if (a === "fxdel") fxDel(+b.closest(".fxr").dataset.id);
   else if (a === "fxcopy") fxCopy();
@@ -364,6 +373,10 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "ArrowLeft" && st.ses && S.sel) irMes(addM(S.mes, -1));
   else if (e.key === "ArrowRight" && st.ses && S.sel && S.mes < hoy().mes) irMes(addM(S.mes, 1));
 });
+// En el programa de Windows la ventana de «Mis números» puede abrir chica (800×600): se agranda a toda la pantalla.
+if (/Electron|CajaFacilEscritorio/.test(navigator.userAgent)) {
+  try { const w = screen.availWidth, h = screen.availHeight; if (window.outerWidth < w - 60 || window.outerHeight < h - 60) { window.moveTo(screen.availLeft || 0, screen.availTop || 0); window.resizeTo(w, h); } } catch (e) {}
+}
 document.addEventListener("pointerdown", () => document.documentElement.classList.remove("kbd"));
 // Al volver a la pestaña, se trae lo último del mes en curso (cada 3 minutos como máximo).
 document.addEventListener("visibilitychange", () => { if (!document.hidden && st.ses && S.sel && S.mes === hoy().mes) cargar(); });

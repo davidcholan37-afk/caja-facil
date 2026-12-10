@@ -81,33 +81,59 @@ html.kbd .mnu{animation:none}
 main{max-width:1440px;margin:0 auto;padding:16px 24px 32px}
 .loading{padding:56px 0;text-align:center;color:var(--m)}
 
-/* franja de datos fijos */
-.strip{display:grid;grid-template-columns:repeat(5,1fr);background:#fff;border:1px solid var(--ln2);border-radius:4px;margin-bottom:14px}
-.strip div{padding:10px 16px;border-left:1px solid var(--ln);min-width:0}
-.strip div:first-child{border-left:0}
-.strip small{display:block;font-size:10px;letter-spacing:.09em;color:var(--m);font-weight:700}
-.strip b{display:block;font-family:var(--fm);font-variant-numeric:tabular-nums;font-size:22px;font-weight:600;margin-top:2px;letter-spacing:-.02em;white-space:nowrap}
-
-/* visor: utilidad neta + EN AZUL / EN ROJO */
-.visor{display:grid;grid-template-columns:1fr auto;background:var(--vis);border-radius:4px;color:#fff;margin-bottom:14px;overflow:hidden;animation:vin 220ms var(--ease) both}
+/* ===== opción A (David, 9 dic 2026): «¿Cómo va el mes?» — visor y la cuenta lado a lado, lo demás en pestañas ===== */
+.top2{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,430px);gap:14px;align-items:stretch}
+.visor{position:relative;display:flex;flex-direction:column;background:var(--vis);border-radius:4px;color:#fff;padding:16px 22px 16px 28px;overflow:hidden;min-width:0;animation:vin 220ms var(--ease) both}
+.visor::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:#3E86E0}
+.visor.rojo::before{background:#FF5A62}.visor.none::before{background:#6B7682}
 @keyframes vin{from{opacity:0;transform:translateY(6px)}}
-.visor .l{padding:16px 22px;min-width:0}
-.visor small{display:block;font-size:11px;letter-spacing:.1em;color:#97A3AF;font-weight:700}
-.visor .big{font-family:var(--fm);font-variant-numeric:tabular-nums;font-size:clamp(34px,6vw,46px);font-weight:600;letter-spacing:-.03em;color:#8CBAF2;line-height:1.1;margin-top:4px;white-space:nowrap}
-.visor.rojo .big{color:#FF9095}
-.visor.none .big{color:#C7D0D9}
-.visor p{font-size:13.5px;color:#C7D0D9;margin-top:5px}
+.visor small{display:block;font-size:11px;letter-spacing:.1em;color:#97A3AF;font-weight:700;padding-right:150px}
+.visor .vtag{position:absolute;right:16px;top:14px;background:var(--a);color:#fff;font-family:"Archivo",var(--f);font-weight:850;font-stretch:84%;font-size:22px;line-height:1;padding:7px 12px 6px;border-radius:3px;letter-spacing:.01em}
+.visor.rojo .vtag{background:var(--r)}.visor.none .vtag{background:#5E6873;font-size:16px}
+.visor .big{font-family:var(--fm);font-variant-numeric:tabular-nums;font-size:clamp(38px,5.4vw,56px);font-weight:600;letter-spacing:-.04em;color:#8CBAF2;line-height:1;margin:10px 0 8px;white-space:nowrap}
+.visor .big i{font-style:normal;font-size:.46em;margin-right:6px;letter-spacing:0}
+.visor.rojo .big{color:#FF9095}.visor.none .big{color:#C7D0D9}
+.visor p{font-size:14px;line-height:1.45;color:#C9D1D9;margin-top:4px;max-width:62ch}
 .visor p b{font-family:var(--fm);color:#fff;font-weight:600;white-space:nowrap}
-.visor .hint{display:inline-block;margin-top:10px;color:#FFD775;font-size:13px;text-decoration:underline;text-underline-offset:3px}
-.visor .st{background:var(--a);display:flex;flex-direction:column;justify-content:center;padding:16px 28px;min-width:300px}
-.visor.rojo .st{background:var(--r)}
-.visor.none .st{background:#5E6873}
-.visor .st b{font-family:"Archivo",var(--f);font-weight:850;font-stretch:78%;font-size:54px;line-height:.9;letter-spacing:.01em}
-.visor .st span{font-size:12.5px;margin-top:8px;color:rgba(255,255,255,.9)}
+.visor .mini{margin-top:auto;display:flex;border-top:1px solid #343B44;padding-top:12px}
+.visor .mini div{flex:1;min-width:0;padding-right:12px}
+.visor .mini small{font-size:10px;letter-spacing:.1em;padding:0}
+.visor .mini b{display:block;font-family:var(--fm);font-variant-numeric:tabular-nums;font-size:19px;font-weight:600;color:#fff;white-space:nowrap;margin-top:1px}
+.visor .mini b.rj{color:#FF9095}
+.visor p:last-of-type{margin-bottom:14px}
+
+/* la cuenta del mes: Vendiste − … = Ganaste */
+.cta td{padding:7px 14px;font-size:14px}
+.cta td.op{width:30px;padding-right:0;color:var(--m);font-family:var(--fm);font-weight:700;font-size:15px}
+.cta td + td{padding-left:8px}
+.cta td.r{font-size:15px}
+.cta td small{font-size:11.5px}
+.tbl .cta tr.tot td{font-size:16px;font-weight:800;color:var(--a)}
+.tbl .cta tr.tot td.n{font-size:19px}
+.tbl .cta tr.tot.rojo td{color:var(--r)}
+.top2 .tbl{display:flex;flex-direction:column}
+.top2 .tbl table{flex:1}
+
+/* pestañas (como las del Back Office) */
+.ntabs{display:flex;gap:3px;margin-top:14px;border-bottom:2px solid var(--a);overflow-x:auto;scrollbar-width:none}
+.ntabs::-webkit-scrollbar{display:none}
+.ntabs button{flex:none;height:38px;padding:0 16px;border:0;border-radius:3px 3px 0 0;background:#D7DCE1;color:var(--t);font-weight:600;font-size:13.5px;white-space:nowrap}
+.ntabs button:hover:not(.on){background:#CBD1D7}
+.ntabs button.on{background:var(--a);color:#fff}
+.np .tbl{border-top:0;border-radius:0 0 4px 4px}
+.np .tbl > h2{display:none}
+.tbl td:has(> .pmq){position:relative;padding-left:44px}
+.pmq{position:absolute;left:14px;top:50%;width:18px;height:18px;margin-top:-9px;border-radius:4px;background:#8A949E}
+.pmq.m-efectivo{background:#2F8A59}.pmq.m-yape{background:#742284}.pmq.m-plin{background:#00B2C7}.pmq.m-bcp{background:#012D74}.pmq.m-tarjeta{background:#3A424B}.pmq.m-credito{background:#C9661B}.pmq.m-culqi{background:#E8731C}.pmq.m-transferencia{background:#5E6873}.pmq.m-puntos{background:#B8860B}
+
+/* aviso: faltan los gastos fijos */
+.aviso{display:flex;align-items:center;gap:10px;margin-top:14px;background:var(--warnbg);border:1px solid var(--warnln);color:var(--warn);border-radius:4px;padding:8px 10px 8px 14px;font-size:13.5px;line-height:1.4}
+.aviso > span{font-size:15px}
+.aviso p{flex:1}
+.aviso .btn{height:34px;border-color:var(--warnln);color:var(--warn);font-weight:700}
+.aviso .btn:hover{border-color:var(--warn)}
 
 /* tablas Xstore */
-.cols{display:grid;grid-template-columns:1.1fr 1fr;gap:14px;align-items:start}
-.col{display:grid;gap:14px;min-width:0}
 .tbl{background:#fff;border:1px solid var(--ln2);border-radius:4px;overflow:hidden}
 .tbl h2{background:var(--c);color:#fff;font-size:11px;letter-spacing:.09em;font-weight:700;padding:9px 14px;display:flex;justify-content:space-between;gap:10px}
 .tbl h2 span{color:#AEB8C2;font-weight:600;text-align:right}
@@ -182,15 +208,13 @@ td.bc{width:150px}
 @keyframes pulse{50%{opacity:.55}}
 
 /* ===== tamaños ===== */
-@media (max-width:1100px){.cols{grid-template-columns:1fr}}
+@media (max-width:900px){.top2{grid-template-columns:1fr}}
 @media (max-width:820px){
   .ph{padding:12px 16px}.acts{width:100%}.acts .sel{flex:1 1 100%}.sel select{max-width:none;flex:1}.acts .mon{flex:1}.mon b{flex:1;min-width:0}
   main{padding:12px 12px 28px}
-  .strip{grid-template-columns:repeat(2,1fr);gap:1px;background:var(--ln);overflow:hidden}
-  .strip div{border:0!important;background:#fff}
-  .strip div:first-child{grid-column:1/-1}
-  .strip b{font-size:19px}
-  .visor{grid-template-columns:1fr}.visor .st{min-width:0;padding:14px 22px;order:-1}.visor .st b{font-size:44px}
+  .visor{padding:14px 16px 14px 22px}.visor small{padding-right:110px}.visor .vtag{font-size:18px;right:12px;top:11px}
+  .visor .mini b{font-size:16px}
+  .tbl td:has(> .pmq){padding-left:32px}.pmq{left:10px;width:14px;height:14px;margin-top:-7px}
   .tbl td,.tbl th{padding-left:10px;padding-right:10px}
   td.bc,th.bc{display:none}
   .fx td.fm{width:128px}
@@ -198,6 +222,7 @@ td.bc{width:150px}
 @media (prefers-reduced-motion:reduce){.visor,.skel i{animation:none}.btn,.chip,.mnu .mk{transition:none}}
 @media print{
   body{background:#fff}.tb .mn,.acts,.chips,.copy,.fxx,.saved,.mnu,.scrim{display:none!important}
-  .tb{position:static}.visor{animation:none}.cols{grid-template-columns:1fr 1fr}
+  .tb{position:static}.visor{animation:none}.ntabs,.aviso{display:none!important}
+  .np,.np[hidden]{display:block!important;margin-top:14px;break-inside:avoid}.np .tbl > h2{display:flex}.np .tbl{border-top:1px solid var(--ln2);border-radius:4px}
   .fx td input{border:0;padding:0}
 }

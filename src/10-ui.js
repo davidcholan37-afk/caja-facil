@@ -376,7 +376,12 @@ function mainMenu() {
     <div class="mnuf"><div class="mnus"><button data-a="mnufull">${FS_IC}<span>${fsOn() ? "Salir de completa" : "Pantalla completa"}</span></button><button data-a="mnutheme">${svg("moon")}<span>${dark ? "Tema claro" : "Tema oscuro"}</span></button></div>
     ${u ? `<div class="mnuu"><span class="av" style="--h:${avHue(u)}">${esc(initials(u.name))}</span><span class="un"><b>${esc(u.name)}</b><small>${esc(ROLE_LABEL[u.role] || u.role)}</small></span><button class="mnuo" data-a="switchuser">${svg("lock")}<span>Salir</span></button></div>` : ""}</div>`, "mnu");
 }
-act({ menu: mainMenu, mnufull: () => { closeModal(); A.fulltoggle(); }, mnutheme: () => { closeModal(); toggleTheme(); }, numeros: () => { if (modalOpen()) closeModal(); window.open("numeros/", "_blank", "noopener"); } });
+act({ menu: mainMenu, mnufull: () => { closeModal(); A.fulltoggle(); }, mnutheme: () => { closeModal(); toggleTheme(); }, numeros: () => {
+  if (modalOpen()) closeModal();
+  // En el programa de Windows una ventana nueva salía de 800×600 y «Mis números» se veía como en celular (9 dic 2026): se abre del tamaño de la pantalla.
+  const desk = /Electron|CajaFacilEscritorio/.test(navigator.userAgent), sc = window.screen || {};
+  window.open("numeros/", "_blank", desk ? `noopener,left=0,top=0,width=${sc.availWidth || 1024},height=${sc.availHeight || 768}` : "noopener");
+} });
 function moreMenu() {
   const items = [["cli", "Clientes"], ["prov", "Proveedores", "caja"], ["rep", "Reportes", "reportes"], ["aj", "Ajustes", "ajustes"]].filter((x) => !x[2] || can(x[2]));
   openModal(`<h2>Más opciones</h2><div class="menu">${items.map(([t, l]) => `<button class="mi" data-a="tab" data-t="${t}"><span class="ic">${svg(t)}</span>${l}</button>`).join("")}

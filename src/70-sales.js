@@ -29,13 +29,17 @@ VIEWS.ventas = function viewSales(v) {
     <div id="vlist"></div>`;
   paintVList(from, to);
 };
-// Fila de venta «tipo Square» (rediseño de Ventas, 4 dic 2026): hora · comprobante · cliente · cómo pagó · monto
+// Fila de venta «tipo Square» (rediseño de Ventas, 4 dic 2026): hora · comprobante · cliente · cómo pagó · monto.
+// En PC tema claro es una fila del «diario de comprobantes» de Oracle Xstore (9 dic 2026): Hora · Comprobante · Cliente · Medio · Cajero · Estado · Total;
+// esas celdas (.vh, .vdc, .vpm, .vus, .vst) solo se ven ahí.
 function saleRow(s) {
   const ret = retTotal(s), ps = paysOf(s), cr = ps.some((p) => p.m === "credito");
   const pay = ps.length > 1 ? "Dividido" : METHODS[ps[0].m] || ps[0].m;
   const tag = s.void ? `<em class="vx">Anulada</em>` : ret ? `<em class="vx dv">Devolución ${money(ret)}</em>` : cr ? `<em class="vx cr">Fiado</em>` : "";
-  return `<button class="vrow${s.void ? " isvoid" : ""}" data-a="sale" data-id="${s.id}"><i class="pmi m-${ps[0].m}" aria-hidden="true"></i>
+  const st = s.void ? `<em class="vstg an">Anulada</em>` : ret ? `<em class="vstg dv">Devolución ${money(ret).replace("S/ ", "")}</em>` : cr ? `<em class="vstg fi">Fiado</em>` : `<em class="vstg ok">Pagada</em>`;
+  return `<button class="vrow${s.void ? " isvoid" : ""}" data-a="sale" data-id="${s.id}"><span class="vh num">${hhmm(s.t)}</span><span class="vdc num">${docShort(s)}</span><i class="pmi m-${ps[0].m}" aria-hidden="true"></i>
     <span class="vcli"><b>${s.cname ? esc(s.cname) : "Público general"}</b><small>${hhmm(s.t)} · ${docShort(s)} · ${esc(pay)}</small></span>
+    <span class="vpm"><i class="pmi m-${ps.length > 1 ? "dividido" : ps[0].m}" aria-hidden="true"></i>${esc(cr && ps.length === 1 ? "Fiado" : pay)}</span><span class="vus">${esc(s.uname || "—")}</span><span class="vst">${st}</span>
     <span class="vend"><b class="vamt num">${money(s.total)}</b>${tag}</span><svg class="vchev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>`;
 }
 function vDia(k) {
@@ -70,7 +74,7 @@ function paintVList(from, to) {
   const tot = r2(l.filter((s) => !s.void).reduce((a, s) => a + s.total - retTotal(s), 0));
   // Agrupadas por día, con el total de cada día (como Square y Shopify POS)
   const days = []; l.slice(0, 300).forEach((s) => { const d = days[days.length - 1]; if (d && d.k === s.date) d.l.push(s); else days.push({ k: s.date, l: [s] }); });
-  el.innerHTML = (l.length ? `<div class="vtab">${days.map((d) => { return `<div class="vday"><b>${vDia(d.k)}</b></div><div class="vgrp">${d.l.map(saleRow).join("")}</div>`; }).join("")}</div>${l.length > 300 ? `<p class="muted" style="margin-top:10px">Mostrando 300. Exporta para ver todas.</p>` : ""}`
+  el.innerHTML = (l.length ? `<div class="vtab"><div class="vhead" aria-hidden="true"><span>Hora</span><span>Comprobante</span><span>Cliente</span><span>Medio</span><span>Cajero</span><span>Estado</span><span>Total S/</span></div>${days.map((d) => { return `<div class="vday"><b>${vDia(d.k)}</b></div><div class="vgrp">${d.l.map(saleRow).join("")}</div>`; }).join("")}</div>${l.length > 300 ? `<p class="muted" style="margin-top:10px">Mostrando 300. Exporta para ver todas.</p>` : ""}`
     : `<div class="empty"><h2>No hay ventas</h2><p>Prueba con otras fechas o borra la búsqueda.</p></div>`);
 }
 
