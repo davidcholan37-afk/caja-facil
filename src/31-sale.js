@@ -19,6 +19,7 @@ VIEWS.venta = function viewSale(v) {
       </div>
       <div class="chips cats" id="cats"></div>
       <div class="grid t-${DB.cfg.tile}" id="grid"></div>
+      <div class="xkeys" role="group" aria-label="Teclas de caja"><button class="xk" data-a="pickcli"><kbd>F1</kbd>Cliente</button><button class="xk" data-a="qeditsel"><kbd>F6</kbd>Cantidad</button><button class="xk red" data-a="anulakey"><kbd>F4</kbd>Anular</button><button class="xk" data-a="tools"><kbd>Ctrl K</kbd>Más</button></div>
       <div class="brandrow"><b>${esc(DB.biz.name || "Caja Fácil")}</b>${curShift() ? `<i class="cstat">Caja abierta</i>` : ""}<i class="cstat net ${navigator.onLine ? "" : "off"}" id="net">${navigator.onLine ? "En línea" : "Sin internet"}</i><span>${esc((me() || {}).name || "")}</span></div>
       <div class="fkeys"><button class="fk fun" data-a="tools" title="Todas las funciones (Ctrl K)">${svg("mas")}<span>Funciones</span><kbd>Ctrl K</kbd></button>
     </div>
@@ -254,6 +255,8 @@ function paintTickets() {
   // Si las fichas no entran (se deslizan), la del ticket que estás usando siempre queda a la vista.
   const on = el.querySelector(".tk.on"); if (on && el.scrollWidth > el.clientWidth + 2) el.scrollLeft = Math.max(0, on.offsetLeft - el.offsetLeft - el.clientWidth + on.offsetWidth + 4);
 }
+// «S/ » en su propia etiqueta (`.cu`): en la caja «Kroger» (PC, tema claro) el ticket va sin «S/» en cada línea, como un recibo.
+const cuS = (t) => t.replace(/^S\/ /, '<i class="cu">S/ </i>');
 const nItems = (n) => `${n} ${n === 1 ? "producto" : "productos"}`;
 function paintCart() {
   const el = $("#cart"); if (!el) return;
@@ -283,8 +286,8 @@ function paintCart() {
       <div class="lines">${lines.length ? `<div class="lh" aria-hidden="true"><span>Cant.</span><span>Producto</span><span>P. unit.</span><span>Importe</span><span></span></div>` + lines.map(({ l, r }) => { const k = lineKey(l.id, l.pres); return `<div class="ln ${ui.sel === k ? "sel" : ""} ${fresh === k ? "fresh" : ""}" data-a="sel" data-k="${k}">
         <span class="qc step"><button class="sb" data-a="dec" data-k="${k}" aria-label="Quitar uno">−</button><button class="qv num" data-a="qedit" data-k="${k}" aria-label="Cambiar cantidad">${fmtQ(l.qty)}${r.unit === "kg" ? `<small class="qu"> kg</small>` : ""}</button><button class="sb" data-a="inc" data-k="${k}" aria-label="Agregar uno">+</button></span>
         <span class="nm">${r.p ? pimg(r.p, "lim") : ""}<span><b>${esc(r.name)}</b>${r.code ? `<small>Cód. ${esc(r.code)}</small>` : ""}</span></span>
-        <button class="pu num ${l.pr != null || r.tier ? "chg" : ""}" data-a="lprice" data-k="${k}" title="${r.tier ? (r.tn === "oferta" ? "Precio de oferta" : "Precio por mayor") : "Cambiar precio"}">${money(r.price)}${r.unit === "kg" ? "<small>/kg</small>" : r.tier ? `<small>${r.tn || "mayor"}</small>` : ""}</button>
-        <span class="amt num">${money(r2(r.price * l.qty))}</span>
+        <button class="pu num ${l.pr != null || r.tier ? "chg" : ""}" data-a="lprice" data-k="${k}" title="${r.tier ? (r.tn === "oferta" ? "Precio de oferta" : "Precio por mayor") : "Cambiar precio"}">${cuS(money(r.price))}${r.unit === "kg" ? "<small>/kg</small>" : r.tier ? `<small>${r.tn || "mayor"}</small>` : ""}</button>
+        <span class="amt num">${cuS(money(r2(r.price * l.qty)))}</span>
         <button class="rm" data-a="rmline" data-k="${k}" aria-label="Quitar ${esc(r.name)}">${svg("close")}</button></div>`; }).join("") : `<div class="cart-empty">${svg("scan")}<p><b>Escanea o busca un producto</b></p></div>`}</div>
       <div class="tot">
         ${lines.length ? `<div class="trow"><div class="trl">${ui.showDisc || t.disc ? `<label class="disc"><span>Descuento S/</span><input class="inp num" id="disc" data-in="disc" inputmode="decimal" placeholder="0.00" value="${t.disc ? t.disc : ""}"></label>` : `<button class="link xs" data-a="showdisc">+ Descuento</button>`}</div>
@@ -751,6 +754,8 @@ act({
   sel: (el) => { ui.sel = el.dataset.k; $$(".ln").forEach((x) => x.classList.toggle("sel", x.dataset.k === ui.sel)); },
   qedit: (el) => editLine(el.dataset.k),
   qeditsel: () => editLine(ui.sel),
+  anulakey: () => anulaKey(),
+  stluis: () => { if (typeof helpOpen === "function") helpOpen(); },
   qok: () => { const q = ui.qty; if (!q || !$("#qv")) return; const v = r3(parseQty($("#qv").value)); if (setLine(q.id, q.pres, v)) closeModal(); },
   rmline: (el) => { const k = el.dataset.k; DB.cart.items = DB.cart.items.filter((i) => lineKey(i.id, i.pres) !== k); saveCart(); beep(true); paintSale(); focusQ(); },
   rmsel: () => { if (ui.sel && DB.cart.items.some((i) => lineKey(i.id, i.pres) === ui.sel)) A.rmline({ dataset: { k: ui.sel } }); else toast("Elige una línea del ticket"); },

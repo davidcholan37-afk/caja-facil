@@ -764,6 +764,11 @@ function topBar() {
     <div class="tb-c"><i class="tb-logo"></i><b class="tb-name">${esc((DB.biz && DB.biz.name) || "Caja Fácil")}</b></div>
     <div class="tb-r">${seg("tb-net" + (on ? "" : " off"), "Red", `<i class="tb-dot"></i>${on ? "En línea" : "Sin internet"}`)}${seg("tb-date", "Fecha", `<span class="num">${esc(F_TBS.format(now).replace(/\./g, "").replace(",", ""))}</span>`)}<b class="tb-time num">${time}</b></div>`;
   if (b._h !== h) { b._h = h; b.innerHTML = h; }
+  // Franja de estado de abajo (caja «Kroger», David, 10 dic 2026): como la línea de estado de las cajas Toshiba/Oracle de EE. UU.
+  // Solo se ve en Vender con PC y tema claro (CSS); trae el botón de Luis, que ahí ya no flota encima de la vitrina.
+  let s = $("#stbar"); if (!s) { s = document.createElement("div"); s.id = "stbar"; document.body.appendChild(s); }
+  const sh = `${un ? `<span>Cajero <b>${esc(un)}</b></span>` : ""}${tk ? `<span>Ticket <b class="num">${esc(tk)}</b></span>` : ""}<span class="${ab ? "ok" : "warn"}">${ab ? "Caja abierta" : "Caja cerrada"}</span><span class="${on ? "ok" : "bad"}">${on ? "En línea" : "Sin internet"}</span><span class="sk">F1 Cliente · F4 Anular · F5 Espera · F6 Cantidad · F12 Menú</span><button class="sl" data-a="stluis" title="Pedir ayuda a Luis"><i>L</i>Luis</button>`;
+  if (s._h !== sh) { s._h = sh; s.innerHTML = sh; }
 }
 // La hora cambia justo al pasar el minuto (y cada 15 s se revisa caja/red por si acaso).
 setInterval(() => { if ($("#topbar") && !document.hidden) topBar(); }, 15000);
@@ -1112,6 +1117,7 @@ VIEWS.venta = function viewSale(v) {
       </div>
       <div class="chips cats" id="cats"></div>
       <div class="grid t-${DB.cfg.tile}" id="grid"></div>
+      <div class="xkeys" role="group" aria-label="Teclas de caja"><button class="xk" data-a="pickcli"><kbd>F1</kbd>Cliente</button><button class="xk" data-a="qeditsel"><kbd>F6</kbd>Cantidad</button><button class="xk red" data-a="anulakey"><kbd>F4</kbd>Anular</button><button class="xk" data-a="tools"><kbd>Ctrl K</kbd>Más</button></div>
       <div class="brandrow"><b>${esc(DB.biz.name || "Caja Fácil")}</b>${curShift() ? `<i class="cstat">Caja abierta</i>` : ""}<i class="cstat net ${navigator.onLine ? "" : "off"}" id="net">${navigator.onLine ? "En línea" : "Sin internet"}</i><span>${esc((me() || {}).name || "")}</span></div>
       <div class="fkeys"><button class="fk fun" data-a="tools" title="Todas las funciones (Ctrl K)">${svg("mas")}<span>Funciones</span><kbd>Ctrl K</kbd></button>
     </div>
@@ -1347,6 +1353,8 @@ function paintTickets() {
   // Si las fichas no entran (se deslizan), la del ticket que estás usando siempre queda a la vista.
   const on = el.querySelector(".tk.on"); if (on && el.scrollWidth > el.clientWidth + 2) el.scrollLeft = Math.max(0, on.offsetLeft - el.offsetLeft - el.clientWidth + on.offsetWidth + 4);
 }
+// «S/ » en su propia etiqueta (`.cu`): en la caja «Kroger» (PC, tema claro) el ticket va sin «S/» en cada línea, como un recibo.
+const cuS = (t) => t.replace(/^S\/ /, '<i class="cu">S/ </i>');
 const nItems = (n) => `${n} ${n === 1 ? "producto" : "productos"}`;
 function paintCart() {
   const el = $("#cart"); if (!el) return;
@@ -1376,8 +1384,8 @@ function paintCart() {
       <div class="lines">${lines.length ? `<div class="lh" aria-hidden="true"><span>Cant.</span><span>Producto</span><span>P. unit.</span><span>Importe</span><span></span></div>` + lines.map(({ l, r }) => { const k = lineKey(l.id, l.pres); return `<div class="ln ${ui.sel === k ? "sel" : ""} ${fresh === k ? "fresh" : ""}" data-a="sel" data-k="${k}">
         <span class="qc step"><button class="sb" data-a="dec" data-k="${k}" aria-label="Quitar uno">−</button><button class="qv num" data-a="qedit" data-k="${k}" aria-label="Cambiar cantidad">${fmtQ(l.qty)}${r.unit === "kg" ? `<small class="qu"> kg</small>` : ""}</button><button class="sb" data-a="inc" data-k="${k}" aria-label="Agregar uno">+</button></span>
         <span class="nm">${r.p ? pimg(r.p, "lim") : ""}<span><b>${esc(r.name)}</b>${r.code ? `<small>Cód. ${esc(r.code)}</small>` : ""}</span></span>
-        <button class="pu num ${l.pr != null || r.tier ? "chg" : ""}" data-a="lprice" data-k="${k}" title="${r.tier ? (r.tn === "oferta" ? "Precio de oferta" : "Precio por mayor") : "Cambiar precio"}">${money(r.price)}${r.unit === "kg" ? "<small>/kg</small>" : r.tier ? `<small>${r.tn || "mayor"}</small>` : ""}</button>
-        <span class="amt num">${money(r2(r.price * l.qty))}</span>
+        <button class="pu num ${l.pr != null || r.tier ? "chg" : ""}" data-a="lprice" data-k="${k}" title="${r.tier ? (r.tn === "oferta" ? "Precio de oferta" : "Precio por mayor") : "Cambiar precio"}">${cuS(money(r.price))}${r.unit === "kg" ? "<small>/kg</small>" : r.tier ? `<small>${r.tn || "mayor"}</small>` : ""}</button>
+        <span class="amt num">${cuS(money(r2(r.price * l.qty)))}</span>
         <button class="rm" data-a="rmline" data-k="${k}" aria-label="Quitar ${esc(r.name)}">${svg("close")}</button></div>`; }).join("") : `<div class="cart-empty">${svg("scan")}<p><b>Escanea o busca un producto</b></p></div>`}</div>
       <div class="tot">
         ${lines.length ? `<div class="trow"><div class="trl">${ui.showDisc || t.disc ? `<label class="disc"><span>Descuento S/</span><input class="inp num" id="disc" data-in="disc" inputmode="decimal" placeholder="0.00" value="${t.disc ? t.disc : ""}"></label>` : `<button class="link xs" data-a="showdisc">+ Descuento</button>`}</div>
@@ -1844,6 +1852,8 @@ act({
   sel: (el) => { ui.sel = el.dataset.k; $$(".ln").forEach((x) => x.classList.toggle("sel", x.dataset.k === ui.sel)); },
   qedit: (el) => editLine(el.dataset.k),
   qeditsel: () => editLine(ui.sel),
+  anulakey: () => anulaKey(),
+  stluis: () => { if (typeof helpOpen === "function") helpOpen(); },
   qok: () => { const q = ui.qty; if (!q || !$("#qv")) return; const v = r3(parseQty($("#qv").value)); if (setLine(q.id, q.pres, v)) closeModal(); },
   rmline: (el) => { const k = el.dataset.k; DB.cart.items = DB.cart.items.filter((i) => lineKey(i.id, i.pres) !== k); saveCart(); beep(true); paintSale(); focusQ(); },
   rmsel: () => { if (ui.sel && DB.cart.items.some((i) => lineKey(i.id, i.pres) === ui.sel)) A.rmline({ dataset: { k: ui.sel } }); else toast("Elige una línea del ticket"); },
@@ -2417,18 +2427,24 @@ function vitTplHtml(v) {
 const vitSlideHtml = (v, all) => (v.kind === "tpl" ? vitTplHtml(v) : `<div class="vimgbox">${vitImgHtml(v, all)}</div>`);
 // Las que salen en la venta: prendidas, sin vencer y con algo que mostrar.
 const vitActive = () => { const hoy = dkey(); return vitList().filter((v) => v.on !== false && (!v.h || v.h >= hoy) && (v.kind === "tpl" ? (v.tpl === "aviso" ? !!v.title : v.tpl === "lista" ? !!(v.rows && v.rows.length) : !!(v.pid && prod(v.pid)) || !!v.title || !!v.promo) : !!v.img)); };
+// Barra de arriba de la vitrina en la caja «Kroger» (PC, tema claro; David, 10 dic 2026): qué es y hasta cuándo vale.
+function vitBarHtml(v) {
+  const t = v.kind === "tpl" ? ({ aviso: "Aviso", nuevo: "Producto nuevo", lista: "Lista de precios", destacado: "Destacado", precio: "Precio especial" })[v.tpl] || "Oferta de la semana" : "Oferta de la semana";
+  let h = ""; if (v.h) { const d = pk(v.h); h = `hasta el ${PV_DOW[d.getDay()].slice(0, 3)} ${dmy(v.h).slice(0, 5)}`; }
+  return `<b>${t}</b>${h ? `<em>${h}</em>` : ""}`;
+}
 function vitSlidesHtml() {
   const L = vitActive(); if (!L.length) return "";
   const cur = (ui.vsi || 0) % L.length;
   // Solo se dibuja el afiche que se ve; los demás se dibujan cuando les toca (vitTurn): rápido aunque haya 12.
-  return `<div class="vit-home custom vslides">${L.map((v, i) => `<div class="vsl${i === cur ? " on" : ""}">${i === cur ? vitSlideHtml(v) : ""}</div>`).join("")}${L.length > 1 ? `<div class="vdots" aria-hidden="true">${L.map((v, i) => `<i class="${i === cur ? "on" : ""}"></i>`).join("")}</div>` : ""}</div>`;
+  return `<div class="vit-home custom vslides"><div class="vsbar">${vitBarHtml(L[cur])}</div>${L.map((v, i) => `<div class="vsl${i === cur ? " on" : ""}">${i === cur ? vitSlideHtml(v) : ""}</div>`).join("")}${L.length > 1 ? `<div class="vdots" aria-hidden="true">${L.map((v, i) => `<i class="${i === cur ? "on" : ""}"></i>`).join("")}</div>` : ""}</div>`;
 }
 // Turno: cada N segundos pasa a la siguiente (solo cambia clases, no vuelve a dibujar la pantalla).
 function vitTurn() {
   const box = document.querySelector("#grid .vslides");
   if (box && !document.hidden) {
     const sl = box.querySelectorAll(".vsl");
-    if (sl.length > 1) { const n = ((ui.vsi || 0) + 1) % sl.length; ui.vsi = n; if (!sl[n].firstChild) { const v = vitActive()[n]; if (v) sl[n].innerHTML = vitSlideHtml(v); } sl.forEach((e, i) => e.classList.toggle("on", i === n)); box.querySelectorAll(".vdots i").forEach((e, i) => e.classList.toggle("on", i === n)); }
+    if (sl.length > 1) { const n = ((ui.vsi || 0) + 1) % sl.length; ui.vsi = n; if (!sl[n].firstChild) { const v = vitActive()[n]; if (v) sl[n].innerHTML = vitSlideHtml(v); } sl.forEach((e, i) => e.classList.toggle("on", i === n)); box.querySelectorAll(".vdots i").forEach((e, i) => e.classList.toggle("on", i === n)); const bar = box.querySelector(".vsbar"), v = vitActive()[n]; if (bar && v) bar.innerHTML = vitBarHtml(v); }
   }
   setTimeout(vitTurn, Math.max(3, +DB.cfg.vitRot || 8) * 1000);
 }
@@ -6666,8 +6682,9 @@ const HELP_KB = [
   { k: ["anular", "f4", "quitar", "sacar", "restar", "menos"], t: "Anular algo del ticket (F4)", go: "venta", s: ["En Vender aprieta F4: el buscador se pone rojo.", "Escribe cantidad*código, por ejemplo 2.5*200, y Enter: quita 2.5 del producto 200 del ticket.", "Solo el código quita 1 unidad (si es por kilo, toda la línea). Esc cancela.", "También puedes escribir primero 2.5*200 y luego apretar F4."] },
   { k: ["fiar", "fiado", "credito", "cuenta", "cliente rapido", "asterisco"], t: "Fiar rápido a un cliente (*Maria)", go: "venta", s: ["Con los productos ya en el ticket, escribe *Maria en el buscador y Enter: la venta se anota sola a la cuenta de Maria (fiado).", "Si no existe, te pregunta y con Enter la crea solo con el nombre y le fía la venta.", "Con el ticket vacío, *Maria solo pone a Maria como cliente de la venta."] },
   { k: ["atajo", "tecla", "teclado", "f1", "f2"], t: "Teclas rápidas", go: "venta", s: ["F1 cliente · F3 buscar · F4 anular · F5 en espera · F6 cantidad.", "F9 (o F2) efectivo · F10 (o F8) Yape · En el cobro, flechas ↑ ↓ bajan por Efectivo, Yape, Tarjeta y Crédito, → va al botón de cobrar y a los billetes, ← vuelve a los medios; Enter cobra con el marcado (en Crédito sin cliente abre «Elegir cliente») · F7 dividir pago.", "Supr quita la línea elegida."] },
+  { k: ["donde esta luis", "boton de luis", "luis", "barra de abajo", "teclas de abajo", "cliente cantidad anular"], t: "Teclas de la caja y Luis en Vender", go: "venta", s: ["En la computadora, debajo de la vitrina hay 4 teclas grandes: Cliente (F1), Cantidad (F6), Anular (F4) y Más (Ctrl K).", "Abajo de todo va la barra de la caja: cajero, número de ticket, caja abierta o cerrada, internet y las teclas rápidas.", "En Vender, Luis está en esa barra de abajo, a la derecha: tócalo para pedirle ayuda. En las demás pantallas sigue en su botón redondo."] },
   { k: ["preventa", "en espera", "guardar venta", "dejar pendiente"], t: "Dejar una venta en espera", go: "venta", s: ["En Vender toca «En espera» (F5) para guardar el ticket y atender a otro.", "O usa «Guardar preventa» y luego «Cobrar preventa»."] },
-  { k: ["donde esta el menu", "boton menu", "f12", "ocultar menu", "esconder menu", "quitar menu", "menu de la izquierda", "mas espacio", "mostrar menu", "volver a poner el menu"], t: "Dónde está el menú", s: ["En la computadora, el menú está en el botón verde «MENÚ» de arriba a la izquierda (o con la tecla F12): abre Vender, Ventas, Productos, Clientes, Proveedores, Caja, Reportes y Ajustes, y abajo Pantalla completa, Tema oscuro y Salir.", "En tema oscuro el menú sigue a la izquierda: abajo toca «Ocultar» y queda una pestaña verde para volver a mostrarlo.", "En el celular el menú va abajo."] },
+  { k: ["donde esta el menu", "boton menu", "f12", "ocultar menu", "esconder menu", "quitar menu", "menu de la izquierda", "mas espacio", "mostrar menu", "volver a poner el menu"], t: "Dónde está el menú", s: ["En la computadora, el menú está en el botón «MENÚ» de arriba a la izquierda (o con la tecla F12): abre Vender, Ventas, Productos, Clientes, Proveedores, Caja, Reportes y Ajustes, y abajo Pantalla completa, Tema oscuro y Salir.", "En tema oscuro el menú sigue a la izquierda: abajo toca «Ocultar» y queda una pestaña verde para volver a mostrarlo.", "En el celular el menú va abajo."] },
   { k: ["manejar otra caja", "cambiar desde mi laptop", "cambiar a distancia", "otra caja", "desde otra computadora", "remoto", "cambios a distancia"], t: "Manejar otra caja desde aquí", s: ["Ve a Ajustes › Nube › «Manejar otra caja» y toca «Elegir caja».", "Elige la caja y toca «Manejar». Arriba sale la barra «Manejando: …».", "Cambia productos, precios, stock, clientes, proveedores, usuarios, ajustes, la vitrina o la Caja (gastos, Yapes, turnos y cierre del día) como siempre: se envía solo.", "Su caja lo aplica en un minuto si está prendida y con internet. En «Ver» sale si ya lo aplicó.", "Para terminar toca «Salir»: vuelves a tus datos de este equipo, que no se tocaron."] },
   { k: ["cerrar caja a distancia", "cerrar caja desde mi laptop", "cerrar caja desde el celular", "cerrar la caja de mi cliente", "cierre a distancia", "cerrar caja remoto"], t: "Cerrar la caja del día a distancia", s: ["Entra a manejar esa caja (Ajustes › Nube › «Manejar otra caja» › «Elegir caja»).", "Entra a Caja (sí sale a distancia; ahí también puedes anotar gastos, Yapes, abrir caja o cambiar turno) y toca «Cerrar caja del día».", "Pregunta en la tienda cuánto hay en el cajón y escríbelo en cada caja abierta: sale si cuadra, falta o sobra.", "Toca «Cerrar caja del día» en la ventana. Su caja la cierra sola en un minuto (si está prendida y con internet) y hace el cierre del día (Z). No imprime nada."] },
   { k: ["celular", "de viaje", "desde mi celular", "desde el celular", "fuera de la tienda", "no estoy en la tienda", "precios desde"], t: "Cambiar precios desde el celular (de viaje)", s: ["En el celular abre la página de Caja Fácil en Chrome (la misma dirección de siempre).", "Toca «Continuar con Google» y entra con la cuenta de Google del dueño (la misma de la caja).", "Sale una ventana: toca «Manejar mi caja desde aquí» y luego «Manejar».", "Cambia precios, productos, stock o ajustes como siempre: le llegan solos a la caja en un minuto si está prendida y con internet.", "El celular lo recuerda: la próxima vez entra directo. Para dejar de manejarla toca «Salir» arriba."] },

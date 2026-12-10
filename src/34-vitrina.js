@@ -208,18 +208,24 @@ function vitTplHtml(v) {
 const vitSlideHtml = (v, all) => (v.kind === "tpl" ? vitTplHtml(v) : `<div class="vimgbox">${vitImgHtml(v, all)}</div>`);
 // Las que salen en la venta: prendidas, sin vencer y con algo que mostrar.
 const vitActive = () => { const hoy = dkey(); return vitList().filter((v) => v.on !== false && (!v.h || v.h >= hoy) && (v.kind === "tpl" ? (v.tpl === "aviso" ? !!v.title : v.tpl === "lista" ? !!(v.rows && v.rows.length) : !!(v.pid && prod(v.pid)) || !!v.title || !!v.promo) : !!v.img)); };
+// Barra de arriba de la vitrina en la caja «Kroger» (PC, tema claro; David, 10 dic 2026): qué es y hasta cuándo vale.
+function vitBarHtml(v) {
+  const t = v.kind === "tpl" ? ({ aviso: "Aviso", nuevo: "Producto nuevo", lista: "Lista de precios", destacado: "Destacado", precio: "Precio especial" })[v.tpl] || "Oferta de la semana" : "Oferta de la semana";
+  let h = ""; if (v.h) { const d = pk(v.h); h = `hasta el ${PV_DOW[d.getDay()].slice(0, 3)} ${dmy(v.h).slice(0, 5)}`; }
+  return `<b>${t}</b>${h ? `<em>${h}</em>` : ""}`;
+}
 function vitSlidesHtml() {
   const L = vitActive(); if (!L.length) return "";
   const cur = (ui.vsi || 0) % L.length;
   // Solo se dibuja el afiche que se ve; los demás se dibujan cuando les toca (vitTurn): rápido aunque haya 12.
-  return `<div class="vit-home custom vslides">${L.map((v, i) => `<div class="vsl${i === cur ? " on" : ""}">${i === cur ? vitSlideHtml(v) : ""}</div>`).join("")}${L.length > 1 ? `<div class="vdots" aria-hidden="true">${L.map((v, i) => `<i class="${i === cur ? "on" : ""}"></i>`).join("")}</div>` : ""}</div>`;
+  return `<div class="vit-home custom vslides"><div class="vsbar">${vitBarHtml(L[cur])}</div>${L.map((v, i) => `<div class="vsl${i === cur ? " on" : ""}">${i === cur ? vitSlideHtml(v) : ""}</div>`).join("")}${L.length > 1 ? `<div class="vdots" aria-hidden="true">${L.map((v, i) => `<i class="${i === cur ? "on" : ""}"></i>`).join("")}</div>` : ""}</div>`;
 }
 // Turno: cada N segundos pasa a la siguiente (solo cambia clases, no vuelve a dibujar la pantalla).
 function vitTurn() {
   const box = document.querySelector("#grid .vslides");
   if (box && !document.hidden) {
     const sl = box.querySelectorAll(".vsl");
-    if (sl.length > 1) { const n = ((ui.vsi || 0) + 1) % sl.length; ui.vsi = n; if (!sl[n].firstChild) { const v = vitActive()[n]; if (v) sl[n].innerHTML = vitSlideHtml(v); } sl.forEach((e, i) => e.classList.toggle("on", i === n)); box.querySelectorAll(".vdots i").forEach((e, i) => e.classList.toggle("on", i === n)); }
+    if (sl.length > 1) { const n = ((ui.vsi || 0) + 1) % sl.length; ui.vsi = n; if (!sl[n].firstChild) { const v = vitActive()[n]; if (v) sl[n].innerHTML = vitSlideHtml(v); } sl.forEach((e, i) => e.classList.toggle("on", i === n)); box.querySelectorAll(".vdots i").forEach((e, i) => e.classList.toggle("on", i === n)); const bar = box.querySelector(".vsbar"), v = vitActive()[n]; if (bar && v) bar.innerHTML = vitBarHtml(v); }
   }
   setTimeout(vitTurn, Math.max(3, +DB.cfg.vitRot || 8) * 1000);
 }
