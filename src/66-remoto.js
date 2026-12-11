@@ -95,6 +95,18 @@ function remApply(d, quiet, meta) {
   if (!d) return;
   const idx = {}, mapOf = (t) => idx[t] || (idx[t] = (() => { const m = new Map(); cloudEach(t, (x, k) => m.set(k, x)); return m; })());
   const cerradas = [], zs = [], mvs = [];
+  // Corregir el medio de pago de ventas (David, 10 dic 2026: ventas cobradas por Yape que se anotaron como efectivo,
+  // encontradas con el estado de cuenta de Yape). Solo si la venta sigue como cuando se revisó (`de` y `total`); si
+  // alguien ya la cambió aquí, no se toca. La caja de esas ventas y su cierre del día se vuelven a calcular abajo.
+  const vp = { fechas: new Set(), cajas: new Set(), n: 0, s: 0, de: "", a: "" };
+  (d.vp || []).forEach((c) => {
+    const s = saleById(String(c.k)); if (!s || s.void || !PM_CH.includes(c.m)) return;
+    const p = paysOf(s); if (p.length !== 1 || p[0].m !== c.de || Math.abs(s.total - (+c.total || 0)) > 0.005) return;
+    s.pays = [{ m: c.m, amt: s.total }];
+    if (c.m === "efectivo") { s.recv = s.total; s.change = 0; } else { s.recv = 0; s.change = 0; }
+    s.pmChg = (s.pmChg || []).concat({ t: Date.now(), de: c.de, a: c.m, u: c.u || "Dueño", by: c.u || "Dueño", nota: c.nota || "" });
+    vp.fechas.add(s.date); if (s.shift) vp.cajas.add(s.shift); vp.n++; vp.s = r2(vp.s + s.total); vp.de = c.de; vp.a = c.m;
+  });
   (d.r || []).forEach((c) => {
     const arr = DB[c.t]; if (!Array.isArray(arr) || !REM_NOM[c.t]) return;
     const m = mapOf(c.t), x = m.get(c.k);
@@ -121,6 +133,12 @@ function remApply(d, quiet, meta) {
   // Cajas cerradas y cierres del día: lo que debía haber se calcula con las ventas de la tienda (siguió vendiendo).
   cerradas.forEach((sh) => { const S = shiftSummary(sh); sh.expected = S.expected; sh.diff = r2((+sh.counted || 0) - S.expected); sh.sum = S; });
   zs.forEach((z) => { z.sum = zSummary(z.date); z.z = ++DB.zseq; });
+  if (vp.n) {
+    vp.cajas.forEach((id) => { const sh = DB.shifts.find((x) => x.id === id); if (sh && sh.t1) { const S = shiftSummary(sh); sh.expected = S.expected; sh.diff = r2((+sh.counted || 0) - S.expected); sh.sum = S; } });
+    vp.fechas.forEach((k) => { const z = DB.closes.find((x) => x.date === k); if (z) z.sum = zSummary(k); }); // mismo n.º de Z
+    remState.fechas = (remState.fechas || []).concat([...vp.fechas]);
+    if (!quiet) log("Medio de pago cambiado (a distancia)", `${vp.n} venta${vp.n === 1 ? "" : "s"} · ${money(vp.s)} · ${METHODS[vp.de] || vp.de} → ${METHODS[vp.a] || vp.a}${d.vpNota ? " · " + d.vpNota : ""}`);
+  }
   (d.kx || []).forEach((e) => { const p = prod(e.p); if (p && p.stock != null) stockAdd(p, +e.q || 0, e.ty || "ajuste", (e.r ? e.r + " · " : "") + "desde otro equipo"); });
   Object.keys(d.c || {}).forEach((p) => remSetPath(p, d.c[p]));
   (d.cu || []).forEach((p) => remSetPath(p, undefined));
@@ -146,7 +164,7 @@ async function remLoad() {
     const cfg = rows.find((r) => r.tipo === "config"); if (!cfg) throw new Error("sin tienda");
     const d = Object.assign({}, cfg.datos); CLOUD_TYPES.forEach((t) => { d[t] = []; });
     rows.forEach((r) => { if (r.tipo !== "config" && d[r.tipo]) d[r.tipo].push(r.datos); });
-    const pend = await sb(`cambios?select=id,datos,resumen,creado&negocio_id=eq.${o.neg}&tienda=eq.${encodeURIComponent(o.sid)}&aplicado=is.null&order=id.asc`);
+    const pend = await sb(`cambios?select=id,datos,resumen,creado&negocio_id=eq.${o.neg}&tienda=eq.${encodeURIComponent(o.sid)}&or=(aplicado.is.null,aplicado.eq.${REM_NUEVA})&order=id.asc`);
     DB = normalize(d); DB.biz.sid = o.sid; DB.tickets = [newTicket(1)]; DB.cur = 0;
     REM = { neg: o.neg, sid: o.sid, name: o.name || DB.biz.name };
     pend.forEach((c) => remApply(c.datos, true));
@@ -340,6 +358,7 @@ function remOfrecerHtml() {
 }
 
 /* ---------- en la caja de la tienda: recibir y aplicar ---------- */
+const REM_NUEVA = "2000-01-01T00:00:00Z";
 const REM_OK_KEY = "cf-rem-ok"; // ids ya aplicados aquí: si falla el «aplicado» en la nube, no se aplican dos veces
 function remOkList() { try { const l = JSON.parse(localStorage.getItem(REM_OK_KEY) || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
 async function remPull() {
@@ -353,7 +372,9 @@ async function remPull() {
       remState.dueno = { t: Date.now(), dev: c[0] && c[0].dispositivo };
     }
     if (remState.dueno.dev && remState.dueno.dev !== s.dev) return;
-    const l = await sb(`cambios?select=id,datos,resumen,autor&negocio_id=eq.${s.neg}&tienda=eq.${encodeURIComponent(DB.biz.sid)}&aplicado=is.null&order=id.asc&limit=40`);
+    // REM_NUEVA = cambios que solo entiende esta versión (p. ej. medio de pago de ventas): llegan con «aplicado» en esa
+    // fecha para que una caja con la versión anterior no los tome por aplicados sin entenderlos.
+    const l = await sb(`cambios?select=id,datos,resumen,autor&negocio_id=eq.${s.neg}&tienda=eq.${encodeURIComponent(DB.biz.sid)}&or=(aplicado.is.null,aplicado.eq.${REM_NUEVA})&order=id.asc&limit=40`);
     if (!l.length) return;
     const ok = remOkList(), nuevos = l.filter((c) => !ok.includes(c.id));
     if (nuevos.length && modalOpen()) { setTimeout(remPull, 15000); return; } // está cobrando o con una ventana: espera a que termine
@@ -361,7 +382,8 @@ async function remPull() {
     if (nuevos.length) mkFix();
     if (nuevos.length) {
       try { localStorage.setItem(REM_OK_KEY, JSON.stringify(ok.slice(-400))); } catch (e) {}
-      save(); toast(`Cambios del dueño: ${nuevos.map((c) => c.resumen).join(" · ")}`);
+      const f = remState.fechas || []; remState.fechas = [];
+      save(...f); toast(`Cambios del dueño: ${nuevos.map((c) => c.resumen).join(" · ")}`);
       imgRefresh(0); // vuelve a pintar cuando no estés escribiendo
     }
     await sb(`cambios?id=in.(${l.map((c) => c.id).join(",")})`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: { aplicado: new Date().toISOString(), aplicado_por: s.dev } });
