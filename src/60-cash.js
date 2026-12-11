@@ -19,14 +19,17 @@ function shiftSummary(sh) {
   const expected = r2((sh.open || 0) + (by.efectivo || 0) + cashMoves);
   return { n: sales.length, total: r2(sales.reduce((a, s) => a + s.total, 0)), by, abonos: mv("abono"), abonosCash: mv("abono", true), ingresos: mv("ingreso"), gastos: mv("gasto"), prov: mv("proveedor"), pers: mv("personal"), retiros: mv("retiro"), devol: mv("devolucion"), anul: mv("anulacion"), yapes: mv("yape"), expected, voids: DB.sales.filter((s) => s.void && s.void.shift === sh.id).length };
 }
-function dayTotals(k) {
-  const sales = DB.sales.filter((s) => s.date === k && !s.void), by = sumPays(sales), moves = DB.moves.filter((m) => m.date === k);
+// `upto` (opcional): solo lo hecho hasta esa hora (ms). Sirve para volver a calcular un Z ya hecho sin meter la caja que
+// se abrió después (11 dic 2026: en la NCR abrieron la caja de hoy 13 s después del Z del 9 y salía en ese Z).
+const zEn = (upto) => (x) => !upto || (+x.t || +x.t0 || 0) <= upto;
+function dayTotals(k, upto) {
+  const en = zEn(upto), sales = DB.sales.filter((s) => s.date === k && !s.void && en(s)), by = sumPays(sales), moves = DB.moves.filter((m) => m.date === k && en(m));
   const mv = (t) => r2(moves.filter((m) => m.type === t).reduce((a, m) => a + m.amount, 0));
   const ret = r2(sales.reduce((a, s) => a + (s.returns || []).reduce((b, r) => b + r.amount, 0), 0));
   const total = r2(sales.reduce((a, s) => a + s.total, 0));
-  return { n: sales.length, total, by, efectivo: by.efectivo || 0, yape: by.yape || 0, plin: by.plin || 0, tarjeta: by.tarjeta || 0, yapeMan: mv("yape"), yapeAll: r2((by.yape || 0) + mv("yape")), abonos: mv("abono"), gastos: mv("gasto"), prov: mv("proveedor"), pers: mv("personal"), retiros: mv("retiro"), ingresos: mv("ingreso"), devol: mv("devolucion"), ret, sales: r2(total + mv("yape")), voids: DB.sales.filter((s) => s.date === k && s.void).length };
+  return { n: sales.length, total, by, efectivo: by.efectivo || 0, yape: by.yape || 0, plin: by.plin || 0, tarjeta: by.tarjeta || 0, yapeMan: mv("yape"), yapeAll: r2((by.yape || 0) + mv("yape")), abonos: mv("abono"), gastos: mv("gasto"), prov: mv("proveedor"), pers: mv("personal"), retiros: mv("retiro"), ingresos: mv("ingreso"), devol: mv("devolucion"), ret, sales: r2(total + mv("yape")), voids: DB.sales.filter((s) => s.date === k && s.void && en(s)).length };
 }
-function expectedCash(k) { return r2(DB.shifts.filter((s) => s.d0 === k).reduce((a, s) => a + (s.t1 ? s.expected : shiftSummary(s).expected), 0)); }
+function expectedCash(k, upto) { return r2(DB.shifts.filter((s) => s.d0 === k && zEn(upto)(s)).reduce((a, s) => a + (s.t1 ? s.expected : shiftSummary(s).expected), 0)); }
 const countTotal = (q) => r2(DENOMS.reduce((a, d) => a + d * (q[d] || 0), 0));
 
 /* ---------- abrir y cerrar caja ---------- */
@@ -135,11 +138,11 @@ function liqHtml(sh) {
     ${sh.t1 ? `<div class="l t"><span>CONTADO</span><span>${money(sh.counted)}</span></div><div class="l t"><span>${sh.diff === 0 ? "CUADRA" : sh.diff < 0 ? "FALTANTE" : "SOBRANTE"}</span><span>${money(Math.abs(sh.diff))}</span></div>` : ""}
     ${sh.note ? `<div class="c">${esc(sh.note)}</div>` : ""}<hr><div class="c">Firma: ____________________</div>`;
 }
-function zSummary(k) {
-  const T = dayTotals(k), sales = DB.sales.filter((s) => s.date === k), docs = {};
+function zSummary(k, upto) {
+  const en = zEn(upto), T = dayTotals(k, upto), sales = DB.sales.filter((s) => s.date === k && en(s)), docs = {};
   sales.forEach((s) => { const d = s.doc || { type: "NV", s: "NV01", n: s.id }, o = docs[d.s] || (docs[d.s] = { type: d.type, from: d.n, to: d.n, n: 0, total: 0, igv: 0 }); o.from = Math.min(o.from, d.n); o.to = Math.max(o.to, d.n); if (!s.void) { o.n++; o.total = r2(o.total + s.total); o.igv = r2(o.igv + (s.igv || 0)); } });
-  const shifts = DB.shifts.filter((s) => s.d0 === k);
-  return { T, docs, shifts: shifts.map((s) => ({ un: s.un, expected: s.t1 ? s.expected : shiftSummary(s).expected, counted: s.counted || 0, diff: s.diff || 0, open: !s.t1 })), counted: r2(shifts.reduce((a, s) => a + (s.counted || 0), 0)), expected: expectedCash(k) };
+  const shifts = DB.shifts.filter((s) => s.d0 === k && en(s));
+  return { T, docs, shifts: shifts.map((s) => ({ un: s.un, expected: s.t1 ? s.expected : shiftSummary(s).expected, counted: s.counted || 0, diff: s.diff || 0, open: !s.t1 })), counted: r2(shifts.reduce((a, s) => a + (s.counted || 0), 0)), expected: expectedCash(k, upto) };
 }
 function zHtml(z) {
   const S = z.sum, T = S.T;

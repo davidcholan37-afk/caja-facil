@@ -135,10 +135,16 @@ function remApply(d, quiet, meta) {
   zs.forEach((z) => { z.sum = zSummary(z.date); z.z = ++DB.zseq; });
   if (vp.n) {
     vp.cajas.forEach((id) => { const sh = DB.shifts.find((x) => x.id === id); if (sh && sh.t1) { const S = shiftSummary(sh); sh.expected = S.expected; sh.diff = r2((+sh.counted || 0) - S.expected); sh.sum = S; } });
-    vp.fechas.forEach((k) => { const z = DB.closes.find((x) => x.date === k); if (z) z.sum = zSummary(k); }); // mismo n.º de Z
+    vp.fechas.forEach((k) => { const z = DB.closes.find((x) => x.date === k); if (z) z.sum = zSummary(k, z.t); }); // mismo n.º de Z, sin cajas abiertas después
     remState.fechas = (remState.fechas || []).concat([...vp.fechas]);
     if (!quiet) log("Medio de pago cambiado (a distancia)", `${vp.n} venta${vp.n === 1 ? "" : "s"} · ${money(vp.s)} · ${METHODS[vp.de] || vp.de} → ${METHODS[vp.a] || vp.a}${d.vpNota ? " · " + d.vpNota : ""}`);
   }
+  // Volver a calcular un Z ya hecho (mismo n.º), solo con lo que había hasta la hora del Z.
+  (d.zre || []).forEach((k) => {
+    const z = DB.closes.find((x) => x.date === k); if (!z) return;
+    z.sum = zSummary(k, z.t); remState.fechas = (remState.fechas || []).concat(k);
+    if (!quiet) log("Cierre del día corregido (a distancia)", `Z ${z.z} · ${dmy(k)}${d.zreNota ? " · " + d.zreNota : ""}`);
+  });
   (d.kx || []).forEach((e) => { const p = prod(e.p); if (p && p.stock != null) stockAdd(p, +e.q || 0, e.ty || "ajuste", (e.r ? e.r + " · " : "") + "desde otro equipo"); });
   Object.keys(d.c || {}).forEach((p) => remSetPath(p, d.c[p]));
   (d.cu || []).forEach((p) => remSetPath(p, undefined));
@@ -164,7 +170,7 @@ async function remLoad() {
     const cfg = rows.find((r) => r.tipo === "config"); if (!cfg) throw new Error("sin tienda");
     const d = Object.assign({}, cfg.datos); CLOUD_TYPES.forEach((t) => { d[t] = []; });
     rows.forEach((r) => { if (r.tipo !== "config" && d[r.tipo]) d[r.tipo].push(r.datos); });
-    const pend = await sb(`cambios?select=id,datos,resumen,creado&negocio_id=eq.${o.neg}&tienda=eq.${encodeURIComponent(o.sid)}&or=(aplicado.is.null,aplicado.eq.${REM_NUEVA})&order=id.asc`);
+    const pend = await sb(`cambios?select=id,datos,resumen,creado&negocio_id=eq.${o.neg}&tienda=eq.${encodeURIComponent(o.sid)}&or=(aplicado.is.null,aplicado.lt.${REM_HASTA})&order=id.asc`);
     DB = normalize(d); DB.biz.sid = o.sid; DB.tickets = [newTicket(1)]; DB.cur = 0;
     REM = { neg: o.neg, sid: o.sid, name: o.name || DB.biz.name };
     pend.forEach((c) => remApply(c.datos, true));
@@ -358,7 +364,10 @@ function remOfrecerHtml() {
 }
 
 /* ---------- en la caja de la tienda: recibir y aplicar ---------- */
-const REM_NUEVA = "2000-01-01T00:00:00Z";
+// Cambios que solo entiende una versión nueva llegan con «aplicado» en una fecha del año 2000: 2000-01-01 = medio de
+// pago de ventas (`vp`, 10 dic 2026), 2000-01-02 = volver a calcular un Z (`zre`, 11 dic 2026). Esta versión toma todos
+// los del año 2000 (`REM_HASTA`); la del 10 dic solo tomaba 2000-01-01, así no marca como aplicado lo que no entiende.
+const REM_NUEVA = "2000-01-01T00:00:00Z", REM_HASTA = "2001-01-01T00:00:00Z";
 const REM_OK_KEY = "cf-rem-ok"; // ids ya aplicados aquí: si falla el «aplicado» en la nube, no se aplican dos veces
 function remOkList() { try { const l = JSON.parse(localStorage.getItem(REM_OK_KEY) || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
 async function remPull() {
@@ -372,9 +381,8 @@ async function remPull() {
       remState.dueno = { t: Date.now(), dev: c[0] && c[0].dispositivo };
     }
     if (remState.dueno.dev && remState.dueno.dev !== s.dev) return;
-    // REM_NUEVA = cambios que solo entiende esta versión (p. ej. medio de pago de ventas): llegan con «aplicado» en esa
-    // fecha para que una caja con la versión anterior no los tome por aplicados sin entenderlos.
-    const l = await sb(`cambios?select=id,datos,resumen,autor&negocio_id=eq.${s.neg}&tienda=eq.${encodeURIComponent(DB.biz.sid)}&or=(aplicado.is.null,aplicado.eq.${REM_NUEVA})&order=id.asc&limit=40`);
+    // Cambios para versiones nuevas: ver REM_HASTA.
+    const l = await sb(`cambios?select=id,datos,resumen,autor&negocio_id=eq.${s.neg}&tienda=eq.${encodeURIComponent(DB.biz.sid)}&or=(aplicado.is.null,aplicado.lt.${REM_HASTA})&order=id.asc&limit=40`);
     if (!l.length) return;
     const ok = remOkList(), nuevos = l.filter((c) => !ok.includes(c.id));
     if (nuevos.length && modalOpen()) { setTimeout(remPull, 15000); return; } // está cobrando o con una ventana: espera a que termine
