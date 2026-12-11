@@ -115,7 +115,8 @@ function remApply(d, quiet, meta) {
       if (c.t === "closes" && !x && DB.closes.some((z) => z.date === (c.v || {}).date)) return; // ese día ya se cerró aquí
       if (c.t === "closes" && !x && openShifts().length) { if (!quiet) log("Cierre del día pendiente", `Llegó a distancia, pero falta cerrar la caja de ${openShifts().map((o) => o.un).join(", ")}`); return; }
       let v = x; if (x) Object.assign(x, c.v); else { v = Object.assign({}, c.v); arr.push(v); m.set(c.k, v); }
-      if (c.t === "closes") zs.push(v); else if (c.t === "moves") mvs.push(v); else if (c.t === "shifts" && v.t1) cerradas.push(v);
+      // `fijo`: movimiento de un día pasado (p. ej. Yapes del estado de cuenta): se queda en su caja aunque esté cerrada.
+      if (c.t === "closes") zs.push(v); else if (c.t === "moves") { if (!c.fijo) mvs.push(v); } else if (c.t === "shifts" && v.t1) cerradas.push(v);
     } else if (c.op === "set" && x) {
       const cierra = c.t === "shifts" && c.f && c.f.t1;
       if (cierra && x.t1) return; // el cajero ya la cerró aquí: vale la de la tienda
@@ -365,7 +366,7 @@ function remOfrecerHtml() {
 
 /* ---------- en la caja de la tienda: recibir y aplicar ---------- */
 // Cambios que solo entiende una versión nueva llegan con «aplicado» en una fecha del año 2000: 2000-01-01 = medio de
-// pago de ventas (`vp`, 10 dic 2026), 2000-01-02 = volver a calcular un Z (`zre`, 11 dic 2026). Esta versión toma todos
+// pago de ventas (`vp`, 10 dic 2026), 2000-01-02 = volver a calcular un Z (`zre`) y movimientos `fijo` (11 dic 2026). Esta versión toma todos
 // los del año 2000 (`REM_HASTA`); la del 10 dic solo tomaba 2000-01-01, así no marca como aplicado lo que no entiende.
 const REM_NUEVA = "2000-01-01T00:00:00Z", REM_HASTA = "2001-01-01T00:00:00Z";
 const REM_OK_KEY = "cf-rem-ok"; // ids ya aplicados aquí: si falla el «aplicado» en la nube, no se aplican dos veces
