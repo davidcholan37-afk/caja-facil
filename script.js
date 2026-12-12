@@ -4272,13 +4272,16 @@ function remApply(d, quiet, meta) {
   // encontradas con el estado de cuenta de Yape). Solo si la venta sigue como cuando se revisó (`de` y `total`); si
   // alguien ya la cambió aquí, no se toca. La caja de esas ventas y su cierre del día se vuelven a calcular abajo.
   const vp = { fechas: new Set(), cajas: new Set(), n: 0, s: 0, de: "", a: "" };
+  // `pays` (12 dic 2026): el cliente pagó con dos medios (S/ 126.30 = S/ 100 por Yape + S/ 26.30 en efectivo); tienen que sumar el total.
   (d.vp || []).forEach((c) => {
-    const s = saleById(String(c.k)); if (!s || s.void || !PM_CH.includes(c.m)) return;
+    const s = saleById(String(c.k)); if (!s || s.void) return;
+    const nv = Array.isArray(c.pays) ? c.pays.map((q) => ({ m: q.m, amt: r2(+q.amt || 0) })).filter((q) => q.amt > 0) : [{ m: c.m, amt: s.total }];
+    if (!nv.length || nv.some((q) => !PM_CH.includes(q.m)) || Math.abs(nv.reduce((a, q) => a + q.amt, 0) - s.total) > 0.005) return;
     const p = paysOf(s); if (p.length !== 1 || p[0].m !== c.de || Math.abs(s.total - (+c.total || 0)) > 0.005) return;
-    s.pays = [{ m: c.m, amt: s.total }];
-    if (c.m === "efectivo") { s.recv = s.total; s.change = 0; } else { s.recv = 0; s.change = 0; }
-    s.pmChg = (s.pmChg || []).concat({ t: Date.now(), de: c.de, a: c.m, u: c.u || "Dueño", by: c.u || "Dueño", nota: c.nota || "" });
-    vp.fechas.add(s.date); if (s.shift) vp.cajas.add(s.shift); vp.n++; vp.s = r2(vp.s + s.total); vp.de = c.de; vp.a = c.m;
+    const ef = nv.find((q) => q.m === "efectivo"), a = nv.map((q) => q.m).join("+");
+    s.pays = nv; s.recv = ef ? ef.amt : 0; s.change = 0;
+    s.pmChg = (s.pmChg || []).concat({ t: Date.now(), de: c.de, a, u: c.u || "Dueño", by: c.u || "Dueño", nota: c.nota || "" });
+    vp.fechas.add(s.date); if (s.shift) vp.cajas.add(s.shift); vp.n++; vp.s = r2(vp.s + s.total); vp.de = c.de; vp.a = a;
   });
   (d.r || []).forEach((c) => {
     const arr = DB[c.t]; if (!Array.isArray(arr) || !REM_NOM[c.t]) return;
@@ -4311,7 +4314,7 @@ function remApply(d, quiet, meta) {
     vp.cajas.forEach((id) => { const sh = DB.shifts.find((x) => x.id === id); if (sh && sh.t1) { const S = shiftSummary(sh); sh.expected = S.expected; sh.diff = r2((+sh.counted || 0) - S.expected); sh.sum = S; } });
     vp.fechas.forEach((k) => { const z = DB.closes.find((x) => x.date === k); if (z) z.sum = zSummary(k, z.t); }); // mismo n.º de Z, sin cajas abiertas después
     remState.fechas = (remState.fechas || []).concat([...vp.fechas]);
-    if (!quiet) log("Medio de pago cambiado (a distancia)", `${vp.n} venta${vp.n === 1 ? "" : "s"} · ${money(vp.s)} · ${METHODS[vp.de] || vp.de} → ${METHODS[vp.a] || vp.a}${d.vpNota ? " · " + d.vpNota : ""}`);
+    if (!quiet) log("Medio de pago cambiado (a distancia)", `${vp.n} venta${vp.n === 1 ? "" : "s"} · ${money(vp.s)} · ${METHODS[vp.de] || vp.de} → ${vp.a.split("+").map((m) => METHODS[m] || m).join(" + ")}${d.vpNota ? " · " + d.vpNota : ""}`);
   }
   // Volver a calcular un Z ya hecho (mismo n.º), solo con lo que había hasta la hora del Z.
   (d.zre || []).forEach((k) => {
@@ -4539,9 +4542,10 @@ function remOfrecerHtml() {
 
 /* ---------- en la caja de la tienda: recibir y aplicar ---------- */
 // Cambios que solo entiende una versión nueva llegan con «aplicado» en una fecha del año 2000: 2000-01-01 = medio de
-// pago de ventas (`vp`, 10 dic 2026), 2000-01-02 = volver a calcular un Z (`zre`) y movimientos `fijo` (11 dic 2026). Esta versión toma todos
-// los del año 2000 (`REM_HASTA`); la del 10 dic solo tomaba 2000-01-01, así no marca como aplicado lo que no entiende.
-const REM_NUEVA = "2000-01-01T00:00:00Z", REM_HASTA = "2001-01-01T00:00:00Z";
+// pago de ventas (`vp`, 10 dic 2026), 2000-01-02 = volver a calcular un Z (`zre`) y movimientos `fijo` (11 dic 2026),
+// 2001-01-01 = `vp` con `pays` (una venta pagada con dos medios, 12 dic 2026). Esta versión toma todo lo anterior a 2002
+// (`REM_HASTA`); la del 11 dic solo tomaba el año 2000 y la del 10 dic solo 2000-01-01, así no marcan como aplicado lo que no entienden.
+const REM_NUEVA = "2000-01-01T00:00:00Z", REM_HASTA = "2002-01-01T00:00:00Z";
 const REM_OK_KEY = "cf-rem-ok"; // ids ya aplicados aquí: si falla el «aplicado» en la nube, no se aplican dos veces
 function remOkList() { try { const l = JSON.parse(localStorage.getItem(REM_OK_KEY) || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
 async function remPull() {
