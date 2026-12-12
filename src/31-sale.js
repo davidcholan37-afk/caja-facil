@@ -87,11 +87,15 @@ function rowHtml(p, qn) {
 }
 // «Vitrina (prueba)»: mosaico de fotos cuando no buscas; al escribir salen los productos con foto y una vista previa (↑ ↓ elige, Enter agrega).
 const vit = () => DB.cfg.view === "vit";
-// Fotos de adorno de la vitrina: 3 grupos de 12, cada día sale otro grupo. Se ponen colores distintos uno al lado del otro
+// Fotos de adorno de la vitrina: grupos de 12, cada día sale otro grupo. Se ponen colores distintos uno al lado del otro
 // (rojo junto a verde, amarillo junto a morado…) para que cada foto resalte; las de color café van pocas y repartidas.
+// Víveres (_v_*, fotos que David hizo con ChatGPT, 12 dic 2026): dos grupos con otra foto grande y otro orden, así entre
+// los dos se ven las 12 también en la NCR (ahí solo entran las 7 primeras).
 const VIT_SETS = [
   ["tomate", "limon", "naranja", "berenjena", "platano", "pimiento_rojo", "manzana_verde", "cebolla", "palta", "zanahoria", "papa", "limon_amarillo"],
+  ["_v_huevos", "_v_canario", "_v_lentejas", "_v_arroz", "_v_azucar", "_v_fideos", "_v_garbanzos", "_v_leche", "_v_pallares", "_v_pan", "_v_aceite", "_v_quinua"],
   ["manzana", "pina", "pimiento", "mandarina", "col", "granada", "pimiento_amarillo", "kiwi", "ciruela", "papaya", "ajo", "sandia"],
+  ["_v_pan", "_v_quinua", "_v_aceite", "_v_canario", "_v_leche", "_v_pallares", "_v_lentejas", "_v_huevos", "_v_arroz", "_v_azucar", "_v_fideos", "_v_garbanzos"],
   ["durazno", "pimiento", "toronja", "beterraga", "mango", "esparrago", "pimiento_rojo", "pera", "zapallito", "mandarina", "camote", "platano"],
 ];
 const vitFotos = () => VIT_SETS[Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5) % VIT_SETS.length];
