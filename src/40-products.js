@@ -143,7 +143,7 @@ function paintPE() {
       <div class="prows">${(d.pres || []).map((x) => `<div class="prow" data-id="${x.id}"><input class="inp" data-pf="name" value="${esc(x.name)}" placeholder="Paquete x6"><input class="inp num" data-pf="f" inputmode="decimal" value="${esc(x.f || "")}" placeholder="${kg ? "kg" : "Unid."}" title="${kg ? "Kilos" : "Unidades"} que contiene"><input class="inp num" data-pf="price" inputmode="decimal" value="${esc(x.price || "")}" placeholder="Precio"><input class="inp" data-pf="code" value="${esc(x.code || "")}" placeholder="Código"><button class="x" data-a="presdel" data-id="${x.id}" aria-label="Quitar">✕</button></div>`).join("")}</div>
       <button class="btn sec sm" data-a="presadd">+ Agregar presentación</button>`)}
     ${opp("rec", "Receta o insumos", `
-      <div class="prows">${(d.recipe || []).map((x, i) => `<div class="rrow"><select class="inp" data-rf="id">${others.map((o) => `<option value="${o.id}" ${o.id === x.id ? "selected" : ""}>${esc(o.name)}${o.unit === "kg" ? " (kg)" : ""}</option>`).join("")}</select><input class="inp num" data-rf="qty" inputmode="decimal" value="${esc(x.qty || "")}" placeholder="Cantidad"><button class="x" data-a="recdel" data-i="${i}" aria-label="Quitar">✕</button></div>`).join("")}</div>
+      <div class="prows">${(d.recipe || []).map((x, i) => tab !== "rec" ? `<div class="rrow" hidden><input type="hidden" data-rf="id" value="${esc(x.id)}"><input type="hidden" data-rf="qty" value="${esc(x.qty == null ? "" : x.qty)}"></div>` : `<div class="rrow"><select class="inp" data-rf="id">${others.map((o) => `<option value="${o.id}" ${o.id === x.id ? "selected" : ""}>${esc(o.name)}${o.unit === "kg" ? " (kg)" : ""}</option>`).join("")}</select><input class="inp num" data-rf="qty" inputmode="decimal" value="${esc(x.qty || "")}" placeholder="Cantidad"><button class="x" data-a="recdel" data-i="${i}" aria-label="Quitar">✕</button></div>`).join("")}</div>
       ${others.length ? `<button class="btn sec sm" data-a="recadd">+ Agregar insumo</button>` : `<p class="muted">Primero crea los insumos como productos.</p>`}`)}
     <div class="pe-main">
     <div class="tiles"><label class="fld"><span>Precio de venta${kg ? " (por kilo)" : ""}</span><input class="inp num" data-f="price" inputmode="decimal" value="${esc(d.price === "" || d.price == null || isNaN(+d.price) ? d.price : num(d.price).toFixed(2))}" placeholder="0.00"></label>
@@ -443,6 +443,8 @@ act({
   // Ficha del producto: botones de arriba (abren/cierran su parte sin repintar) y «Por unidad / Por kilo»
   petab: (el) => {
     const k = el.dataset.p; ui.peTab = ui.peTab === k ? "" : k;
+    // La receta arma una lista con TODOS los productos por cada insumo: solo se dibuja al abrir «Receta» (Codex, 13 dic 2026).
+    if (ui.peTab === "rec" && $("#pe .rrow[hidden]")) { readPE(); paintPE(); return; }
     $$("#pe .opbar button").forEach((b) => { const on = b.dataset.p === ui.peTab; b.classList.toggle("on", on); b.setAttribute("aria-expanded", on); });
     $$("#pe .oppanel").forEach((x) => x.classList.toggle("on", x.dataset.p === ui.peTab));
   },

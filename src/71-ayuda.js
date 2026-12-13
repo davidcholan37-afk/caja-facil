@@ -160,6 +160,9 @@ function helpAppend(role, text, o) {
     list.scrollTop = list.scrollHeight;
   };
   list.appendChild(item);
+  // Si Luis se usa todo el día, la conversación ya no crece sin fin: quedan los últimos 60 mensajes y se sueltan las tarjetas
+  // que ya no se ven (Codex, 13 dic 2026).
+  while (list.children.length > 60) { const old = list.firstElementChild; for (const k in helpCards) if (helpCards[k].el && old.contains(helpCards[k].el)) delete helpCards[k]; old.remove(); }
   if (o.temporary) {
     body.innerHTML = '<span class="hl-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="hl-tt"></span>';
     body.lastChild.textContent = text;
@@ -331,7 +334,7 @@ act({
     const c = helpCards[el.dataset.id]; if (!c || c.done) return;
     const i = +el.dataset.i, pk = c.plan[i] && c.plan[i].pick && c.plan[i].pick[+el.dataset.j]; if (!pk) return;
     c.plan[i] = vzPlan([pk.a], c.plan.filter((_, k) => k !== i))[0];
-    c.done = true; c.el.replaceWith(helpPlanCard(c.plan, c.texto));
+    c.done = true; c.el.replaceWith(helpPlanCard(c.plan, c.texto)); delete helpCards[el.dataset.id];
   },
   ayudaNo: (el) => {
     const c = helpCards[el.dataset.id]; if (!c || c.done) return; c.done = true;

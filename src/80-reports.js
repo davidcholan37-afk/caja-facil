@@ -1,5 +1,5 @@
 /* ===================== 80 · REPORTES: ventas, ganancias, cajeros, comprobantes y tiendas ===================== */
-const catOfItem = (i) => i.cat || ((prod(i.id) || {}).cat) || "Sin categoría";
+const catOfItem = (i) => i.cat || (i.quick ? "" : (prod(i.id) || {}).cat) || "Sin categoría"; // «Monto» (quick) nunca es del catálogo
 // Costo de lo devuelto que regresó al stock (Codex, 13 dic 2026): las devoluciones ya bajaban las ventas netas, pero el costo
 // seguía contando esos productos y la ganancia salía como pérdida aunque el producto volvió a la tienda. Si no regresó al stock
 // (vencido, roto), su costo sí es una pérdida y se queda.
