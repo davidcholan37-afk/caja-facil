@@ -158,7 +158,7 @@ function dbCheck() {
 function archiveUI() {
   const months = allMonths().filter((m) => m < mOf()).filter((m) => DB.sales.some((s) => mOf(s.date) === m));
   if (!months.length) return toast("No hay meses anteriores para archivar");
-  openModal(`<h2>Archivar ventas antiguas</h2><p class="muted" style="margin-bottom:12px">Descarga las ventas y movimientos hasta el mes que elijas y los quita de esta computadora para que todo vaya más rápido. En reportes queda el total de cada mes archivado.</p>
+  openModal(`<h2>Archivar ventas antiguas</h2><p class="muted" style="margin-bottom:12px">Descarga las ventas y movimientos hasta el mes que elijas y los quita de esta computadora para que todo vaya más rápido. En reportes queda el total de cada mes archivado. Las ventas a nombre de un cliente y sus pagos se quedan, para que su deuda y sus puntos sigan bien.</p>
     <label class="fld"><span>Archivar hasta (incluido)</span><select class="inp" id="armon">${months.map((m) => `<option value="${m}">${monthName(m)}</option>`).join("")}</select></label>
     <div class="btns h"><button class="btn sec" data-a="close">Cancelar</button><button class="btn" data-a="archiveok">Descargar y archivar</button></div>`);
 }
@@ -192,12 +192,15 @@ act({
   dbcheck: dbCheck,
   archive: archiveUI,
   archiveok: () => {
-    const m = $("#armon").value, pick = (k) => DB[k].filter((x) => mOf(BIG[k](x)) <= m);
+    // Lo que usan las cuentas de los clientes (ventas a nombre de un cliente: fiado y puntos; y sus abonos) no se archiva:
+    // antes, archivar noviembre dejaba en S/ 0 a un cliente que debía de noviembre (lo encontró Codex, 13 dic 2026).
+    const keep = (k, x) => (k === "sales" && !!x.client) || (k === "moves" && x.type === "abono" && !!x.client);
+    const m = $("#armon").value, pick = (k) => DB[k].filter((x) => mOf(BIG[k](x)) <= m && !keep(k, x));
     const pack = { cf: "caja-facil", kind: "archive", upto: m, t: Date.now(), store: DB.biz.store, sales: pick("sales"), moves: pick("moves"), kx: pick("kx"), log: pick("log") };
     download(`archivo-caja-facil-hasta-${m}.json`, JSON.stringify(pack), "application/json");
     const sum = {}; pack.sales.forEach((s) => { const k = mOf(s.date), o = sum[k] || (sum[k] = { m: k, n: 0, total: 0 }); if (!s.void) { o.n++; o.total = r2(o.total + s.total); } });
     DB.archive = (DB.archive || []).concat(Object.values(sum));
-    Object.keys(BIG).forEach((k) => { DB[k] = DB[k].filter((x) => mOf(BIG[k](x)) > m); });
+    Object.keys(BIG).forEach((k) => { DB[k] = DB[k].filter((x) => mOf(BIG[k](x)) > m || keep(k, x)); });
     saveAll(); closeModal(); log("Ventas archivadas", "hasta " + monthName(m)); toast(`Archivado hasta ${monthName(m)}. Guarda bien el archivo descargado.`, true); render();
   },
   logcsv: () => csvOut([["fecha", "usuario", "accion", "detalle"], ...DB.log.map((x) => [fmtDT(x.t), x.u, x.a, x.x])], `bitacora-${dkey()}.csv`)

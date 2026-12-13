@@ -526,6 +526,7 @@ function updPay() {
 function confirmPay() {
   const T = cartTotals(); if (!T.lines.length) return closeModal();
   const p = ui.pay; if (!p) return;
+  const sf = stockFalta(DB.cart); if (sf) { beep(false); return toast(sf + ". Corrige el ticket antes de cobrar.", true); }
   const due = payDue(), ptsPart = p.pts ? [{ m: "puntos", amt: p.pts }] : [];
   let pays, given = 0;
   if (p.split) { const r = splitCalc(); if (!r.ok) return; pays = ptsPart.concat(r.pays); given = r.cashGiven; }

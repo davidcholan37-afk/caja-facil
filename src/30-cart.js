@@ -71,6 +71,15 @@ function setLine(id, pres, qty, opts = {}) {
   }
   saveCart(); if (!opts.quiet) beep(true); paintSale(); return true;
 }
+// Al cobrar se vuelve a revisar el stock de todo el ticket (Codex, 13 dic 2026): con stock 1 y sin «vender sin stock»,
+// esa misma unidad podía estar en dos tickets en espera (o el dueño bajó el stock mientras esperaba) y se cobraban los dos.
+function stockFalta(t) {
+  if (DB.cfg.negStock) return "";
+  const need = new Map();
+  linesOf(t).forEach(({ l, r }) => { if (r.quick || r.stock == null) return; const o = need.get(l.id) || { r, q: 0 }; o.q = r3(o.q + l.qty * r.f); need.set(l.id, o); });
+  for (const { r, q } of need.values()) if (q > r.stock + 1e-9) return r.stock <= 0 ? "Sin stock: " + r.p.name : `Solo quedan ${fmtQ(r.stock)}${r.p.unit === "kg" ? " kg" : ""} de ${r.p.name}`;
+  return "";
+}
 function addToCart(p, qty = 1, pres = "") {
   const l = DB.cart.items.find((i) => lineKey(i.id, i.pres) === lineKey(p.id, pres));
   return setLine(p.id, pres, r3((l ? l.qty : 0) + qty));

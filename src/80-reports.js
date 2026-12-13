@@ -1,7 +1,11 @@
 /* ===================== 80 · REPORTES: ventas, ganancias, cajeros, comprobantes y tiendas ===================== */
 const catOfItem = (i) => i.cat || ((prod(i.id) || {}).cat) || "Sin categoría";
+// Costo de lo devuelto que regresó al stock (Codex, 13 dic 2026): las devoluciones ya bajaban las ventas netas, pero el costo
+// seguía contando esos productos y la ganancia salía como pérdida aunque el producto volvió a la tienda. Si no regresó al stock
+// (vencido, roto), su costo sí es una pérdida y se queda.
+const retCostOf = (s) => r2((s.returns || []).reduce((a, r) => (r.restock ? a + (r.items || []).reduce((b, x) => { const it = s.items[x.i]; return b + (it ? (it.cost || 0) * x.qty : 0); }, 0) : a), 0));
 function repSales(from, to, scope) {
-  const local = DB.sales.filter((s) => s.date >= from && s.date <= to).map((s) => ({ store: DB.biz.store, sid: DB.biz.sid, date: s.date, t: s.t, total: s.total, ret: retTotal(s), pays: paysOf(s), items: s.items.map((i) => ({ name: i.name, qty: i.qty, price: i.price, cost: i.cost || 0, cat: catOfItem(i), id: i.id, unit: i.unit })), user: s.uname || "", doc: s.doc, igv: s.igv || 0, gravada: s.gravada || 0, void: !!s.void, id: s.id }));
+  const local = DB.sales.filter((s) => s.date >= from && s.date <= to).map((s) => ({ store: DB.biz.store, sid: DB.biz.sid, date: s.date, t: s.t, total: s.total, ret: retTotal(s), retCost: retCostOf(s), pays: paysOf(s), items: s.items.map((i) => ({ name: i.name, qty: i.qty, price: i.price, cost: i.cost || 0, cat: catOfItem(i), id: i.id, unit: i.unit })), user: s.uname || "", doc: s.doc, igv: s.igv || 0, gravada: s.gravada || 0, void: !!s.void, id: s.id }));
   if (scope !== "todas") return local;
   const remote = [];
   Object.entries(DB.stores).forEach(([sid, st]) => (st.sales || []).forEach((s) => { if (s.date >= from && s.date <= to) remote.push(Object.assign({ store: st.name, sid }, s)); }));
@@ -10,7 +14,7 @@ function repSales(from, to, scope) {
 function aggregate(list) {
   const ok = list.filter((s) => !s.void), A = { n: ok.length, gross: 0, ret: 0, net: 0, cost: 0, by: {}, day: {}, hour: {}, cat: {}, prod: {}, user: {}, doc: {}, store: {}, voids: list.length - ok.length };
   ok.forEach((s) => {
-    A.gross = r2(A.gross + s.total); A.ret = r2(A.ret + (s.ret || 0));
+    A.gross = r2(A.gross + s.total); A.ret = r2(A.ret + (s.ret || 0)); A.cost = r2(A.cost - (s.retCost || 0));
     s.pays.forEach((p) => { A.by[p.m] = r2((A.by[p.m] || 0) + p.amt); });
     A.day[s.date] = r2((A.day[s.date] || 0) + s.total - (s.ret || 0));
     const h = new Date(s.t).getHours(); A.hour[h] = r2((A.hour[h] || 0) + s.total);

@@ -106,8 +106,11 @@ function openReturn(s) {
   }, "Devolución de " + docShort(s));
 }
 function retAmount(s) {
-  const ratio = s.sub ? s.total / s.sub : 1;
-  return r2(Object.entries(ui.ret.q).reduce((a, [i, q]) => a + q * s.items[i].price * ratio, 0));
+  const ratio = s.sub ? s.total / s.sub : 1, q = ui.ret.q;
+  // Si con esta devolución ya vuelve TODO lo vendido, se devuelve justo lo que falta del total pagado: cada devolución
+  // parcial se redondea por separado y, sumadas, podían pasarse o quedarse cortas por unos céntimos (Codex, 13 dic 2026).
+  if (s.items.every((it, i) => r3(it.qty - returnedQty(s, i) - (+q[i] || 0)) <= 0)) return Math.max(0, r2(s.total - retTotal(s)));
+  return r2(Object.entries(q).reduce((a, [i, n]) => a + n * s.items[i].price * ratio, 0));
 }
 function paintReturn() {
   const r = ui.ret, s = saleById(r.id); if (!s) return;

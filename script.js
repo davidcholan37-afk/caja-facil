@@ -1011,6 +1011,15 @@ function setLine(id, pres, qty, opts = {}) {
   }
   saveCart(); if (!opts.quiet) beep(true); paintSale(); return true;
 }
+// Al cobrar se vuelve a revisar el stock de todo el ticket (Codex, 13 dic 2026): con stock 1 y sin «vender sin stock»,
+// esa misma unidad podía estar en dos tickets en espera (o el dueño bajó el stock mientras esperaba) y se cobraban los dos.
+function stockFalta(t) {
+  if (DB.cfg.negStock) return "";
+  const need = new Map();
+  linesOf(t).forEach(({ l, r }) => { if (r.quick || r.stock == null) return; const o = need.get(l.id) || { r, q: 0 }; o.q = r3(o.q + l.qty * r.f); need.set(l.id, o); });
+  for (const { r, q } of need.values()) if (q > r.stock + 1e-9) return r.stock <= 0 ? "Sin stock: " + r.p.name : `Solo quedan ${fmtQ(r.stock)}${r.p.unit === "kg" ? " kg" : ""} de ${r.p.name}`;
+  return "";
+}
 function addToCart(p, qty = 1, pres = "") {
   const l = DB.cart.items.find((i) => lineKey(i.id, i.pres) === lineKey(p.id, pres));
   return setLine(p.id, pres, r3((l ? l.qty : 0) + qty));
@@ -1624,6 +1633,7 @@ function updPay() {
 function confirmPay() {
   const T = cartTotals(); if (!T.lines.length) return closeModal();
   const p = ui.pay; if (!p) return;
+  const sf = stockFalta(DB.cart); if (sf) { beep(false); return toast(sf + ". Corrige el ticket antes de cobrar.", true); }
   const due = payDue(), ptsPart = p.pts ? [{ m: "puntos", amt: p.pts }] : [];
   let pays, given = 0;
   if (p.split) { const r = splitCalc(); if (!r.ok) return; pays = ptsPart.concat(r.pays); given = r.cashGiven; }
@@ -4294,20 +4304,24 @@ function remApply(d, quiet, meta) {
     s.pmChg = (s.pmChg || []).concat({ t: Date.now(), de: c.de, a, u: c.u || "Dueño", by: c.u || "Dueño", nota: c.nota || "" });
     vp.fechas.add(s.date); if (s.shift) vp.cajas.add(s.shift); vp.n++; vp.s = r2(vp.s + s.total); vp.de = c.de; vp.a = a;
   });
+  // Ventas, movimientos, kardex y bitácora se guardan por mes: si llega uno de otro mes (un Yape anotado `fijo` de noviembre),
+  // ese mes también se tiene que volver a guardar; antes solo se guardaba el mes actual y al reiniciar se perdía (Codex, 13 dic 2026).
+  const mesDe = (t, o) => { if (BIG[t] && o) { const k = BIG[t](o); if (k) remState.fechas = (remState.fechas || []).concat(String(k)); } };
   (d.r || []).forEach((c) => {
     const arr = DB[c.t]; if (!Array.isArray(arr) || !REM_NOM[c.t]) return;
-    const m = mapOf(c.t), x = m.get(c.k);
+    const m = mapOf(c.t), x = m.get(c.k); mesDe(c.t, x);
     if (c.op === "del") { if (x) { const i = arr.indexOf(x); if (i >= 0) arr.splice(i, 1); m.delete(c.k); } }
     else if (c.op === "add") {
       if (c.t === "closes" && !x && DB.closes.some((z) => z.date === (c.v || {}).date)) return; // ese día ya se cerró aquí
       if (c.t === "closes" && !x && openShifts().length) { if (!quiet) log("Cierre del día pendiente", `Llegó a distancia, pero falta cerrar la caja de ${openShifts().map((o) => o.un).join(", ")}`); return; }
       let v = x; if (x) Object.assign(x, c.v); else { v = Object.assign({}, c.v); arr.push(v); m.set(c.k, v); }
+      mesDe(c.t, v);
       // `fijo`: movimiento de un día pasado (p. ej. Yapes del estado de cuenta): se queda en su caja aunque esté cerrada.
       if (c.t === "closes") zs.push(v); else if (c.t === "moves") { if (!c.fijo) mvs.push(v); } else if (c.t === "shifts" && v.t1) cerradas.push(v);
     } else if (c.op === "set" && x) {
       const cierra = c.t === "shifts" && c.f && c.f.t1;
       if (cierra && x.t1) return; // el cajero ya la cerró aquí: vale la de la tienda
-      Object.assign(x, c.f || {}); (c.un || []).forEach((q) => { delete x[q]; });
+      Object.assign(x, c.f || {}); (c.un || []).forEach((q) => { delete x[q]; }); mesDe(c.t, x);
       if (cierra) cerradas.push(x);
     }
   });
@@ -4557,8 +4571,12 @@ function remOfrecerHtml() {
 // 2001-01-01 = `vp` con `pays` (una venta pagada con dos medios, 12 dic 2026). Esta versión toma todo lo anterior a 2002
 // (`REM_HASTA`); la del 11 dic solo tomaba el año 2000 y la del 10 dic solo 2000-01-01, así no marcan como aplicado lo que no entienden.
 const REM_NUEVA = "2000-01-01T00:00:00Z", REM_HASTA = "2002-01-01T00:00:00Z";
-const REM_OK_KEY = "cf-rem-ok"; // ids ya aplicados aquí: si falla el «aplicado» en la nube, no se aplican dos veces
-function remOkList() { try { const l = JSON.parse(localStorage.getItem(REM_OK_KEY) || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+// Ids ya aplicados aquí: si falla el «aplicado» en la nube, no se aplican dos veces. Desde el 13 dic 2026 van en `DB.remOk`,
+// que se guarda en la misma escritura que los datos que cambiaron: antes iban a localStorage ANTES de guardar los datos y, con
+// un corte de luz justo en ese momento, el cambio quedaba como aplicado sin estarlo (lo encontró Codex). La lista vieja de
+// localStorage (`cf-rem-ok`) se sigue leyendo para no volver a aplicar lo de antes.
+const REM_OK_KEY = "cf-rem-ok";
+function remOkList() { let l = []; try { const x = JSON.parse(localStorage.getItem(REM_OK_KEY) || "[]"); if (Array.isArray(x)) l = x; } catch (e) {} return [...new Set(l.concat(Array.isArray(DB.remOk) ? DB.remOk : []))]; }
 async function remPull() {
   if (REM || !cloudOn() || cloudLoad().ver || remState.pull || !navigator.onLine) return;
   remState.pull = true;
@@ -4578,7 +4596,7 @@ async function remPull() {
     nuevos.forEach((c) => { remApply(c.datos, false, c); ok.push(c.id); });
     if (nuevos.length) mkFix();
     if (nuevos.length) {
-      try { localStorage.setItem(REM_OK_KEY, JSON.stringify(ok.slice(-400))); } catch (e) {}
+      DB.remOk = nuevos.map((c) => c.id).concat((DB.remOk || []).filter((id) => !nuevos.some((c) => c.id === id))).slice(0, 400);
       const f = remState.fechas || []; remState.fechas = [];
       save(...f); toast(`Cambios del dueño: ${nuevos.map((c) => c.resumen).join(" · ")}`);
       imgRefresh(0); // vuelve a pintar cuando no estés escribiendo
@@ -6560,8 +6578,11 @@ function openReturn(s) {
   }, "Devolución de " + docShort(s));
 }
 function retAmount(s) {
-  const ratio = s.sub ? s.total / s.sub : 1;
-  return r2(Object.entries(ui.ret.q).reduce((a, [i, q]) => a + q * s.items[i].price * ratio, 0));
+  const ratio = s.sub ? s.total / s.sub : 1, q = ui.ret.q;
+  // Si con esta devolución ya vuelve TODO lo vendido, se devuelve justo lo que falta del total pagado: cada devolución
+  // parcial se redondea por separado y, sumadas, podían pasarse o quedarse cortas por unos céntimos (Codex, 13 dic 2026).
+  if (s.items.every((it, i) => r3(it.qty - returnedQty(s, i) - (+q[i] || 0)) <= 0)) return Math.max(0, r2(s.total - retTotal(s)));
+  return r2(Object.entries(q).reduce((a, [i, n]) => a + n * s.items[i].price * ratio, 0));
 }
 function paintReturn() {
   const r = ui.ret, s = saleById(r.id); if (!s) return;
@@ -6990,8 +7011,12 @@ act({
 
 /* ===================== 80 · REPORTES: ventas, ganancias, cajeros, comprobantes y tiendas ===================== */
 const catOfItem = (i) => i.cat || ((prod(i.id) || {}).cat) || "Sin categoría";
+// Costo de lo devuelto que regresó al stock (Codex, 13 dic 2026): las devoluciones ya bajaban las ventas netas, pero el costo
+// seguía contando esos productos y la ganancia salía como pérdida aunque el producto volvió a la tienda. Si no regresó al stock
+// (vencido, roto), su costo sí es una pérdida y se queda.
+const retCostOf = (s) => r2((s.returns || []).reduce((a, r) => (r.restock ? a + (r.items || []).reduce((b, x) => { const it = s.items[x.i]; return b + (it ? (it.cost || 0) * x.qty : 0); }, 0) : a), 0));
 function repSales(from, to, scope) {
-  const local = DB.sales.filter((s) => s.date >= from && s.date <= to).map((s) => ({ store: DB.biz.store, sid: DB.biz.sid, date: s.date, t: s.t, total: s.total, ret: retTotal(s), pays: paysOf(s), items: s.items.map((i) => ({ name: i.name, qty: i.qty, price: i.price, cost: i.cost || 0, cat: catOfItem(i), id: i.id, unit: i.unit })), user: s.uname || "", doc: s.doc, igv: s.igv || 0, gravada: s.gravada || 0, void: !!s.void, id: s.id }));
+  const local = DB.sales.filter((s) => s.date >= from && s.date <= to).map((s) => ({ store: DB.biz.store, sid: DB.biz.sid, date: s.date, t: s.t, total: s.total, ret: retTotal(s), retCost: retCostOf(s), pays: paysOf(s), items: s.items.map((i) => ({ name: i.name, qty: i.qty, price: i.price, cost: i.cost || 0, cat: catOfItem(i), id: i.id, unit: i.unit })), user: s.uname || "", doc: s.doc, igv: s.igv || 0, gravada: s.gravada || 0, void: !!s.void, id: s.id }));
   if (scope !== "todas") return local;
   const remote = [];
   Object.entries(DB.stores).forEach(([sid, st]) => (st.sales || []).forEach((s) => { if (s.date >= from && s.date <= to) remote.push(Object.assign({ store: st.name, sid }, s)); }));
@@ -7000,7 +7025,7 @@ function repSales(from, to, scope) {
 function aggregate(list) {
   const ok = list.filter((s) => !s.void), A = { n: ok.length, gross: 0, ret: 0, net: 0, cost: 0, by: {}, day: {}, hour: {}, cat: {}, prod: {}, user: {}, doc: {}, store: {}, voids: list.length - ok.length };
   ok.forEach((s) => {
-    A.gross = r2(A.gross + s.total); A.ret = r2(A.ret + (s.ret || 0));
+    A.gross = r2(A.gross + s.total); A.ret = r2(A.ret + (s.ret || 0)); A.cost = r2(A.cost - (s.retCost || 0));
     s.pays.forEach((p) => { A.by[p.m] = r2((A.by[p.m] || 0) + p.amt); });
     A.day[s.date] = r2((A.day[s.date] || 0) + s.total - (s.ret || 0));
     const h = new Date(s.t).getHours(); A.hour[h] = r2((A.hour[h] || 0) + s.total);
@@ -7266,7 +7291,7 @@ function dbCheck() {
 function archiveUI() {
   const months = allMonths().filter((m) => m < mOf()).filter((m) => DB.sales.some((s) => mOf(s.date) === m));
   if (!months.length) return toast("No hay meses anteriores para archivar");
-  openModal(`<h2>Archivar ventas antiguas</h2><p class="muted" style="margin-bottom:12px">Descarga las ventas y movimientos hasta el mes que elijas y los quita de esta computadora para que todo vaya más rápido. En reportes queda el total de cada mes archivado.</p>
+  openModal(`<h2>Archivar ventas antiguas</h2><p class="muted" style="margin-bottom:12px">Descarga las ventas y movimientos hasta el mes que elijas y los quita de esta computadora para que todo vaya más rápido. En reportes queda el total de cada mes archivado. Las ventas a nombre de un cliente y sus pagos se quedan, para que su deuda y sus puntos sigan bien.</p>
     <label class="fld"><span>Archivar hasta (incluido)</span><select class="inp" id="armon">${months.map((m) => `<option value="${m}">${monthName(m)}</option>`).join("")}</select></label>
     <div class="btns h"><button class="btn sec" data-a="close">Cancelar</button><button class="btn" data-a="archiveok">Descargar y archivar</button></div>`);
 }
@@ -7300,12 +7325,15 @@ act({
   dbcheck: dbCheck,
   archive: archiveUI,
   archiveok: () => {
-    const m = $("#armon").value, pick = (k) => DB[k].filter((x) => mOf(BIG[k](x)) <= m);
+    // Lo que usan las cuentas de los clientes (ventas a nombre de un cliente: fiado y puntos; y sus abonos) no se archiva:
+    // antes, archivar noviembre dejaba en S/ 0 a un cliente que debía de noviembre (lo encontró Codex, 13 dic 2026).
+    const keep = (k, x) => (k === "sales" && !!x.client) || (k === "moves" && x.type === "abono" && !!x.client);
+    const m = $("#armon").value, pick = (k) => DB[k].filter((x) => mOf(BIG[k](x)) <= m && !keep(k, x));
     const pack = { cf: "caja-facil", kind: "archive", upto: m, t: Date.now(), store: DB.biz.store, sales: pick("sales"), moves: pick("moves"), kx: pick("kx"), log: pick("log") };
     download(`archivo-caja-facil-hasta-${m}.json`, JSON.stringify(pack), "application/json");
     const sum = {}; pack.sales.forEach((s) => { const k = mOf(s.date), o = sum[k] || (sum[k] = { m: k, n: 0, total: 0 }); if (!s.void) { o.n++; o.total = r2(o.total + s.total); } });
     DB.archive = (DB.archive || []).concat(Object.values(sum));
-    Object.keys(BIG).forEach((k) => { DB[k] = DB[k].filter((x) => mOf(BIG[k](x)) > m); });
+    Object.keys(BIG).forEach((k) => { DB[k] = DB[k].filter((x) => mOf(BIG[k](x)) > m || keep(k, x)); });
     saveAll(); closeModal(); log("Ventas archivadas", "hasta " + monthName(m)); toast(`Archivado hasta ${monthName(m)}. Guarda bien el archivo descargado.`, true); render();
   },
   logcsv: () => csvOut([["fecha", "usuario", "accion", "detalle"], ...DB.log.map((x) => [fmtDT(x.t), x.u, x.a, x.x])], `bitacora-${dkey()}.csv`)
