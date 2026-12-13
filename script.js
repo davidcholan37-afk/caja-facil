@@ -1197,6 +1197,8 @@ const VIT_SETS = [
   ["durazno", "pimiento", "toronja", "beterraga", "mango", "esparrago", "pimiento_rojo", "pera", "zapallito", "mandarina", "camote", "platano"],
 ];
 const vitFotos = () => VIT_SETS[Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5) % VIT_SETS.length];
+// El mosaico de fotos del día (se ve solo cuando no hay afiches, y entre afiche y afiche: vitLoop en 34-vitrina).
+const vitMosHtml = () => `<div class="vmos" aria-hidden="true">${vitFotos().map((k) => { const s = FB(k); return `<i${s ? ` style="background-image:url('${s}')"` : ""}></i>`; }).join("")}</div>`;
 let quickMemo = { k: "", v: [] };
 // Orden de los accesos «sin código»: favoritos, luego los más vendidos (en su orden) y luego por nombre.
 const quickCmp = (tops) => { const ti = new Map(tops.map((id, i) => [id, i + 1])); return (a, b) => ((b.fav ? 1 : 0) - (a.fav ? 1 : 0)) || ((ti.get(a.id) || 999) - (ti.get(b.id) || 999)) || cmpEs(a.name, b.name); };
@@ -1208,9 +1210,8 @@ function vitHome() {
   if (quickMemo.k !== qk) quickMemo = { k: qk, v: topN(DB.products.filter((p) => p.on !== false && (!p.code || p.code.length <= 5)), quickCmp(tops), 10) };
   const quick = quickMemo.v;
 
-  const tiles = vitFotos().map((k) => { const s = FB(k); return `<i${s ? ` style="background-image:url('${s}')"` : ""}></i>`; }).join("");
   const sl = vitSlidesHtml(); if (sl) return sl;
-  return `<div class="vit-home"><div class="vmos" aria-hidden="true">${tiles}</div></div>`;
+  return `<div class="vit-home">${vitMosHtml()}</div>`;
 }
 function vitResults(list, key) {
   const k = norm(key), hit = (n) => { const i = norm(n).indexOf(k); return k && i >= 0 && norm(n).length === n.length ? esc(n.slice(0, i)) + "<mark>" + esc(n.slice(i, i + k.length)) + "</mark>" + esc(n.slice(i + k.length)) : esc(n); };
@@ -2293,10 +2294,10 @@ function vitEditor() {
   const L = vitList(); if (ui.vsl && !vitSel()) ui.vsl = null;
   const v = vitSel(), rot = +DB.cfg.vitRot || 8;
   return `<div class="card vted" style="margin-top:14px"><h2>Vitrina</h2>
-    <p class="muted" style="margin-bottom:10px">Pon varias imágenes o diseños con tus productos: se turnan solos en la pantalla de venta mientras no estés buscando. También puedes pedírselos a Luis: «haz una oferta de Inca Kola a 2.90».</p>
+    <p class="muted" style="margin-bottom:10px">Pon varias imágenes o diseños con tus productos: se turnan solos en la pantalla de venta mientras no estés buscando, y entre una y otra salen las fotos de la tienda. También puedes pedírselos a Luis: «haz una oferta de Inca Kola a 2.90».</p>
     ${L.length ? `<div class="vsths">${L.map((x, k) => vitThumb(x, k, L.length)).join("")}</div>` : `<p class="muted sm" style="margin-bottom:10px">Aún no hay vitrinas: se ve el mosaico de fotos.</p>`}
     <div class="row wrap vtnew"><label class="btn sm">+ Subir imagen o PDF<input type="file" accept="image/*,application/pdf,.pdf" data-in="vitfile" hidden></label><button class="btn sec sm" data-a="vtpnew">+ Diseño con un producto</button><button class="btn sec sm" data-a="vianew">+ Dibujar con IA</button>
-      ${L.length > 1 ? `<label class="vtmini vtrot"><span>Cambiar cada</span><select class="inp" data-vrot="1">${[5, 8, 12, 20, 30].map((n) => `<option value="${n}"${n === rot ? " selected" : ""}>${n} segundos</option>`).join("")}</select></label>` : ""}</div>
+      ${L.length ? `<label class="vtmini vtrot"><span>Cambiar cada</span><select class="inp" data-vrot="1">${[5, 8, 12, 20, 30].map((n) => `<option value="${n}"${n === rot ? " selected" : ""}>${n} segundos</option>`).join("")}</select></label>` : ""}</div>
     ${v ? (v.kind === "tpl" ? vitTplForm(v) : vitImgForm(v)) : L.length ? `<p class="muted sm" style="margin-top:12px">Toca una vitrina para editarla.</p>` : ""}</div>`;
 }
 function vitThumb(v, i, n) {
@@ -2451,17 +2452,23 @@ function vitTplHtml(v) {
   const old = d.old && !["combo", "lista"].includes(v.tpl) ? `<s class="vtp-old num">${money(d.old)}</s>` : "";
   return `<div class="vtp t-${esc(v.tpl || "oferta")} tn-${(+v.tone || 0) % 3}${img ? "" : " noimg"}"><i class="vtp-dec" aria-hidden="true"></i><div class="vtp-in">${img}<div class="vtp-tx"><span class="vtp-tag">${D.tag}</span><b class="vtp-nm">${esc(D.name)}</b>${D.rows ? vitRowsHtml(D.rows, "vtp-rows") : ""}${old}${big}${D.sub ? `<span class="vtp-sub">${esc(D.sub)}</span>` : ""}</div></div></div>`;
 }
-const vitSlideHtml = (v, all) => (v.kind === "tpl" ? vitTplHtml(v) : `<div class="vimgbox">${vitImgHtml(v, all)}</div>`);
+const vitSlideHtml = (v, all) => (v.kind === "fotos" ? vitMosHtml() : v.kind === "tpl" ? vitTplHtml(v) : `<div class="vimgbox">${vitImgHtml(v, all)}</div>`);
 // Las que salen en la venta: prendidas, sin vencer y con algo que mostrar.
 const vitActive = () => { const hoy = dkey(); return vitList().filter((v) => v.on !== false && (!v.h || v.h >= hoy) && (v.kind === "tpl" ? (v.tpl === "aviso" ? !!v.title : v.tpl === "lista" ? !!(v.rows && v.rows.length) : !!(v.pid && prod(v.pid)) || !!v.title || !!v.promo) : !!v.img)); };
+// Afiches intercalados con las fotos (David, 12 dic 2026: «que se vea intercalado en la vitrina como una caja de supermercado
+// de EE. UU.»): las pantallas de caja de allá turnan las ofertas con contenido de la tienda; aquí, después de los afiches sale
+// una vez el mosaico de fotos del día. Con un solo afiche: afiche, fotos, afiche… El mosaico no se guarda en DB.cfg.vits.
+const VIT_MOS = { id: "_fotos", kind: "fotos" };
+const vitLoop = () => { const L = vitActive(); return L.length ? L.concat(VIT_MOS) : L; };
 // Barra de arriba de la vitrina en la caja «Kroger» (PC, tema claro; David, 10 dic 2026): qué es y hasta cuándo vale.
 function vitBarHtml(v) {
+  if (v.kind === "fotos") return `<b>Bienvenido</b><em>${esc(DB.biz.name || "")}</em>`;
   const t = v.kind === "tpl" ? ({ aviso: "Aviso", nuevo: "Producto nuevo", lista: "Lista de precios", destacado: "Destacado", precio: "Precio especial" })[v.tpl] || "Oferta de la semana" : "Oferta de la semana";
   let h = ""; if (v.h) { const d = pk(v.h); h = `hasta el ${PV_DOW[d.getDay()].slice(0, 3)} ${dmy(v.h).slice(0, 5)}`; }
   return `<b>${t}</b>${h ? `<em>${h}</em>` : ""}`;
 }
 function vitSlidesHtml() {
-  const L = vitActive(); if (!L.length) return "";
+  const L = vitLoop(); if (!L.length) return "";
   const cur = (ui.vsi || 0) % L.length;
   // Solo se dibuja el afiche que se ve; los demás se dibujan cuando les toca (vitTurn): rápido aunque haya 12.
   return `<div class="vit-home custom vslides"><div class="vsbar">${vitBarHtml(L[cur])}</div>${L.map((v, i) => `<div class="vsl${i === cur ? " on" : ""}">${i === cur ? vitSlideHtml(v) : ""}</div>`).join("")}${L.length > 1 ? `<div class="vdots" aria-hidden="true">${L.map((v, i) => `<i class="${i === cur ? "on" : ""}"></i>`).join("")}</div>` : ""}</div>`;
@@ -2471,7 +2478,7 @@ function vitTurn() {
   const box = document.querySelector("#grid .vslides");
   if (box && !document.hidden) {
     const sl = box.querySelectorAll(".vsl");
-    if (sl.length > 1) { const n = ((ui.vsi || 0) + 1) % sl.length; ui.vsi = n; if (!sl[n].firstChild) { const v = vitActive()[n]; if (v) sl[n].innerHTML = vitSlideHtml(v); } sl.forEach((e, i) => e.classList.toggle("on", i === n)); box.querySelectorAll(".vdots i").forEach((e, i) => e.classList.toggle("on", i === n)); const bar = box.querySelector(".vsbar"), v = vitActive()[n]; if (bar && v) bar.innerHTML = vitBarHtml(v); }
+    if (sl.length > 1) { const L = vitLoop(), n = ((ui.vsi || 0) + 1) % sl.length; ui.vsi = n; if (!sl[n].firstChild) { const v = L[n]; if (v) sl[n].innerHTML = vitSlideHtml(v); } sl.forEach((e, i) => e.classList.toggle("on", i === n)); box.querySelectorAll(".vdots i").forEach((e, i) => e.classList.toggle("on", i === n)); const bar = box.querySelector(".vsbar"), v = L[n]; if (bar && v) bar.innerHTML = vitBarHtml(v); }
   }
   setTimeout(vitTurn, Math.max(3, +DB.cfg.vitRot || 8) * 1000);
 }
@@ -2665,7 +2672,7 @@ act({
       ui.vsi = vitActive().findIndex((x) => x.id === n.id); save(); log("Vitrina", (v.kind === "ia" ? "Dibujo con IA" : vitName(n)) + " (Luis)");
       if (ui.tab === "venta") paintSale();
       const otra = DB.cfg.view !== "vit";
-      vitCardDone(c, { t: (otra ? "Listo, ya está guardada. Tu pantalla de venta no está en modo Vitrina; actívalo para verla." : `Listo, ya está en tu vitrina.${vitActive().length > 1 ? ` Se turna con las demás cada ${+DB.cfg.vitRot || 8} segundos.` : ""}`) + cobro, o: otra ? { node: vitVerBtn() } : {} });
+      vitCardDone(c, { t: (otra ? "Listo, ya está guardada. Tu pantalla de venta no está en modo Vitrina; actívalo para verla." : `Listo, ya está en tu vitrina. Se turna con ${vitActive().length > 1 ? "las demás y con " : ""}las fotos de la tienda cada ${+DB.cfg.vitRot || 8} segundos.`) + cobro, o: otra ? { node: vitVerBtn() } : {} });
     }, "Cambiar la vitrina");
   },
   vlVer: () => { DB.cfg.view = "vit"; save(); helpClose(); go("venta"); }
@@ -6755,7 +6762,7 @@ const HELP_KB = [
   { k: ["celular", "de viaje", "desde mi celular", "desde el celular", "fuera de la tienda", "no estoy en la tienda", "precios desde"], t: "Cambiar precios desde el celular (de viaje)", s: ["En el celular abre la página de Caja Fácil en Chrome (la misma dirección de siempre).", "Toca «Continuar con Google» y entra con la cuenta de Google del dueño (la misma de la caja).", "Sale una ventana: toca «Manejar mi caja desde aquí» y luego «Manejar».", "Cambia precios, productos, stock o ajustes como siempre: le llegan solos a la caja en un minuto si está prendida y con internet.", "El celular lo recuerda: la próxima vez entra directo. Para dejar de manejarla toca «Salir» arriba."] },
   { k: ["pantalla completa", "f11", "barra de windows", "barra de tareas", "maximizar"], t: "Pantalla completa", s: ["Toca «MENÚ» arriba a la izquierda (o F12) y luego «Pantalla completa»: la caja ocupa toda la pantalla, sin la barra de Windows.", "Para volver, toca «MENÚ» › «Salir de pantalla completa» o mantén apretada la tecla Esc.", "La caja lo recuerda en ese equipo: al abrirla otra vez entra sola en pantalla completa con el primer clic o el primer producto que escanees."] },
   { k: ["redondear", "redondeo", "centimos", "redondea"], t: "Redondear el total", go: "aj.cobros", s: ["La caja redondea el total sola a los 10 céntimos más cercanos: S/ 1.92 → S/ 1.90 y S/ 1.95 → S/ 2.00.", "En el ticket y en el comprobante sale como «Redondeo».", "Se apaga o se prende en Ajustes › Cobros y puntos › Redondeo."] },
-  { k: ["vitrina", "afiche", "oferta", "promocion", "anuncio", "aviso", "imagen", "publicidad", "cartel", "dibuja", "2x1", "combo", "lista de precios", "pizarra", "estilo", "ideas"], t: "Afiches para la vitrina", go: "aj.venta", s: ["Pídemelo aquí: «haz una oferta de Inca Kola a 2.90 hasta el domingo», «2x1 en yogur», «lleva 3 paga 2 en atún», «lista de precios de frutas», «oferta de papaya 3.50, mango 5 y plátano 2» o «aviso: hoy cerramos a las 9 pm».", "Elige el estilo con un toque: Clásico, A mano, Súper, Pizarra, Encarte, Verde, Fiestas Patrias, Navidad o Día de la Madre. También puedes decirlo: «… estilo pizarra».", "Si la oferta baja el precio, marca «Cobrar … en la caja» y la caja cobra ese precio hasta la fecha del afiche.", "Escribe «¿qué oferta hago?» y te propongo afiches con lo que vence pronto o no se vende.", "En Ajustes › Pantalla de venta ves todas: ocultar, ordenar, editar y cada cuántos segundos cambian. «Dibuja …» hace un dibujo con IA (necesita internet y el extra de IA)."] },
+  { k: ["vitrina", "afiche", "oferta", "promocion", "anuncio", "aviso", "imagen", "publicidad", "cartel", "dibuja", "2x1", "combo", "lista de precios", "pizarra", "estilo", "ideas"], t: "Afiches para la vitrina", go: "aj.venta", s: ["Pídemelo aquí: «haz una oferta de Inca Kola a 2.90 hasta el domingo», «2x1 en yogur», «lleva 3 paga 2 en atún», «lista de precios de frutas», «oferta de papaya 3.50, mango 5 y plátano 2» o «aviso: hoy cerramos a las 9 pm».", "Elige el estilo con un toque: Clásico, A mano, Súper, Pizarra, Encarte, Verde, Fiestas Patrias, Navidad o Día de la Madre. También puedes decirlo: «… estilo pizarra».", "Si la oferta baja el precio, marca «Cobrar … en la caja» y la caja cobra ese precio hasta la fecha del afiche.", "Escribe «¿qué oferta hago?» y te propongo afiches con lo que vence pronto o no se vende.", "Los afiches se turnan solos y entre uno y otro salen las fotos de la tienda, como en las cajas de los súper. En Ajustes › Pantalla de venta ves todas: ocultar, ordenar, editar y cada cuántos segundos cambian. «Dibuja …» hace un dibujo con IA (necesita internet y el extra de IA)."] },
   { k: ["soporte", "contacto", "ayuda humana", "hablar con alguien"], t: "Hablar con una persona", go: "aj.nube", s: ["En Ajustes › Nube puedes darle permiso a soporte por 24 horas o 7 días.", "También puedes escribir por WhatsApp al 904 623 137."] }
 ];
 function helpKB(text) {

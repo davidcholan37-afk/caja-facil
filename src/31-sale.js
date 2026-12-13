@@ -99,6 +99,8 @@ const VIT_SETS = [
   ["durazno", "pimiento", "toronja", "beterraga", "mango", "esparrago", "pimiento_rojo", "pera", "zapallito", "mandarina", "camote", "platano"],
 ];
 const vitFotos = () => VIT_SETS[Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5) % VIT_SETS.length];
+// El mosaico de fotos del día (se ve solo cuando no hay afiches, y entre afiche y afiche: vitLoop en 34-vitrina).
+const vitMosHtml = () => `<div class="vmos" aria-hidden="true">${vitFotos().map((k) => { const s = FB(k); return `<i${s ? ` style="background-image:url('${s}')"` : ""}></i>`; }).join("")}</div>`;
 let quickMemo = { k: "", v: [] };
 // Orden de los accesos «sin código»: favoritos, luego los más vendidos (en su orden) y luego por nombre.
 const quickCmp = (tops) => { const ti = new Map(tops.map((id, i) => [id, i + 1])); return (a, b) => ((b.fav ? 1 : 0) - (a.fav ? 1 : 0)) || ((ti.get(a.id) || 999) - (ti.get(b.id) || 999)) || cmpEs(a.name, b.name); };
@@ -110,9 +112,8 @@ function vitHome() {
   if (quickMemo.k !== qk) quickMemo = { k: qk, v: topN(DB.products.filter((p) => p.on !== false && (!p.code || p.code.length <= 5)), quickCmp(tops), 10) };
   const quick = quickMemo.v;
 
-  const tiles = vitFotos().map((k) => { const s = FB(k); return `<i${s ? ` style="background-image:url('${s}')"` : ""}></i>`; }).join("");
   const sl = vitSlidesHtml(); if (sl) return sl;
-  return `<div class="vit-home"><div class="vmos" aria-hidden="true">${tiles}</div></div>`;
+  return `<div class="vit-home">${vitMosHtml()}</div>`;
 }
 function vitResults(list, key) {
   const k = norm(key), hit = (n) => { const i = norm(n).indexOf(k); return k && i >= 0 && norm(n).length === n.length ? esc(n.slice(0, i)) + "<mark>" + esc(n.slice(i, i + k.length)) + "</mark>" + esc(n.slice(i + k.length)) : esc(n); };
