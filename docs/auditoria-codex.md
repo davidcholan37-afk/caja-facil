@@ -20,3 +20,6 @@ Ver «Rendimiento (equipos lentos)» en `CLAUDE.md`: ticket guardado aparte (`sa
 - Una lista de lo más grave a lo menos grave. En cada cosa: archivo y función (o línea), qué pasa, cuándo pasa (pasos o datos para que se vea) y qué tan grave es (pierde datos / número mal / lento / detalle).
 - Solo lo que estés seguro de que pasa con el código de ahora; si es una sospecha, dilo.
 - No cambies el código: Claude revisa y arregla.
+
+## Segunda vuelta: solo lentitud y memoria
+La primera vuelta encontró 6 errores (archivar ventas, `remPull`/`remApply`, stock al cobrar, costo de devoluciones y redondeo de devoluciones); Claude los está revisando. Esta vuelta es solo para lo que hace lenta la caja en la NCR o lo que crece en memoria durante el día: cálculos que se repiten de más, recorridos de todas las ventas/productos en cada acción, relojes, guardados grandes, listas o `blob:` que no se sueltan, eventos que se suman al repintar.
