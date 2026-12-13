@@ -4665,6 +4665,7 @@ function cloudStoreSoon() { if (cloudStoreT) return; const run = () => { cloudSt
 window.addEventListener("pagehide", () => { if (cloudStoreT) cloudStore(); });
 // Deja pasar lo que esté esperando (el lector de códigos, un clic) entre tanda y tanda de trabajo largo. MessageChannel
 // no se frena como setTimeout cuando la ventana está detrás.
+const CLOUD_VIEJA = new Error("subida vieja");
 const cloudYield = () => new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = () => r(); c.port2.postMessage(0); });
 const cloudOn = () => { const s = cloudLoad(); return !!(s.ses && s.neg); };
 
@@ -4776,21 +4777,26 @@ async function cloudPush(force) {
     // (al abrir la caja, si falló una subida o tras recuperar/importar, se revisa todo una vez).
     const s = cloudLoad(), rows = [], hashes = {}, seen = new Set(), full = force || !cloud.dm, dm = cloud.dm || new Set();
     cloud.dm = new Set(); cloud.dmFly = dm; dmSave();
-    const put = (tipo, id, datos, k, hv) => { hashes[k] = hv; if (force || s.h[k] !== hv) rows.push({ negocio_id: s.neg, tienda: DB.biz.sid, tipo, id, datos, borrado: false, dispositivo: s.dev }); };
+    // Si mientras se espera entre tandas se recupera otra tienda, se importa o cambia la sesión, esta subida ya no vale: se
+    // deja sin enviar nada (lo vio Codex en el PR #8: subía los datos viejos con el código de la tienda nueva y borraba los suyos).
+    const db0 = DB, sid = DB.biz.sid, neg = s.neg, h0 = s.h;
+    const vigente = () => DB === db0 && DB.biz.sid === sid && cloud.st === s && s.neg === neg && s.h === h0;
+    const put = (tipo, id, datos, k, hv) => { hashes[k] = hv; if (force || s.h[k] !== hv) rows.push({ negocio_id: neg, tienda: sid, tipo, id, datos, borrado: false, dispositivo: s.dev }); };
     // Firmas por tandas de ~12 ms (Codex, 13 dic 2026): sin cambios, revisar 6 600 productos y las ventas del mes trababa la
     // caja ~300 ms (CPU lenta) 5 s después de cada venta, justo cuando se escanea al siguiente cliente.
     // Se copia cada lista primero (así una venta que entra a mitad de la revisión no corre los índices) y las claves se
     // sacan por tandas, con la misma regla de cloudEach para las repetidas.
     const todo = [], arrs = CLOUD_TYPES.map((t) => (DB[t] || []).slice()); let tq = performance.now();
+    const pausa = async () => { await cloudYield(); tq = performance.now(); if (!vigente()) throw CLOUD_VIEJA; };
     for (let ti = 0; ti < CLOUD_TYPES.length; ti++) {
       const t = CLOUD_TYPES[ti], a = arrs[ti], vistos = new Map();
       for (let j = 0; j < a.length; j++) {
         const x = a[j]; let id = cloudKeyOf(x); const n = (vistos.get(id) || 0) + 1; vistos.set(id, n); if (n > 1) id += "~" + n; todo.push(t, x, id);
-        if ((j & 255) === 255 && performance.now() - tq > 12) { await cloudYield(); tq = performance.now(); }
+        if ((j & 255) === 255 && performance.now() - tq > 12) await pausa();
       }
     }
     for (let i = 0; i < todo.length; i += 3) {
-      if ((i % 96) === 0 && performance.now() - tq > 12) { await cloudYield(); tq = performance.now(); } // también entre las que se saltan
+      if ((i % 96) === 0 && performance.now() - tq > 12) await pausa(); // también entre las que se saltan
       const t = todo[i], x = todo[i + 1], id = todo[i + 2], k = t + "|" + id; seen.add(k);
       if (!full && BIG[t] && s.h[k] && !dm.has(mOf(BIG[t](x)))) { hashes[k] = s.h[k]; continue; }
       put(t, id, x, k, cloudHashOf(x));
@@ -4798,20 +4804,21 @@ async function cloudPush(force) {
     { const k = "config|tienda", d = cloudConfigDoc(); seen.add(k); put("config", "tienda", d, k, cloudHashOf(d)); }
     const hk = Object.keys(s.h);
     for (let i = 0; i < hk.length; i++) {
-      const k = hk[i]; if (!seen.has(k)) { const [tipo, ...rest] = k.split("|"); rows.push({ negocio_id: s.neg, tienda: DB.biz.sid, tipo, id: rest.join("|"), datos: {}, borrado: true, dispositivo: s.dev }); }
-      if ((i & 255) === 255 && performance.now() - tq > 12) { await cloudYield(); tq = performance.now(); }
+      const k = hk[i]; if (!seen.has(k)) { const [tipo, ...rest] = k.split("|"); rows.push({ negocio_id: neg, tienda: sid, tipo, id: rest.join("|"), datos: {}, borrado: true, dispositivo: s.dev }); }
+      if ((i & 255) === 255 && performance.now() - tq > 12) await pausa();
     }
     cloud.pending = rows.length;
     for (let i = 0; i < rows.length; i += 400) {
-      const part = rows.slice(i, i + 400);
+      const part = rows.slice(i, i + 400); if (!vigente()) throw CLOUD_VIEJA;
       await sb("registros?on_conflict=negocio_id,tienda,tipo,id", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: part });
+      if (!vigente()) throw CLOUD_VIEJA; // lo enviado era de la tienda de antes: no se mezclan sus firmas con las nuevas
       part.forEach((r) => { const k = r.tipo + "|" + r.id; if (r.borrado) delete s.h[k]; else s.h[k] = hashes[k]; });
       cloud.pending = Math.max(0, rows.length - i - part.length); cloudStoreSoon();
     }
     s.last = Date.now(); cloud.pending = 0; if (rows.length || Date.now() - (s.lastW || 0) > 6e5) { s.lastW = Date.now(); cloudStoreSoon(); } cloud.dmFly = null; dmSave();
   } catch (e) {
     cloud.dm = null; cloud.dmFly = null; dmSave(); // algo no subió: la próxima vez se revisa todo
-    cloud.err = /auth/.test(e.message) ? cloud.err || "Vuelve a entrar con Google." : navigator.onLine ? "No se pudo subir. Se reintenta solo." : "Sin internet: se sube solo cuando vuelva la señal.";
+    if (e === CLOUD_VIEJA) cloudSchedule(); else cloud.err = /auth/.test(e.message) ? cloud.err || "Vuelve a entrar con Google." : navigator.onLine ? "No se pudo subir. Se reintenta solo." : "Sin internet: se sube solo cuando vuelva la señal.";
   } finally { cloud.busy = false; cloudPaint(); }
 }
 function cloudSchedule(ms = 5000) { if (REM) return remSchedule(); if (!cloudOn()) return; clearTimeout(cloud.timer); cloud.timer = setTimeout(() => cloudPush(), ms); }
