@@ -47,10 +47,10 @@ function vitEditor() {
   const L = vitList(); if (ui.vsl && !vitSel()) ui.vsl = null;
   const v = vitSel(), rot = +DB.cfg.vitRot || 8;
   return `<div class="card vted" style="margin-top:14px"><h2>Vitrina</h2>
-    <p class="muted" style="margin-bottom:10px">Pon varias imágenes o diseños con tus productos: se turnan solos en la pantalla de venta mientras no estés buscando. También puedes pedírselos a Luis: «haz una oferta de Inca Kola a 2.90».</p>
+    <p class="muted" style="margin-bottom:10px">Pon varias imágenes o diseños con tus productos: se turnan solos en la pantalla de venta mientras no estés buscando, y entre una y otra salen las fotos de la tienda. También puedes pedírselos a Luis: «haz una oferta de Inca Kola a 2.90».</p>
     ${L.length ? `<div class="vsths">${L.map((x, k) => vitThumb(x, k, L.length)).join("")}</div>` : `<p class="muted sm" style="margin-bottom:10px">Aún no hay vitrinas: se ve el mosaico de fotos.</p>`}
     <div class="row wrap vtnew"><label class="btn sm">+ Subir imagen o PDF<input type="file" accept="image/*,application/pdf,.pdf" data-in="vitfile" hidden></label><button class="btn sec sm" data-a="vtpnew">+ Diseño con un producto</button><button class="btn sec sm" data-a="vianew">+ Dibujar con IA</button>
-      ${L.length > 1 ? `<label class="vtmini vtrot"><span>Cambiar cada</span><select class="inp" data-vrot="1">${[5, 8, 12, 20, 30].map((n) => `<option value="${n}"${n === rot ? " selected" : ""}>${n} segundos</option>`).join("")}</select></label>` : ""}</div>
+      ${L.length ? `<label class="vtmini vtrot"><span>Cambiar cada</span><select class="inp" data-vrot="1">${[5, 8, 12, 20, 30].map((n) => `<option value="${n}"${n === rot ? " selected" : ""}>${n} segundos</option>`).join("")}</select></label>` : ""}</div>
     ${v ? (v.kind === "tpl" ? vitTplForm(v) : vitImgForm(v)) : L.length ? `<p class="muted sm" style="margin-top:12px">Toca una vitrina para editarla.</p>` : ""}</div>`;
 }
 function vitThumb(v, i, n) {
@@ -205,17 +205,23 @@ function vitTplHtml(v) {
   const old = d.old && !["combo", "lista"].includes(v.tpl) ? `<s class="vtp-old num">${money(d.old)}</s>` : "";
   return `<div class="vtp t-${esc(v.tpl || "oferta")} tn-${(+v.tone || 0) % 3}${img ? "" : " noimg"}"><i class="vtp-dec" aria-hidden="true"></i><div class="vtp-in">${img}<div class="vtp-tx"><span class="vtp-tag">${D.tag}</span><b class="vtp-nm">${esc(D.name)}</b>${D.rows ? vitRowsHtml(D.rows, "vtp-rows") : ""}${old}${big}${D.sub ? `<span class="vtp-sub">${esc(D.sub)}</span>` : ""}</div></div></div>`;
 }
-const vitSlideHtml = (v, all) => (v.kind === "tpl" ? vitTplHtml(v) : `<div class="vimgbox">${vitImgHtml(v, all)}</div>`);
+const vitSlideHtml = (v, all) => (v.kind === "fotos" ? vitMosHtml() : v.kind === "tpl" ? vitTplHtml(v) : `<div class="vimgbox">${vitImgHtml(v, all)}</div>`);
 // Las que salen en la venta: prendidas, sin vencer y con algo que mostrar.
 const vitActive = () => { const hoy = dkey(); return vitList().filter((v) => v.on !== false && (!v.h || v.h >= hoy) && (v.kind === "tpl" ? (v.tpl === "aviso" ? !!v.title : v.tpl === "lista" ? !!(v.rows && v.rows.length) : !!(v.pid && prod(v.pid)) || !!v.title || !!v.promo) : !!v.img)); };
+// Afiches intercalados con las fotos (David, 12 dic 2026: «que se vea intercalado en la vitrina como una caja de supermercado
+// de EE. UU.»): las pantallas de caja de allá turnan las ofertas con contenido de la tienda; aquí, después de los afiches sale
+// una vez el mosaico de fotos del día. Con un solo afiche: afiche, fotos, afiche… El mosaico no se guarda en DB.cfg.vits.
+const VIT_MOS = { id: "_fotos", kind: "fotos" };
+const vitLoop = () => { const L = vitActive(); return L.length ? L.concat(VIT_MOS) : L; };
 // Barra de arriba de la vitrina en la caja «Kroger» (PC, tema claro; David, 10 dic 2026): qué es y hasta cuándo vale.
 function vitBarHtml(v) {
+  if (v.kind === "fotos") return `<b>Bienvenido</b><em>${esc(DB.biz.name || "")}</em>`;
   const t = v.kind === "tpl" ? ({ aviso: "Aviso", nuevo: "Producto nuevo", lista: "Lista de precios", destacado: "Destacado", precio: "Precio especial" })[v.tpl] || "Oferta de la semana" : "Oferta de la semana";
   let h = ""; if (v.h) { const d = pk(v.h); h = `hasta el ${PV_DOW[d.getDay()].slice(0, 3)} ${dmy(v.h).slice(0, 5)}`; }
   return `<b>${t}</b>${h ? `<em>${h}</em>` : ""}`;
 }
 function vitSlidesHtml() {
-  const L = vitActive(); if (!L.length) return "";
+  const L = vitLoop(); if (!L.length) return "";
   const cur = (ui.vsi || 0) % L.length;
   // Solo se dibuja el afiche que se ve; los demás se dibujan cuando les toca (vitTurn): rápido aunque haya 12.
   return `<div class="vit-home custom vslides"><div class="vsbar">${vitBarHtml(L[cur])}</div>${L.map((v, i) => `<div class="vsl${i === cur ? " on" : ""}">${i === cur ? vitSlideHtml(v) : ""}</div>`).join("")}${L.length > 1 ? `<div class="vdots" aria-hidden="true">${L.map((v, i) => `<i class="${i === cur ? "on" : ""}"></i>`).join("")}</div>` : ""}</div>`;
@@ -225,7 +231,7 @@ function vitTurn() {
   const box = document.querySelector("#grid .vslides");
   if (box && !document.hidden) {
     const sl = box.querySelectorAll(".vsl");
-    if (sl.length > 1) { const n = ((ui.vsi || 0) + 1) % sl.length; ui.vsi = n; if (!sl[n].firstChild) { const v = vitActive()[n]; if (v) sl[n].innerHTML = vitSlideHtml(v); } sl.forEach((e, i) => e.classList.toggle("on", i === n)); box.querySelectorAll(".vdots i").forEach((e, i) => e.classList.toggle("on", i === n)); const bar = box.querySelector(".vsbar"), v = vitActive()[n]; if (bar && v) bar.innerHTML = vitBarHtml(v); }
+    if (sl.length > 1) { const L = vitLoop(), n = ((ui.vsi || 0) + 1) % sl.length; ui.vsi = n; if (!sl[n].firstChild) { const v = L[n]; if (v) sl[n].innerHTML = vitSlideHtml(v); } sl.forEach((e, i) => e.classList.toggle("on", i === n)); box.querySelectorAll(".vdots i").forEach((e, i) => e.classList.toggle("on", i === n)); const bar = box.querySelector(".vsbar"), v = L[n]; if (bar && v) bar.innerHTML = vitBarHtml(v); }
   }
   setTimeout(vitTurn, Math.max(3, +DB.cfg.vitRot || 8) * 1000);
 }
@@ -419,7 +425,7 @@ act({
       ui.vsi = vitActive().findIndex((x) => x.id === n.id); save(); log("Vitrina", (v.kind === "ia" ? "Dibujo con IA" : vitName(n)) + " (Luis)");
       if (ui.tab === "venta") paintSale();
       const otra = DB.cfg.view !== "vit";
-      vitCardDone(c, { t: (otra ? "Listo, ya está guardada. Tu pantalla de venta no está en modo Vitrina; actívalo para verla." : `Listo, ya está en tu vitrina.${vitActive().length > 1 ? ` Se turna con las demás cada ${+DB.cfg.vitRot || 8} segundos.` : ""}`) + cobro, o: otra ? { node: vitVerBtn() } : {} });
+      vitCardDone(c, { t: (otra ? "Listo, ya está guardada. Tu pantalla de venta no está en modo Vitrina; actívalo para verla." : `Listo, ya está en tu vitrina. Se turna con ${vitActive().length > 1 ? "las demás y con " : ""}las fotos de la tienda cada ${+DB.cfg.vitRot || 8} segundos.`) + cobro, o: otra ? { node: vitVerBtn() } : {} });
     }, "Cambiar la vitrina");
   },
   vlVer: () => { DB.cfg.view = "vit"; save(); helpClose(); go("venta"); }
