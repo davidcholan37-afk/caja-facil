@@ -4666,7 +4666,8 @@ window.addEventListener("pagehide", () => { if (cloudStoreT) cloudStore(); });
 // Deja pasar lo que esté esperando (el lector de códigos, un clic) entre tanda y tanda de trabajo largo. MessageChannel
 // no se frena como setTimeout cuando la ventana está detrás.
 const CLOUD_VIEJA = new Error("subida vieja");
-const cloudYield = () => new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = () => r(); c.port2.postMessage(0); });
+// Un solo canal para toda la sesión (Codex, PR #8: uno nuevo por pausa dejaba puertos abiertos hasta recargar).
+const cloudYield = (() => { const q = [], c = new MessageChannel(); c.port1.onmessage = () => { const r = q.shift(); if (r) r(); }; return () => new Promise((r) => { q.push(r); c.port2.postMessage(0); }); })();
 const cloudOn = () => { const s = cloudLoad(); return !!(s.ses && s.neg); };
 
 /* ---------- sesión (Google por Supabase Auth, sin librerías) ---------- */
