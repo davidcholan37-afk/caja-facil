@@ -6596,20 +6596,21 @@ function paintReturn() {
     <label class="ck" style="margin:6px 0 10px"><input type="checkbox" id="retstock" ${r.restock ? "checked" : ""}> Los productos regresan al stock (están en buen estado)</label>
     <label class="fld"><span>Motivo</span><input class="inp" id="retwhy" placeholder="Ej: producto vencido, se equivocó" maxlength="60" value="${esc(r.why || "")}"></label>
     <div class="vuelto"><span>Total a devolver</span><b class="num">${money(amt)}</b></div>
-    <div class="btns h"><button class="btn sec" data-a="close">Cancelar</button><button class="btn" data-a="retok" ${amt > 0 ? "" : "disabled"}>Hacer devolución</button></div>`, "wide");
+    <div class="btns h"><button class="btn sec" data-a="close">Cancelar</button><button class="btn" data-a="retok" ${amt > 0 || Object.values(r.q).some((n) => n > 0) ? "" : "disabled"}>Hacer devolución</button></div>`, "wide");
   ui.mk = "ret";
 }
 function retRead() { const r = ui.ret; if (!r) return; const w = $("#retwhy"); if (w) r.why = w.value; const k = $("#retstock"); if (k) r.restock = k.checked; }
 function doReturn() {
   retRead(); const r = ui.ret, s = saleById(r.id); if (!s) return;
-  const amount = retAmount(s); if (!(amount > 0)) return;
+  // Puede ser S/ 0 si las devoluciones anteriores ya devolvieron todo lo cobrado (redondeo): igual se registra y el producto vuelve al stock.
+  const amount = retAmount(s); if (!(amount >= 0) || !Object.values(r.q).some((n) => n > 0)) return;
   if (!r.why.trim()) return toast("Escribe el motivo");
   const items = Object.entries(r.q).filter(([, q]) => q > 0).map(([i, q]) => ({ i: +i, qty: r3(q) }));
   if (r.m === "credito" && amount > balanceOf(cli(s.client)) + 0.001) return toast("Devuelve en efectivo: su deuda es menor que el monto");
   const ret = { t: Date.now(), u: me().name, by: r.sup, items, amount, m: r.m, why: r.why.trim(), restock: r.restock };
   s.returns = s.returns || []; s.returns.push(ret);
   if (r.restock) items.forEach(({ i, qty }) => { const it = s.items[i]; if (!it.quick) { const p = prod(it.id); if (p) consume(p, -r3(qty * (it.f || 1)), "devolucion", docShort(s)); } });
-  if (r.m !== "credito") addMove("devolucion", amount, `${docShort(s)} · ${ret.why}`, { m: r.m, client: s.client || "" });
+  if (r.m !== "credito" && amount > 0) addMove("devolucion", amount, `${docShort(s)} · ${ret.why}`, { m: r.m, client: s.client || "" });
   log("Devolución", `${docShort(s)} ${money(amount)} (${r.m === "credito" ? "a cuenta" : METHODS[r.m]}) · ${ret.why}`);
   ui.ret = null; save(s.date); closeModal();
   printHtml(`<h3>${esc(DB.biz.name)}</h3><div class="c doc"><b>CONSTANCIA DE DEVOLUCIÓN</b></div><div class="l"><span>Comprobante</span><span>${docNo(s)}</span></div><div class="l"><span>Fecha</span><span>${fmtDT(ret.t)}</span></div><hr>${items.map(({ i, qty }) => `<div class="l"><span>${fmtQ(qty)} × ${esc(s.items[i].name)}</span><span></span></div>`).join("")}<hr><div class="l t"><span>DEVUELTO</span><span>${money(amount)}</span></div><div class="l"><span>Medio</span><span>${r.m === "credito" ? "Rebaja de deuda" : METHODS[r.m]}</span></div><div class="c">Motivo: ${esc(ret.why)}</div>`);
