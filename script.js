@@ -750,6 +750,14 @@ const F_TBD = new Intl.DateTimeFormat("es-PE", { weekday: "long", day: "numeric"
 const F_TBS = new Intl.DateTimeFormat("es-PE", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" });
 const F_TBW = new Intl.DateTimeFormat("es-PE", { weekday: "long" });
 const F_TBF = new Intl.DateTimeFormat("es-PE", { day: "2-digit", month: "short", year: "numeric" });
+// 13 dic 2026 (David: «cambia lo que dice arriba Minimarket Don Lucho por la franja roja de las ofertas»): el nombre se parte
+// en el tipo de negocio («Minimarket», chiquito en blanco) y el nombre («Don Lucho», grande en amarillo), como el letrero
+// de los afiches. En los demás temas los dos pedazos se ven seguidos como antes.
+const TB_KIND = /^(minimarket|mini market|minimercado|market|bodega|tienda|comercial|abarrotes|distribuidora|multiservicios|fruter[ií]a|panader[ií]a|librer[ií]a|botica|farmacia)\s+(.+)$/i;
+function tbNom(n) {
+  const m = TB_KIND.exec(String(n).trim());
+  return m ? `<span class="tb-k">${esc(m[1])} </span><span class="tb-n2">${esc(m[2])}</span>` : `<span class="tb-n2">${esc(n)}</span>`;
+}
 function topBar() {
   let b = $("#topbar"); if (!b) { b = document.createElement("div"); b.id = "topbar"; document.body.appendChild(b); }
   const u = typeof me === "function" ? me() : null, ab = typeof openShifts === "function" && openShifts().length > 0, on = navigator.onLine;
@@ -765,7 +773,7 @@ function topBar() {
   const ini = un.trim().split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("").toUpperCase();
   const time = hm ? `<span class="tb-hh">${hm[1]}</span><i class="tb-col">:</i><span class="tb-mm">${hm[2]}</span>${hm[3] ? `<small class="tb-ap">${esc(hm[3])}</small>` : ""}` : hhmm(now.getTime());
   const h = `<div class="tb-l"><button class="tb-menu" data-a="menu" title="Menú (F12)" aria-label="Menú"><i class="tb-hb"><b></b><b></b><b></b></i><span>Menú</span></button>${seg("tb-caja" + (ab ? "" : " off"), "Caja", `<i class="tb-dot"></i>${ab ? "Abierta" : "Cerrada"}`)}${u ? seg("tb-user", "Cajero", `<i class="tb-av">${esc(ini)}</i>${esc(un)}`) : ""}${tk ? seg("tb-tk", "Ticket", `<span class="num">${esc(tk)}</span>`) : ""}</div>
-    <div class="tb-c"><i class="tb-logo"></i><b class="tb-name">${esc((DB.biz && DB.biz.name) || "Caja Fácil")}</b></div>
+    <div class="tb-c"><i class="tb-logo"></i><b class="tb-name">${tbNom((DB.biz && DB.biz.name) || "Caja Fácil")}</b></div>
     <div class="tb-r">${seg("tb-net" + (on ? "" : " off"), "Red", `<i class="tb-dot"></i>${on ? "En línea" : "Sin internet"}`)}${seg("tb-date", "Fecha", `<span class="num">${esc(F_TBS.format(now).replace(/\./g, "").replace(",", ""))}</span>`)}<b class="tb-time num">${time}</b></div>`;
   if (b._h !== h) { b._h = h; b.innerHTML = h; }
   // Franja de estado de abajo (caja «Kroger», David, 10 dic 2026): como la línea de estado de las cajas Toshiba/Oracle de EE. UU.
