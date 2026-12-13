@@ -311,11 +311,15 @@ function topN(a, cmp, n) {
   return out;
 }
 // Producto por id con un índice (antes recorría los 6 000+ productos en cada búsqueda: ticket, cobro, kardex…).
-// Se rehace si cambia la lista o los datos (DBV); si algo no está en el índice, se busca como antes.
-let prodIdx = { a: null, n: -1, v: -1, m: null };
+// Se rehace si cambia la lista o los datos (DBV); si algo no está en el índice, se busca como antes. Lo que no existe
+// (productos borrados) se recuerda hasta que se rehaga el índice: antes se volvía a recorrer todo el catálogo por cada
+// línea así, y Reportes con miles de esas líneas hacía millones de comparaciones (lo vio Codex, 13 dic 2026).
+let prodIdx = { a: null, n: -1, v: -1, m: null, no: null };
 const prod = (id) => { const a = DB.products; if (!a) return undefined;
-  if (prodIdx.a !== a || prodIdx.n !== a.length || prodIdx.v !== DBV || !prodIdx.m) { const m = new Map(); for (const p of a) if (!m.has(p.id)) m.set(p.id, p); prodIdx = { a, n: a.length, v: DBV, m }; }
-  const p = prodIdx.m.get(id); return p && p.id === id ? p : a.find((x) => x.id === id); };
+  if (prodIdx.a !== a || prodIdx.n !== a.length || prodIdx.v !== DBV || !prodIdx.m) { const m = new Map(); for (const p of a) if (!m.has(p.id)) m.set(p.id, p); prodIdx = { a, n: a.length, v: DBV, m, no: new Set() }; }
+  const p = prodIdx.m.get(id); if (p && p.id === id) return p;
+  if (prodIdx.no.has(id)) return undefined;
+  const f = a.find((x) => x.id === id); if (!f) prodIdx.no.add(id); return f; };
 const cli = (id) => DB.clients.find((c) => c.id === id);
 const usr = (id) => DB.users.find((u) => u.id === id);
 // Índice id → venta (la primera con ese id, igual que find); se rehace solo si cambia la lista de ventas.

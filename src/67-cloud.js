@@ -16,7 +16,17 @@ function cloudLoad() {
   if (!cloud.st.dev) cloud.st.dev = "D" + uid().slice(-6).toUpperCase();
   return cloud.st;
 }
-function cloudStore() { try { localStorage.setItem(CLOUD_KEY, JSON.stringify(cloud.st)); } catch (e) {} }
+let cloudStoreT = 0; // guardado pendiente (ver cloudStoreSoon)
+function cloudStore() { if (cloudStoreT) { try { (window.cancelIdleCallback || clearTimeout)(cloudStoreT); } catch (e) {} clearTimeout(cloudStoreT); cloudStoreT = 0; } try { localStorage.setItem(CLOUD_KEY, JSON.stringify(cloud.st)); } catch (e) {} }
+// Guardar el estado de la nube sin trabar la caja (lo vio Codex, 13 dic 2026): con 6 600 productos y 30 000 ventas, el mapa de
+// firmas (`h`) pesa ~1 MB y se escribía en localStorage varias veces 5 s después de cada venta y cada 2 minutos. Lo que no
+// es la sesión de Google se guarda una vez, cuando la caja está libre (o al cerrar). Si se pierde, la próxima subida solo
+// vuelve a mandar registros que ya estaban (la nube los reemplaza igual): no se daña nada.
+function cloudStoreSoon() { if (cloudStoreT) return; const run = () => { cloudStoreT = 0; cloudStore(); }; cloudStoreT = window.requestIdleCallback ? requestIdleCallback(run, { timeout: 8000 }) : setTimeout(run, 1500); }
+window.addEventListener("pagehide", () => { if (cloudStoreT) cloudStore(); });
+// Deja pasar lo que esté esperando (el lector de códigos, un clic) entre tanda y tanda de trabajo largo. MessageChannel
+// no se frena como setTimeout cuando la ventana está detrás.
+const cloudYield = () => new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = () => r(); c.port2.postMessage(0); });
 const cloudOn = () => { const s = cloudLoad(); return !!(s.ses && s.neg); };
 
 /* ---------- sesión (Google por Supabase Auth, sin librerías) ---------- */
@@ -128,21 +138,38 @@ async function cloudPush(force) {
     const s = cloudLoad(), rows = [], hashes = {}, seen = new Set(), full = force || !cloud.dm, dm = cloud.dm || new Set();
     cloud.dm = new Set(); cloud.dmFly = dm; dmSave();
     const put = (tipo, id, datos, k, hv) => { hashes[k] = hv; if (force || s.h[k] !== hv) rows.push({ negocio_id: s.neg, tienda: DB.biz.sid, tipo, id, datos, borrado: false, dispositivo: s.dev }); };
-    CLOUD_TYPES.forEach((t) => cloudEach(t, (x, id) => {
-      const k = t + "|" + id; seen.add(k);
-      if (!full && BIG[t] && s.h[k] && !dm.has(mOf(BIG[t](x)))) { hashes[k] = s.h[k]; return; }
+    // Firmas por tandas de ~12 ms (Codex, 13 dic 2026): sin cambios, revisar 6 600 productos y las ventas del mes trababa la
+    // caja ~300 ms (CPU lenta) 5 s después de cada venta, justo cuando se escanea al siguiente cliente.
+    // Se copia cada lista primero (así una venta que entra a mitad de la revisión no corre los índices) y las claves se
+    // sacan por tandas, con la misma regla de cloudEach para las repetidas.
+    const todo = [], arrs = CLOUD_TYPES.map((t) => (DB[t] || []).slice()); let tq = performance.now();
+    for (let ti = 0; ti < CLOUD_TYPES.length; ti++) {
+      const t = CLOUD_TYPES[ti], a = arrs[ti], vistos = new Map();
+      for (let j = 0; j < a.length; j++) {
+        const x = a[j]; let id = cloudKeyOf(x); const n = (vistos.get(id) || 0) + 1; vistos.set(id, n); if (n > 1) id += "~" + n; todo.push(t, x, id);
+        if ((j & 255) === 255 && performance.now() - tq > 12) { await cloudYield(); tq = performance.now(); }
+      }
+    }
+    for (let i = 0; i < todo.length; i += 3) {
+      if ((i % 96) === 0 && performance.now() - tq > 12) { await cloudYield(); tq = performance.now(); } // también entre las que se saltan
+      const t = todo[i], x = todo[i + 1], id = todo[i + 2], k = t + "|" + id; seen.add(k);
+      if (!full && BIG[t] && s.h[k] && !dm.has(mOf(BIG[t](x)))) { hashes[k] = s.h[k]; continue; }
       put(t, id, x, k, cloudHashOf(x));
-    }));
+    }
     { const k = "config|tienda", d = cloudConfigDoc(); seen.add(k); put("config", "tienda", d, k, cloudHashOf(d)); }
-    Object.keys(s.h).forEach((k) => { if (!seen.has(k)) { const [tipo, ...rest] = k.split("|"); rows.push({ negocio_id: s.neg, tienda: DB.biz.sid, tipo, id: rest.join("|"), datos: {}, borrado: true, dispositivo: s.dev }); } });
+    const hk = Object.keys(s.h);
+    for (let i = 0; i < hk.length; i++) {
+      const k = hk[i]; if (!seen.has(k)) { const [tipo, ...rest] = k.split("|"); rows.push({ negocio_id: s.neg, tienda: DB.biz.sid, tipo, id: rest.join("|"), datos: {}, borrado: true, dispositivo: s.dev }); }
+      if ((i & 255) === 255 && performance.now() - tq > 12) { await cloudYield(); tq = performance.now(); }
+    }
     cloud.pending = rows.length;
     for (let i = 0; i < rows.length; i += 400) {
       const part = rows.slice(i, i + 400);
       await sb("registros?on_conflict=negocio_id,tienda,tipo,id", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: part });
       part.forEach((r) => { const k = r.tipo + "|" + r.id; if (r.borrado) delete s.h[k]; else s.h[k] = hashes[k]; });
-      cloud.pending = Math.max(0, rows.length - i - part.length); cloudStore();
+      cloud.pending = Math.max(0, rows.length - i - part.length); cloudStoreSoon();
     }
-    s.last = Date.now(); cloud.pending = 0; cloudStore(); cloud.dmFly = null; dmSave();
+    s.last = Date.now(); cloud.pending = 0; if (rows.length || Date.now() - (s.lastW || 0) > 6e5) { s.lastW = Date.now(); cloudStoreSoon(); } cloud.dmFly = null; dmSave();
   } catch (e) {
     cloud.dm = null; cloud.dmFly = null; dmSave(); // algo no subió: la próxima vez se revisa todo
     cloud.err = /auth/.test(e.message) ? cloud.err || "Vuelve a entrar con Google." : navigator.onLine ? "No se pudo subir. Se reintenta solo." : "Sin internet: se sube solo cuando vuelva la señal.";
@@ -247,14 +274,14 @@ async function cloudRefreshNeg() {
   const s = cloudLoad(); if (!s.ses || !s.neg) return;
   try {
     const r = await sb(`negocios?select=nombre,estado,soporte_hasta,vence&id=eq.${s.neg}`);
-    if (r && r[0]) { s.negName = r[0].nombre; s.estado = r[0].estado; s.sop = r[0].soporte_hasta; s.vence = r[0].vence || null; s.chk = Date.now(); cloudStore(); }
+    if (r && r[0]) { s.negName = r[0].nombre; s.estado = r[0].estado; s.sop = r[0].soporte_hasta; s.vence = r[0].vence || null; s.chk = Date.now(); cloudStoreSoon(); }
   } catch (e) {}
-  try { const v = await sb(`negocios?select=voz&id=eq.${s.neg}`); s.voz = !!(v && v[0] && v[0].voz); cloudStore(); } catch (e) {}
+  try { const v = await sb(`negocios?select=voz&id=eq.${s.neg}`); s.voz = !!(v && v[0] && v[0].voz); cloudStoreSoon(); } catch (e) {}
   applySusp(); cloudAvisoVence();
 }
 async function cloudCheckAdmin() {
   const s = cloudLoad(); if (!s.ses) return;
-  try { s.admin = !!(await sb("rpc/soy_admin", { method: "POST", body: {} })); cloudStore(); } catch (e) {}
+  try { s.admin = !!(await sb("rpc/soy_admin", { method: "POST", body: {} })); cloudStoreSoon(); } catch (e) {}
 }
 // Licencia: cada caja se activa una vez con la cuenta de Google del dueño. Después vende sin internet
 // (los cajeros con su PIN), pero debe revisar su licencia en la nube al menos cada LIC_DIAS días.
