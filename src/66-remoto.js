@@ -110,20 +110,24 @@ function remApply(d, quiet, meta) {
     s.pmChg = (s.pmChg || []).concat({ t: Date.now(), de: c.de, a, u: c.u || "Dueño", by: c.u || "Dueño", nota: c.nota || "" });
     vp.fechas.add(s.date); if (s.shift) vp.cajas.add(s.shift); vp.n++; vp.s = r2(vp.s + s.total); vp.de = c.de; vp.a = a;
   });
+  // Ventas, movimientos, kardex y bitácora se guardan por mes: si llega uno de otro mes (un Yape anotado `fijo` de noviembre),
+  // ese mes también se tiene que volver a guardar; antes solo se guardaba el mes actual y al reiniciar se perdía (Codex, 13 dic 2026).
+  const mesDe = (t, o) => { if (BIG[t] && o) { const k = BIG[t](o); if (k) remState.fechas = (remState.fechas || []).concat(String(k)); } };
   (d.r || []).forEach((c) => {
     const arr = DB[c.t]; if (!Array.isArray(arr) || !REM_NOM[c.t]) return;
-    const m = mapOf(c.t), x = m.get(c.k);
+    const m = mapOf(c.t), x = m.get(c.k); mesDe(c.t, x);
     if (c.op === "del") { if (x) { const i = arr.indexOf(x); if (i >= 0) arr.splice(i, 1); m.delete(c.k); } }
     else if (c.op === "add") {
       if (c.t === "closes" && !x && DB.closes.some((z) => z.date === (c.v || {}).date)) return; // ese día ya se cerró aquí
       if (c.t === "closes" && !x && openShifts().length) { if (!quiet) log("Cierre del día pendiente", `Llegó a distancia, pero falta cerrar la caja de ${openShifts().map((o) => o.un).join(", ")}`); return; }
       let v = x; if (x) Object.assign(x, c.v); else { v = Object.assign({}, c.v); arr.push(v); m.set(c.k, v); }
+      mesDe(c.t, v);
       // `fijo`: movimiento de un día pasado (p. ej. Yapes del estado de cuenta): se queda en su caja aunque esté cerrada.
       if (c.t === "closes") zs.push(v); else if (c.t === "moves") { if (!c.fijo) mvs.push(v); } else if (c.t === "shifts" && v.t1) cerradas.push(v);
     } else if (c.op === "set" && x) {
       const cierra = c.t === "shifts" && c.f && c.f.t1;
       if (cierra && x.t1) return; // el cajero ya la cerró aquí: vale la de la tienda
-      Object.assign(x, c.f || {}); (c.un || []).forEach((q) => { delete x[q]; });
+      Object.assign(x, c.f || {}); (c.un || []).forEach((q) => { delete x[q]; }); mesDe(c.t, x);
       if (cierra) cerradas.push(x);
     }
   });
@@ -373,8 +377,12 @@ function remOfrecerHtml() {
 // 2001-01-01 = `vp` con `pays` (una venta pagada con dos medios, 12 dic 2026). Esta versión toma todo lo anterior a 2002
 // (`REM_HASTA`); la del 11 dic solo tomaba el año 2000 y la del 10 dic solo 2000-01-01, así no marcan como aplicado lo que no entienden.
 const REM_NUEVA = "2000-01-01T00:00:00Z", REM_HASTA = "2002-01-01T00:00:00Z";
-const REM_OK_KEY = "cf-rem-ok"; // ids ya aplicados aquí: si falla el «aplicado» en la nube, no se aplican dos veces
-function remOkList() { try { const l = JSON.parse(localStorage.getItem(REM_OK_KEY) || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+// Ids ya aplicados aquí: si falla el «aplicado» en la nube, no se aplican dos veces. Desde el 13 dic 2026 van en `DB.remOk`,
+// que se guarda en la misma escritura que los datos que cambiaron: antes iban a localStorage ANTES de guardar los datos y, con
+// un corte de luz justo en ese momento, el cambio quedaba como aplicado sin estarlo (lo encontró Codex). La lista vieja de
+// localStorage (`cf-rem-ok`) se sigue leyendo para no volver a aplicar lo de antes.
+const REM_OK_KEY = "cf-rem-ok";
+function remOkList() { let l = []; try { const x = JSON.parse(localStorage.getItem(REM_OK_KEY) || "[]"); if (Array.isArray(x)) l = x; } catch (e) {} return [...new Set(l.concat(Array.isArray(DB.remOk) ? DB.remOk : []))]; }
 async function remPull() {
   if (REM || !cloudOn() || cloudLoad().ver || remState.pull || !navigator.onLine) return;
   remState.pull = true;
@@ -394,7 +402,7 @@ async function remPull() {
     nuevos.forEach((c) => { remApply(c.datos, false, c); ok.push(c.id); });
     if (nuevos.length) mkFix();
     if (nuevos.length) {
-      try { localStorage.setItem(REM_OK_KEY, JSON.stringify(ok.slice(-400))); } catch (e) {}
+      DB.remOk = nuevos.map((c) => c.id).concat((DB.remOk || []).filter((id) => !nuevos.some((c) => c.id === id))).slice(0, 400);
       const f = remState.fechas || []; remState.fechas = [];
       save(...f); toast(`Cambios del dueño: ${nuevos.map((c) => c.resumen).join(" · ")}`);
       imgRefresh(0); // vuelve a pintar cuando no estés escribiendo
