@@ -25,6 +25,7 @@ App web estática (HTML/CSS/JS sin frameworks) publicada con GitHub Pages. Todo 
 - Para facilidad de uso, accesibilidad y toque usa `.claude/skills/ui-ux-pro-max` (MIT). Su buscador se corre desde la raíz: `python3 .claude/skills/ui-ux-pro-max/scripts/search.py "<consulta>" --domain ux`.
 - Para la página de ventas (landing) usa `.claude/skills/taste-skill` (de taste-skill, MIT) y prueba con Playwright mirando capturas.
 - Forma de trabajo (de addyosmani/agent-skills, MIT): `interview-me` (una pregunta a la vez) → `spec-driven-development` → construir con `frontend-ui-engineering` → probar → `shipping-and-launch`.
+- **Superpowers** (obra/superpowers, MIT; David, 14 dic 2026): en `.claude/skills/` están 7 de sus skills: `brainstorming`, `writing-plans`, `executing-plans`, `systematic-debugging`, `verification-before-completion`, `receiving-code-review` (para lo que diga Codex) y `test-driven-development`. Las demás (subagentes, worktrees, terminar ramas) no se copiaron: aquí se trabaja en la misma sesión y el cierre de cambios es el de Codex de arriba. Si una skill menciona `superpowers:…` que no está, se sigue sin ella. Las pruebas son los scripts de Playwright del scratchpad, no un framework de tests.
 - Esta app es HTML/CSS/JS sin frameworks: NO instales Tailwind, React, npm ni librerías de íconos aunque una skill lo sugiera. Todo se hace en `src/style.css` y `src/*.js`.
 - Un rediseño cambia solo la apariencia; las funciones no se tocan.
 
