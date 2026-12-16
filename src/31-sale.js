@@ -136,19 +136,35 @@ function scanHome() {
     : `<div class="lastp idle">${svg("scan")}<b class="ln1">Escanea un producto</b></div>`;
   return `${last}${quick.length ? `<div class="quick"><h3>Sin código</h3><div class="qgrid">${quick.map((p) => `<button class="qk" data-a="add" data-id="${p.id}" style="--cc:${tintOf(p)}">${pinHtml(p)}${p.code ? `<i class="num">${esc(p.code)}</i>` : ""}<b>${esc(p.name)}</b><span class="num">${money(p.price)}${p.unit === "kg" ? "/kg" : ""}</span></button>`).join("")}</div></div>` : ""}`;
 }
-// Orden de la búsqueda en Vender: el código exacto primero; al buscar por nombre, primero lo que se vende por kilo
-// (lo que no tiene código de barras se busca escribiendo; pedido de David); luego lo que empieza igual, favoritos y A-Z.
+// Orden de la búsqueda en Vender: el código exacto primero; al buscar por nombre, primero lo más vendido (ver soldN) y,
+// con empate, lo que se vende por kilo (pedido de David, 24 oct); luego lo que empieza igual, favoritos y A-Z.
 // Igual que saleCmp pero rápido con miles de productos: cada clave se calcula una sola vez (antes nameRank se llamaba en
 // cada comparación: con un código «775…» que coincide con 6 000 productos tardaba ~0,5 s en una PC lenta).
+// 15 dic 2026 (David: «que al buscar aparezcan los productos más vendidos, cuando busco algo me demoro mucho»; eligió
+// «más vendidos primero»): al buscar por nombre, después del código exacto va primero lo que salió en más tickets en los
+// últimos 30 días (`soldN`); con empate sigue lo de siempre: kilo, lo que empieza igual, favoritos y A-Z.
+// Si se escribe un código (solo números) no cambia nada.
+let soldMemo = { k: "", m: null, a: null, n: 0, day: "", lid: null };
+function soldN() {
+  const a = DB.sales, n = a.length, last = a[n - 1], day = dkey(), k = day + "|" + n + "|" + (last ? last.id + (last.void ? "v" : "") : "");
+  if (soldMemo.k === k) return soldMemo.m;
+  const t = soldMemo, grow = t.m && t.a === a && t.day === day && n > t.n && t.n > 0 && a[t.n - 1] && a[t.n - 1].id === t.lid && !a[t.n - 1].void;
+  const m = grow ? t.m : new Map(), from = addD(day, -30);
+  for (let j = grow ? t.n : 0; j < n; j++) {
+    const x = a[j]; if (x.void || x.date < from) continue;
+    const seen = new Set(); for (const i of x.items) if (!i.quick && !seen.has(i.id)) { seen.add(i.id); m.set(i.id, (m.get(i.id) || 0) + 1); }
+  }
+  soldMemo = { k, m, a, n, day, lid: last ? last.id : null }; return m;
+}
 function saleSort(list, key, q, favs) {
-  const kg = !!q && !/^\d+$/.test(key);
-  const d = list.map((p) => [p, p.code === key ? 0 : 1, kg && p.unit === "kg" ? 0 : 1, q ? nameRank(p.name, q) : 0, favs && p.fav ? 0 : 1, norm(p.name)]);
-  d.sort((a, b) => a[1] - b[1] || a[2] - b[2] || a[3] - b[3] || a[4] - b[4] || (a[5] < b[5] ? -1 : a[5] > b[5] ? 1 : 0));
+  const kg = !!q && !/^\d+$/.test(key), sm = kg ? soldN() : null;
+  const d = list.map((p) => [p, p.code === key ? 0 : 1, sm ? -(sm.get(p.id) || 0) : 0, kg && p.unit === "kg" ? 0 : 1, q ? nameRank(p.name, q) : 0, favs && p.fav ? 0 : 1, norm(p.name)]);
+  d.sort((a, b) => a[1] - b[1] || a[2] - b[2] || a[3] - b[3] || a[4] - b[4] || a[5] - b[5] || (a[6] < b[6] ? -1 : a[6] > b[6] ? 1 : 0));
   return d.map((x) => x[0]);
 }
 function saleCmp(key, q, favs) {
-  const kg = !!q && !/^\d+$/.test(key);
-  return (a, b) => ((b.code === key) - (a.code === key)) || (kg ? (b.unit === "kg") - (a.unit === "kg") : 0) || (q ? nameRank(a.name, q) - nameRank(b.name, q) : 0) || ((b.fav ? 1 : 0) - (a.fav ? 1 : 0)) * (favs ? 1 : 0) || cmpEs(a.name, b.name);
+  const kg = !!q && !/^\d+$/.test(key), sm = kg ? soldN() : null;
+  return (a, b) => ((b.code === key) - (a.code === key)) || (sm ? (sm.get(b.id) || 0) - (sm.get(a.id) || 0) : 0) || (kg ? (b.unit === "kg") - (a.unit === "kg") : 0) || (q ? nameRank(a.name, q) - nameRank(b.name, q) : 0) || ((b.fav ? 1 : 0) - (a.fav ? 1 : 0)) * (favs ? 1 : 0) || cmpEs(a.name, b.name);
 }
 function gMark(scroll) {
   const its = $$("#grid > [data-a=add]");
