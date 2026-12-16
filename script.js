@@ -1275,6 +1275,8 @@ function soldN() {
   }
   soldMemo = { k, m, a, n, day, lid: last ? last.id : null }; return m;
 }
+// Anular una venta que no es la última no cambia la clave: se vacía a mano (también «Más vendidos» de las fichas).
+function soldReset() { soldMemo = { k: "", m: null, a: null, n: 0, day: "", lid: null }; topMemo = { k: "", v: [], m: null, n: 0, day: "", lid: null }; }
 function saleSort(list, key, q, favs) {
   const kg = !!q && !/^\d+$/.test(key), sm = kg ? soldN() : null;
   const d = list.map((p) => [p, p.code === key ? 0 : 1, sm ? -(sm.get(p.id) || 0) : 0, kg && p.unit === "kg" ? 0 : 1, q ? nameRank(p.name, q) : 0, favs && p.fav ? 0 : 1, norm(p.name)]);
@@ -6623,6 +6625,7 @@ function doVoid(s) {
   need("anular", (sup) => promptBox({ title: "Anular venta", text: `${DOCS[s.doc.type]} ${docNo(s)} por ${money(s.total)}. El stock vuelve al inventario${paysOf(s).some((p) => p.m === "credito") ? " y se borra la deuda" : ""}.`, label: "Motivo", ph: "Ej: el cliente se arrepintió", required: "Escribe el motivo", ok: "Anular venta", danger: true }, (why) => {
     const sh = curShift();
     s.void = { t: Date.now(), u: (me() || {}).name, by: sup.name, why, shift: sh ? sh.id : "" };
+    soldReset(); // la venta anulada ya no cuenta en «más vendidos» (lo vio Codex en el PR #9)
     s.items.forEach((it) => { if (!it.quick) { const p = prod(it.id); if (p) consume(p, -r3(it.qty * (it.f || 1)), "anulacion", docShort(s)); } });
     if (!(s.shift && s.void.shift === s.shift)) paysOf(s).forEach((p) => { if (!["credito", "puntos"].includes(p.m)) addMove("anulacion", p.amt, docShort(s), { m: p.m }); });
     if (s.prev) { const pv = DB.prev.find((x) => x.no === s.prev); if (pv) pv.status = "anulada"; }

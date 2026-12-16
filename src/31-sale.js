@@ -156,6 +156,8 @@ function soldN() {
   }
   soldMemo = { k, m, a, n, day, lid: last ? last.id : null }; return m;
 }
+// Anular una venta que no es la última no cambia la clave: se vacía a mano (también «Más vendidos» de las fichas).
+function soldReset() { soldMemo = { k: "", m: null, a: null, n: 0, day: "", lid: null }; topMemo = { k: "", v: [], m: null, n: 0, day: "", lid: null }; }
 function saleSort(list, key, q, favs) {
   const kg = !!q && !/^\d+$/.test(key), sm = kg ? soldN() : null;
   const d = list.map((p) => [p, p.code === key ? 0 : 1, sm ? -(sm.get(p.id) || 0) : 0, kg && p.unit === "kg" ? 0 : 1, q ? nameRank(p.name, q) : 0, favs && p.fav ? 0 : 1, norm(p.name)]);
