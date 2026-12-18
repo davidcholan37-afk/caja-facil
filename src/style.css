@@ -6758,3 +6758,33 @@ html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#v
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .lines > .cart-empty::before,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .lines > .cart-empty::after{display:none!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .lines > .cart-empty p,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .lines > .cart-empty p b{margin:0!important;background:none!important;font:800 24px/1.1 Archivo,var(--f)!important;font-stretch:82%!important;letter-spacing:.03em!important;text-transform:uppercase!important;color:#3A5584!important;text-align:center!important}
 }
+
+/* ===== Vender «Toshiba ACE»: marco celeste (David, 17 dic 2026: «¿no ves que está muy negro?»; de 1 gris claro (Oracle/NCR) y
+   2 celeste (Toshiba) eligió la 2; maqueta `work/ace/fondo_opciones.png`). El marco de alrededor, la franja de los tickets y el
+   fondo de la vitrina dejan el casi negro `#1E2228` y pasan a celeste como la pantalla de la Toshiba ACE; bordes azul grisáceo
+   más suaves. El afiche se ve entero sobre el celeste (antes sobraban franjas oscuras). Tema claro, ≥960 px. ===== */
+@media (min-width:960px){
+html:not([data-theme=dark]) body[data-tab=venta],html:not([data-theme=dark]) body[data-tab=venta] #app,html:not([data-theme=dark]) body[data-tab=venta] main#view#view#view#view#view#view#view#view#view#view#view#view,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .pos{background:#B7CAE3!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .paper,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .searchbar .sbox,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view #grid{border-color:#6F88AD!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .rhead{background:#9FB6D6!important;border-bottom-color:#6F88AD!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .rhead .tk,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .rhead .tkn,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .rhead .ib,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .rhead .docb,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .rhead .cl.set,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .xkeys .xk,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .lines .ln.sel .qc .sb,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .lines .ln.sel .rm,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .trow .link{border-color:#4E5F78!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .rhead .tk.on,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .rhead .tkn{background:#fff!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .xkeys .xk.red.red{border-color:#7A1A14!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .paybox .pm.efectivo{border-color:#1A5C37!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .paybox .pm.yape{border-color:#45196A!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .searchbar .sbox::after{border-color:#4E5F78!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view #grid :is(.vit-home,.vsl,.vimgbox,.vbox,.vimgw){background:#C9D9EF!important}
+}
+/* Cobro desde 1100 px con el ticket ancho de la Toshiba: la columna de la derecha es más angosta, así que el cobro va como en
+   la NCR (medios 2 × 2 arriba, botón y billetes debajo) en vez de los medios en columna a la izquierda (se cortaba el botón). */
+@media (min-width:1100px){
+html.payin:not([data-theme=dark]) body #modal#modal#modal#modal .sheet.paym:has(.paybody):not(.spl){grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto minmax(0,1fr) auto!important}
+html.payin:not([data-theme=dark]) body #modal#modal#modal#modal .sheet.paym:has(.paybody):not(.spl) .payhead{grid-column:1!important;grid-row:1!important}
+html.payin:not([data-theme=dark]) body #modal#modal#modal#modal .sheet.paym:has(.paybody):not(.spl) .methods{grid-column:1!important;grid-row:2!important;grid-template-columns:1fr 1fr!important;align-content:start!important;padding:12px 14px 4px!important}
+html.payin:not([data-theme=dark]) body #modal#modal#modal#modal .sheet.paym:has(.paybody):not(.spl) .mth{height:52px!important;min-height:52px!important}
+html.payin:not([data-theme=dark]) body #modal#modal#modal#modal .sheet.paym:has(.paybody):not(.spl) .paybody{grid-column:1!important;grid-row:3!important;padding:8px 14px 0!important}
+html.payin:not([data-theme=dark]) body #modal#modal#modal#modal .sheet.paym:has(.paybody):not(.spl) .payfoot{grid-column:1!important;grid-row:4!important}
+}
+@media (min-width:1100px){
+html.payin:not([data-theme=dark]) body #modal#modal#modal#modal .sheet.paym.spl .spm{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
