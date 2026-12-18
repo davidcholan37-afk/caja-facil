@@ -987,7 +987,47 @@ function resolveLine(l) {
   const base = ps ? ps.price : p.price, my0 = !ps && l.pr == null ? mayorOf(p, l.qty) : null, of = !ps && l.pr == null ? ofertaOf(p) : null, my = of != null && (my0 == null || of <= my0) ? of : my0, tn = my != null && my === of ? "oferta" : "mayor";
   return { p, ps, name: ps ? `${p.name} (${ps.name})` : p.name, price: l.pr != null ? l.pr : my != null ? my : base, tier: my != null, tn, base, cost: (p.mk && p.mk.pk > 0 ? r4 : r2)(costOf(p) * (ps ? ps.f : 1)), stock: p.stock, unit: ps ? "u" : p.unit, code: ps ? ps.code : p.code, f: ps ? ps.f : 1, igv: p.igv !== false, quick: false };
 }
-const linesOf = (t) => t.items.map((l) => ({ l, r: resolveLine(l) })).filter((x) => x.r);
+// «Lleva 3 por S/ 1» (David, 17 dic 2026: «a todas las Doña Gusta de 40 céntimos… que sea 3 x 1 sol», mezclando sabores):
+// p.pack = {q: 3, p: 1, g: "grupo"}. Los productos con el mismo g (y la misma promo) se juntan; sin g, solo el mismo producto.
+// Cada q unidades del grupo cuestan p y las que sobran van a su precio de siempre (4 = S/ 1.40). Se arma con las más caras primero
+// y solo si la promo sale más barata (una oferta menor no sube). No cuentan presentaciones, kilos ni precio cambiado a mano.
+// Para no tocar cómo se guardan las ventas (precio × cantidad), a cada línea se le pone el precio que le toca: los céntimos del
+// grupo se reparten para que sumen justo (3 sabores distintos: 0.34 + 0.33 + 0.33 = 1.00).
+const packOf = (p) => (p && p.pack && p.pack.q >= 2 && p.pack.p > 0 && p.unit !== "kg" ? p.pack : null);
+function packApply(lines) {
+  const gs = new Map();
+  lines.forEach((x) => {
+    const k = !x.r.quick && !x.r.ps && x.l.pr == null ? packOf(x.r.p) : null; if (!k) return;
+    const key = `${k.g || "p:" + x.r.p.id}|${k.q}|${k.p}`;
+    if (!gs.has(key)) gs.set(key, []); gs.get(key).push(x);
+  });
+  gs.forEach((xs) => {
+    // Se cuenta por línea, sin armar una entrada por unidad (Codex, PR #14: un código de barras escrito como cantidad
+    // trababa la caja). Unidades enteras ordenadas de la más cara a la más barata; el grupo k son las posiciones [kq, (k+1)q).
+    const { q, p } = packOf(xs[0].r.p);
+    const ord = xs.map((x, i) => i).sort((a, b) => xs[b].r.price - xs[a].r.price || a - b);
+    const cnt = xs.map((x) => Math.max(0, Math.floor(x.l.qty + 1e-9))), U = cnt.reduce((a, b) => a + b, 0);
+    const sumAt = (a, b) => { let s = 0, pos = 0; for (const i of ord) { const lo = Math.max(a, pos), hi = Math.min(b, pos + cnt[i]); if (hi > lo) s += (hi - lo) * xs[i].r.price; pos += cnt[i]; if (pos >= b) break; } return s; };
+    // Los grupos van de más caro a más barato: se busca el último que todavía sale más caro que la promo.
+    let lo = 0, hi = Math.floor(U / q);
+    while (lo < hi) { const m = Math.ceil((lo + hi) / 2); if (sumAt((m - 1) * q, m * q) > p + 1e-9) lo = m; else hi = m - 1; }
+    const G = lo; if (!G) return;
+    const n = xs.map(() => 0); let pos = 0;
+    for (const i of ord) { n[i] = Math.max(0, Math.min(cnt[i], G * q - pos)); pos += cnt[i]; }
+    const cents = Math.round(G * p * 100), N = G * q, sh = n.map((k) => Math.floor((cents * k) / N));
+    let rest = cents - sh.reduce((a, b) => a + b, 0);
+    n.map((k, i) => [(cents * k) / N - sh[i], i]).filter(([, i]) => n[i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).forEach(([, i]) => { if (rest > 0) { sh[i]++; rest--; } });
+    xs.forEach(({ l, r }, i) => {
+      if (!n[i]) return;
+      r.price = (sh[i] / 100 + r2((l.qty - n[i]) * r.price)) / l.qty; r.tier = true; r.tn = "pack"; r.pk = { q, p };
+    });
+  });
+  return lines;
+}
+// Lo que dice una línea con precio especial: «oferta», «promo» (lleva 3 por S/ 1) o «mayor».
+const tierTag = (r) => (r.tn === "oferta" ? "oferta" : r.tn === "pack" ? "promo" : "mayor");
+const tierName = (r) => (r.tn === "oferta" ? "Oferta" : r.tn === "pack" ? `${fmtQ(r.pk.q)} x ${money(r.pk.p)}` : "Por mayor");
+const linesOf = (t) => packApply(t.items.map((l) => ({ l, r: resolveLine(l) })).filter((x) => x.r));
 const cartLines = () => linesOf(DB.cart);
 function totalsOf(t) {
   const lines = linesOf(t);
@@ -1104,7 +1144,7 @@ function loadPrev(no) {
   save(); beep(true); paintSale(); toast(`Preventa N° ${no} lista para cobrar`); return true;
 }
 function prevHtml(pv) {
-  const lines = pv.items.map((i) => ({ l: i, r: resolveLine(i) })).filter((x) => x.r);
+  const lines = linesOf(pv);
   return `<h3>${esc(DB.biz.name)}</h3><div class="c big">PREVENTA N° ${pv.no}</div><div class="c">${fmtDT(pv.t)} · Vendedor: ${esc(pv.un)}</div><hr>` +
     lines.map(({ l, r }) => `<div class="l"><span>${fmtQ(l.qty)}${unitTxt(r)} x ${esc(r.name)}</span><span>${money(r.price * l.qty)}</span></div>`).join("") +
     `<hr>${pv.disc ? `<div class="l"><span>Descuento</span><span>- ${money(pv.disc)}</span></div>` : ""}<div class="l t"><span>TOTAL</span><span>${money(pv.total)}</span></div><hr><div class="c">Pague en caja indicando el N° ${pv.no}</div>`;
@@ -1428,9 +1468,9 @@ function paintCart() {
       <div class="lines">${lines.length ? `<div class="lh" aria-hidden="true"><span>Cant.</span><span>Producto</span><span>P. unit.</span><span>Importe</span><span></span></div>` + lines.map(({ l, r }) => { const k = lineKey(l.id, l.pres); return `<div class="ln ${ui.sel === k ? "sel" : ""} ${fresh === k ? "fresh" : ""}${r.unit === "kg" ? " kg" : l.qty === 1 ? " q1" : ""}" data-a="sel" data-k="${k}">
         <span class="qc step"><button class="sb" data-a="dec" data-k="${k}" aria-label="Quitar uno">−</button><button class="qv num" data-a="qedit" data-k="${k}" aria-label="Cambiar cantidad">${fmtQ(l.qty)}${r.unit === "kg" ? `<small class="qu"> kg</small>` : ""}</button><button class="sb" data-a="inc" data-k="${k}" aria-label="Agregar uno">+</button></span>
         <span class="nm">${r.p ? pimg(r.p, "lim") : ""}<span><b>${esc(r.name)}</b>${r.code ? `<small>Cód. ${esc(r.code)}</small>` : ""}</span></span>
-        <button class="pu num ${l.pr != null || r.tier ? "chg" : ""}" data-a="lprice" data-k="${k}" title="${r.tier ? (r.tn === "oferta" ? "Precio de oferta" : "Precio por mayor") : "Cambiar precio"}">${cuS(money(r.price))}${r.unit === "kg" ? "<small>/kg</small>" : r.tier ? `<small>${r.tn || "mayor"}</small>` : ""}</button>
+        <button class="pu num ${l.pr != null || r.tier ? "chg" : ""}" data-a="lprice" data-k="${k}" title="${r.tier ? (r.tn === "oferta" ? "Precio de oferta" : r.tn === "pack" ? "Promo " + tierName(r) : "Precio por mayor") : "Cambiar precio"}">${cuS(money(r.price))}${r.unit === "kg" ? "<small>/kg</small>" : r.tier ? `<small>${tierTag(r)}</small>` : ""}</button>
         <span class="amt num">${cuS(money(r2(r.price * l.qty)))}</span>
-        <button class="rm" data-a="rmline" data-k="${k}" aria-label="Quitar ${esc(r.name)}">${svg("close")}</button>${r.tier && r.base > r.price ? `<span class="ahs">${r.tn === "oferta" ? "Oferta" : "Por mayor"} · antes ${money(r.base)}${r.unit === "kg" ? " el kg" : " c/u"} · ahorras ${money(r2((r.base - r.price) * l.qty))}</span>` : ""}</div>`; }).join("") : `<div class="cart-empty">${svg("scan")}<p><b>Escanea o busca un producto</b></p></div>`}</div>
+        <button class="rm" data-a="rmline" data-k="${k}" aria-label="Quitar ${esc(r.name)}">${svg("close")}</button>${r.tier && r.base > r.price ? `<span class="ahs">${tierName(r)} · antes ${money(r.base)}${r.unit === "kg" ? " el kg" : " c/u"} · ahorras ${money(r2((r.base - r.price) * l.qty))}</span>` : ""}</div>`; }).join("") : `<div class="cart-empty">${svg("scan")}<p><b>Escanea o busca un producto</b></p></div>`}</div>
       <div class="tot">
         ${lines.length ? `<div class="tart"><i>Artículos</i><b class="num">${T.count}</b></div><div class="trow"><div class="trl">${ui.showDisc || t.disc ? `<label class="disc"><span>Descuento S/</span><input class="inp num" id="disc" data-in="disc" inputmode="decimal" placeholder="0.00" value="${t.disc ? t.disc : ""}"></label>` : `<b class="tdv num">0.00</b><button class="link xs" data-a="showdisc">+ Descuento</button>`}</div>
           <div class="sumx" ${DB.cfg.igvOn || T.disc ? "" : "hidden"}><span>Subtotal <b class="num">${money(T.sub)}</b></span>${DB.cfg.igvOn ? `<span>IGV ${DB.cfg.igv}% <b class="num">${money(T.igv)}</b></span>` : ""}</div></div>` : ""}
@@ -1568,7 +1608,7 @@ function payRcHtml() {
   const t = DB.cart, T = cartTotals(), tot = money(T.total);
   const row = (n, v) => `<div><span>${n}</span><b class="num">${v}</b></div>`;
   return `<aside class="payrc" aria-label="Ticket"><div class="rch"><b>${esc(t.mesa || t.prev || t.name ? ticketLabel(t) : "Ticket T" + t.n)}</b><span class="num">${hhmm(Date.now())}</span></div><small class="rcn">${nItems(T.count)}</small>
-    <div class="rcl">${T.lines.map(({ l, r }) => `<div class="rci"><span class="q num">${fmtQ(l.qty)}${r.unit === "kg" ? "<small>kg</small>" : ""}</span><span class="n"><b>${esc(r.name)}</b>${r.unit === "kg" || l.qty !== 1 || r.tier ? `<small class="num">${r.price.toFixed(2)}${r.unit === "kg" ? "/kg" : " c/u"}${r.tier ? `<i>${r.tn === "oferta" ? "oferta" : "mayor"}</i>` : ""}</small>` : ""}</span><span class="a num">${r2(r.price * l.qty).toFixed(2)}</span></div>`).join("")}</div>
+    <div class="rcl">${T.lines.map(({ l, r }) => `<div class="rci"><span class="q num">${fmtQ(l.qty)}${r.unit === "kg" ? "<small>kg</small>" : ""}</span><span class="n"><b>${esc(r.name)}</b>${r.unit === "kg" || l.qty !== 1 || r.tier ? `<small class="num">${r.price.toFixed(2)}${r.unit === "kg" ? "/kg" : " c/u"}${r.tier ? `<i>${tierTag(r)}</i>` : ""}</small>` : ""}</span><span class="a num">${r2(r.price * l.qty).toFixed(2)}</span></div>`).join("")}</div>
     <div class="rcs">${T.disc ? row("Subtotal", money(T.sub)) + row("Descuento", "−" + money(T.disc)) : ""}${T.red ? row("Redondeo", (T.red > 0 ? "−" : "+") + money(Math.abs(T.red))) : ""}</div>
     <div class="rct"><span>Total</span><b class="num" data-n="${tot.length}">${tot}</b></div></aside>`;
 }
@@ -4600,9 +4640,10 @@ function remOfrecerHtml() {
 /* ---------- en la caja de la tienda: recibir y aplicar ---------- */
 // Cambios que solo entiende una versión nueva llegan con «aplicado» en una fecha del año 2000: 2000-01-01 = medio de
 // pago de ventas (`vp`, 10 dic 2026), 2000-01-02 = volver a calcular un Z (`zre`) y movimientos `fijo` (11 dic 2026),
-// 2001-01-01 = `vp` con `pays` (una venta pagada con dos medios, 12 dic 2026). Esta versión toma todo lo anterior a 2002
-// (`REM_HASTA`); la del 11 dic solo tomaba el año 2000 y la del 10 dic solo 2000-01-01, así no marcan como aplicado lo que no entienden.
-const REM_NUEVA = "2000-01-01T00:00:00Z", REM_HASTA = "2002-01-01T00:00:00Z";
+// 2001-01-01 = `vp` con `pays` (una venta pagada con dos medios, 12 dic 2026), 2002-01-01 = productos con `pack` («lleva 3
+// por S/ 1», 17 dic 2026). Esta versión toma todo lo anterior a 2003 (`REM_HASTA`); la del 12 dic tomaba hasta 2002, la del
+// 11 dic solo el año 2000 y la del 10 dic solo 2000-01-01, así no marcan como aplicado lo que no entienden.
+const REM_NUEVA = "2000-01-01T00:00:00Z", REM_HASTA = "2003-01-01T00:00:00Z";
 // Ids ya aplicados aquí: si falla el «aplicado» en la nube, no se aplican dos veces. Desde el 13 dic 2026 van en `DB.remOk`,
 // que se guarda en la misma escritura que los datos que cambiaron: antes iban a localStorage ANTES de guardar los datos y, con
 // un corte de luz justo en ese momento, el cambio quedaba como aplicado sin estarlo (lo encontró Codex). La lista vieja de
