@@ -1440,6 +1440,30 @@ function paintTickets() {
 // «S/ » en su propia etiqueta (`.cu`): en la caja «Kroger» (PC, tema claro) el ticket va sin «S/» en cada línea, como un recibo.
 const cuS = (t) => t.replace(/^S\/ /, '<i class="cu">S/ </i>');
 const nItems = (n) => `${n} ${n === 1 ? "producto" : "productos"}`;
+// Ticket vacío: el letrero de la tienda en 3D (David, 17 dic 2026: «algo más 3D… como el logo de la franja del Minimarket
+// Don Lucho»). Es el letrero rojo de la franja de arriba (canasta, tipo de negocio y nombre) hecho caja: cara de adelante,
+// de atrás y 4 cantos. Solo se ve en PC con tema claro (CSS); en lo demás sigue el dibujo de siempre.
+function celSign() {
+  const n = String((DB.biz && DB.biz.name) || "Caja Fácil").trim(), k = TB_KIND.exec(n), L = (k ? k[2] : n).length;
+  return `<span class="celg" aria-hidden="true"><b class="cl3"><i class="clf"><i class="clb"></i><b class="cln" data-l="${L > 16 ? 3 : L > 11 ? 2 : 1}">${tbNom(n)}</b><i class="clsh"></i></i><i class="clr"><i class="clb"></i></i><i class="cle ce1"></i><i class="cle ce2"></i><i class="cle ce3"></i><i class="cle ce4"></i></b><i class="cls"></i></span>`;
+}
+// Da una vuelta cada 9 s con la Web Animations API (solo transform/opacity: la mueve la tarjeta de video, sin recalcular la
+// pantalla) y entre vueltas queda quieto: quieto no gasta nada (una animación que «espera» sí pinta cada cuadro). No gira con
+// la pestaña escondida, con «reducir movimiento», mientras hay una ventana abierta (cobro) ni si el letrero no se ve.
+const CEL_EZ = "cubic-bezier(.65,0,.35,1)", CEL_R = "rotateX(-14deg) rotateY(-26deg)";
+function celGo() {
+  const m = $("#modal");
+  if (document.hidden || (m && !m.hidden) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const g = document.querySelector("#view .cart-empty .celg"); if (!g || !g.animate) return;
+  if (g.checkVisibility ? !g.checkVisibility() : !g.offsetParent) return;
+  const s = g.querySelector(".cl3"), f = g.querySelector(".clf .clb"), sh = g.querySelector(".clsh"), so = g.querySelector(".cls");
+  if (!s || s.getAnimations().length) return;
+  s.animate([{ transform: `translateY(0) ${CEL_R}` }, { transform: "translateY(-12px) rotateX(-14deg) rotateY(154deg)", offset: 0.5 }, { transform: "translateY(0) rotateX(-14deg) rotateY(334deg)" }], { duration: 1800, easing: CEL_EZ });
+  so.animate([{ transform: "scaleX(1)", opacity: 1 }, { transform: "scaleX(.72)", opacity: 0.5, offset: 0.5 }, { transform: "scaleX(1)", opacity: 1 }], { duration: 1800, easing: CEL_EZ });
+  sh.animate([{ transform: "translateX(-140%) skewX(-18deg)" }, { transform: "translateX(560%) skewX(-18deg)" }], { duration: 750, delay: 1650, easing: "cubic-bezier(.3,0,.2,1)" });
+  f.animate([{ transform: "translateY(0)" }, { transform: "translateY(-9px)", offset: 0.35 }, { transform: "translateY(0)" }], { duration: 450, delay: 1750, easing: "cubic-bezier(.2,.7,.3,1)" });
+}
+setInterval(celGo, 9000);
 function paintCart() {
   const el = $("#cart"); if (!el) return;
   const t = DB.cart, T = cartTotals(), lines = T.lines, cobra = can("cobrar"), c = cli(t.client), doc = t.doc || DB.cfg.docDef || "NV";
@@ -1470,7 +1494,7 @@ function paintCart() {
         <span class="nm">${r.p ? pimg(r.p, "lim") : ""}<span><b>${esc(r.name)}</b>${r.code ? `<small>Cód. ${esc(r.code)}</small>` : ""}</span></span>
         <button class="pu num ${l.pr != null || r.tier ? "chg" : ""}" data-a="lprice" data-k="${k}" title="${r.tier ? (r.tn === "oferta" ? "Precio de oferta" : r.tn === "pack" ? "Promo " + tierName(r) : "Precio por mayor") : "Cambiar precio"}">${cuS(money(r.price))}${r.unit === "kg" ? "<small>/kg</small>" : r.tier ? `<small>${tierTag(r)}</small>` : ""}</button>
         <span class="amt num">${cuS(money(r2(r.price * l.qty)))}</span>
-        <button class="rm" data-a="rmline" data-k="${k}" aria-label="Quitar ${esc(r.name)}">${svg("close")}</button>${r.tier && r.base > r.price ? `<span class="ahs">${tierName(r)} · antes ${money(r.base)}${r.unit === "kg" ? " el kg" : " c/u"} · ahorras ${money(r2((r.base - r.price) * l.qty))}</span>` : ""}</div>`; }).join("") : `<div class="cart-empty"><span class="ceic">${svg("scan")}<i class="cels" aria-hidden="true"></i></span><p><b>Escanea o busca un producto</b></p></div>`}</div>
+        <button class="rm" data-a="rmline" data-k="${k}" aria-label="Quitar ${esc(r.name)}">${svg("close")}</button>${r.tier && r.base > r.price ? `<span class="ahs">${tierName(r)} · antes ${money(r.base)}${r.unit === "kg" ? " el kg" : " c/u"} · ahorras ${money(r2((r.base - r.price) * l.qty))}</span>` : ""}</div>`; }).join("") : `<div class="cart-empty">${svg("scan")}${celSign()}<p><b>Escanea o busca un producto</b></p></div>`}</div>
       <div class="tot">
         ${lines.length ? `<div class="tart"><i>Artículos</i><b class="num">${T.count}</b></div><div class="trow"><div class="trl">${ui.showDisc || t.disc ? `<label class="disc"><span>Descuento S/</span><input class="inp num" id="disc" data-in="disc" inputmode="decimal" placeholder="0.00" value="${t.disc ? t.disc : ""}"></label>` : `<b class="tdv num">0.00</b><button class="link xs" data-a="showdisc">+ Descuento</button>`}</div>
           <div class="sumx" ${DB.cfg.igvOn || T.disc ? "" : "hidden"}><span>Subtotal <b class="num">${money(T.sub)}</b></span>${DB.cfg.igvOn ? `<span>IGV ${DB.cfg.igv}% <b class="num">${money(T.igv)}</b></span>` : ""}</div></div>` : ""}
