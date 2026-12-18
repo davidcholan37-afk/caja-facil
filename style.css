@@ -5002,3 +5002,10 @@ html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#v
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .searchbar .sbox,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view #grid{border-color:#0E3F8A!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view #grid :is(.vit-home,.vsl,.vimgbox,.vbox,.vimgw){background:#fff!important}
 html:not([data-theme=dark]) body:not(.vit) #view#view#view#view#view#view#view#view#view#view#view#view #grid{background:#DCE6F4!important}}
+.cart-empty .ceic{display:contents}
+.cart-empty .cels{display:none}
+@keyframes cels{from{transform:translateY(23px)}to{transform:translateY(57px)}}
+@media (min-width:960px){html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .lines > .cart-empty .ceic{display:block!important;position:relative!important;line-height:0!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .lines > .cart-empty .cels{display:block!important;position:absolute!important;left:19px!important;top:0!important;width:44px!important;height:2px!important;border-radius:1px!important;background:#E2001A!important;box-shadow:0 0 5px 1px rgba(226,0,26,.45)!important;pointer-events:none!important;will-change:transform;transform:translateY(23px);animation:cels 1.5s cubic-bezier(.45,0,.55,1) infinite alternate!important}
+html.lite:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .lines > .cart-empty .cels{animation-duration:1.5s!important;animation-iteration-count:infinite!important}}
+@media (min-width:960px) and (prefers-reduced-motion:reduce){html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .lines > .cart-empty .cels{animation:none!important;transform:translateY(40px)}}
