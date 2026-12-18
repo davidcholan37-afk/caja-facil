@@ -6788,3 +6788,23 @@ html.payin:not([data-theme=dark]) body #modal#modal#modal#modal .sheet.paym:has(
 @media (min-width:1100px){
 html.payin:not([data-theme=dark]) body #modal#modal#modal#modal .sheet.paym.spl .spm{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
+/* ===== Vender «Toshiba ACE»: marco azul y ticket blanco (David, 17 dic 2026, con foto de la NCR: en su pantalla vieja el celeste
+   se veía casi crema y el ticket y el marco se confundían; «investiga los colores de cajas de supermercados de EE. UU.»; de
+   1 celeste más fuerte, 2 marco azul y ticket blanco (azul de Walmart), 3 marco azul marino y ticket celeste, 4 gris Oracle
+   Xstore — `work/ace/fondo_eeuu_opciones.png`, con una simulación de los colores lavados de la NCR — eligió la 2). El marco de
+   alrededor azul `#1D63C4`, la franja de los tickets azul oscuro `#0E3F8A`, el ticket, la vitrina y las casillas del total
+   blancos, la columna de números y el fondo del total azul muy claro, bordes azul oscuro. En Escáner y Fichas, los productos de
+   la derecha van sobre el mismo azul muy claro (no sobre el azul fuerte). Tema claro, ≥960 px. ===== */
+@media (min-width:960px){
+html:not([data-theme=dark]) body[data-tab=venta],html:not([data-theme=dark]) body[data-tab=venta] #app,html:not([data-theme=dark]) body[data-tab=venta] main#view#view#view#view#view#view#view#view#view#view#view#view,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .pos{background:#1D63C4!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .paper{background:#fff!important;border-color:#0E3F8A!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .lines{background:linear-gradient(90deg,#E3EBF6 0 44px,rgba(19,33,90,.22) 44px 45px,#fff 45px)!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .lines:has(> .cart-empty){background:#fff!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .rhead{background:#0E3F8A!important;border-bottom-color:#0E3F8A!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .rhead .tk.on,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .rhead .tkn{background:#fff!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .tot{background:#DCE6F4!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .tot :is(.tart,.trow,.bigtot){background:#fff!important;border-color:#0E3F8A!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .searchbar .sbox,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view #grid{border-color:#0E3F8A!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view #grid :is(.vit-home,.vsl,.vimgbox,.vbox,.vimgw){background:#fff!important}
+html:not([data-theme=dark]) body:not(.vit) #view#view#view#view#view#view#view#view#view#view#view#view #grid{background:#DCE6F4!important}
+}
