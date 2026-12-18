@@ -6814,8 +6814,9 @@ html:not([data-theme=dark]) body:not(.vit) #view#view#view#view#view#view#view#v
    blanca, tipo de negocio chiquito en blanco, nombre en amarillo inclinado, línea amarilla abajo) hecho una caja de 34 px de
    grosor (`.clf` adelante, `.clr` atrás, `.cle` los 4 cantos), quieto un poco de costado para que se vea el grosor. Cada 9 s
    da una vuelta entera, sube un poco, le pasa un brillo y la canasta da un saltito (`celGo` en 31-sale, con la Web Animations
-   API: solo transform/opacity, la mueve la tarjeta de video; entre vueltas no gasta nada). No gira con «reducir movimiento»,
-   con una ventana abierta ni con la pestaña escondida. En el modo rápido sí (no usa animaciones CSS). Solo PC con tema claro;
+   API: solo transform/opacity, la mueve la tarjeta de video; entre vueltas no gasta nada). No gira con una ventana abierta
+   ni con la pestaña escondida. Sí gira con «reducir movimiento» de Windows y en el modo rápido (en la NCR no giraba; David:
+   «quiero que gire aunque esté bajo rendimiento»). Solo PC con tema claro;
    en lo demás sigue el dibujo de siempre. ===== */
 .cart-empty .celg{display:none}
 @media (min-width:960px){

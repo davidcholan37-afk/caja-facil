@@ -1449,11 +1449,12 @@ function celSign() {
 }
 // Da una vuelta cada 9 s con la Web Animations API (solo transform/opacity: la mueve la tarjeta de video, sin recalcular la
 // pantalla) y entre vueltas queda quieto: quieto no gasta nada (una animación que «espera» sí pinta cada cuadro). No gira con
-// la pestaña escondida, con «reducir movimiento», mientras hay una ventana abierta (cobro) ni si el letrero no se ve.
+// la pestaña escondida, mientras hay una ventana abierta (cobro) ni si el letrero no se ve. SÍ gira con «reducir movimiento»
+// de Windows y en el modo rápido (David, 17 dic 2026: en la NCR no giraba; «quiero que gire aunque esté bajo rendimiento»).
 const CEL_EZ = "cubic-bezier(.65,0,.35,1)", CEL_R = "rotateX(-14deg) rotateY(-26deg)";
 function celGo() {
   const m = $("#modal");
-  if (document.hidden || (m && !m.hidden) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (document.hidden || (m && !m.hidden)) return;
   const g = document.querySelector("#view .cart-empty .celg"); if (!g || !g.animate) return;
   if (g.checkVisibility ? !g.checkVisibility() : !g.offsetParent) return;
   const s = g.querySelector(".cl3"), f = g.querySelector(".clf .clb"), sh = g.querySelector(".clsh"), so = g.querySelector(".cls");
