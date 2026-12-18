@@ -1002,13 +1002,18 @@ function packApply(lines) {
     if (!gs.has(key)) gs.set(key, []); gs.get(key).push(x);
   });
   gs.forEach((xs) => {
-    const { q, p } = packOf(xs[0].r.p), u = [];
-    xs.forEach((x, i) => { for (let n = Math.floor(x.l.qty + 1e-9); n > 0; n--) u.push(i); });
-    u.sort((a, b) => xs[b].r.price - xs[a].r.price || a - b);
-    let G = 0;
-    while ((G + 1) * q <= u.length && u.slice(G * q, (G + 1) * q).reduce((a, i) => a + xs[i].r.price, 0) > p + 1e-9) G++;
-    if (!G) return;
-    const n = xs.map(() => 0); u.slice(0, G * q).forEach((i) => { n[i]++; });
+    // Se cuenta por línea, sin armar una entrada por unidad (Codex, PR #14: un código de barras escrito como cantidad
+    // trababa la caja). Unidades enteras ordenadas de la más cara a la más barata; el grupo k son las posiciones [kq, (k+1)q).
+    const { q, p } = packOf(xs[0].r.p);
+    const ord = xs.map((x, i) => i).sort((a, b) => xs[b].r.price - xs[a].r.price || a - b);
+    const cnt = xs.map((x) => Math.max(0, Math.floor(x.l.qty + 1e-9))), U = cnt.reduce((a, b) => a + b, 0);
+    const sumAt = (a, b) => { let s = 0, pos = 0; for (const i of ord) { const lo = Math.max(a, pos), hi = Math.min(b, pos + cnt[i]); if (hi > lo) s += (hi - lo) * xs[i].r.price; pos += cnt[i]; if (pos >= b) break; } return s; };
+    // Los grupos van de más caro a más barato: se busca el último que todavía sale más caro que la promo.
+    let lo = 0, hi = Math.floor(U / q);
+    while (lo < hi) { const m = Math.ceil((lo + hi) / 2); if (sumAt((m - 1) * q, m * q) > p + 1e-9) lo = m; else hi = m - 1; }
+    const G = lo; if (!G) return;
+    const n = xs.map(() => 0); let pos = 0;
+    for (const i of ord) { n[i] = Math.max(0, Math.min(cnt[i], G * q - pos)); pos += cnt[i]; }
     const cents = Math.round(G * p * 100), N = G * q, sh = n.map((k) => Math.floor((cents * k) / N));
     let rest = cents - sh.reduce((a, b) => a + b, 0);
     n.map((k, i) => [(cents * k) / N - sh[i], i]).filter(([, i]) => n[i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).forEach(([, i]) => { if (rest > 0) { sh[i]++; rest--; } });
@@ -4635,9 +4640,10 @@ function remOfrecerHtml() {
 /* ---------- en la caja de la tienda: recibir y aplicar ---------- */
 // Cambios que solo entiende una versión nueva llegan con «aplicado» en una fecha del año 2000: 2000-01-01 = medio de
 // pago de ventas (`vp`, 10 dic 2026), 2000-01-02 = volver a calcular un Z (`zre`) y movimientos `fijo` (11 dic 2026),
-// 2001-01-01 = `vp` con `pays` (una venta pagada con dos medios, 12 dic 2026). Esta versión toma todo lo anterior a 2002
-// (`REM_HASTA`); la del 11 dic solo tomaba el año 2000 y la del 10 dic solo 2000-01-01, así no marcan como aplicado lo que no entienden.
-const REM_NUEVA = "2000-01-01T00:00:00Z", REM_HASTA = "2002-01-01T00:00:00Z";
+// 2001-01-01 = `vp` con `pays` (una venta pagada con dos medios, 12 dic 2026), 2002-01-01 = productos con `pack` («lleva 3
+// por S/ 1», 17 dic 2026). Esta versión toma todo lo anterior a 2003 (`REM_HASTA`); la del 12 dic tomaba hasta 2002, la del
+// 11 dic solo el año 2000 y la del 10 dic solo 2000-01-01, así no marcan como aplicado lo que no entienden.
+const REM_NUEVA = "2000-01-01T00:00:00Z", REM_HASTA = "2003-01-01T00:00:00Z";
 // Ids ya aplicados aquí: si falla el «aplicado» en la nube, no se aplican dos veces. Desde el 13 dic 2026 van en `DB.remOk`,
 // que se guarda en la misma escritura que los datos que cambiaron: antes iban a localStorage ANTES de guardar los datos y, con
 // un corte de luz justo en ese momento, el cambio quedaba como aplicado sin estarlo (lo encontró Codex). La lista vieja de
