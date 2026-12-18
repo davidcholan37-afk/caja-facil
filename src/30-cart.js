@@ -35,7 +35,42 @@ function resolveLine(l) {
   const base = ps ? ps.price : p.price, my0 = !ps && l.pr == null ? mayorOf(p, l.qty) : null, of = !ps && l.pr == null ? ofertaOf(p) : null, my = of != null && (my0 == null || of <= my0) ? of : my0, tn = my != null && my === of ? "oferta" : "mayor";
   return { p, ps, name: ps ? `${p.name} (${ps.name})` : p.name, price: l.pr != null ? l.pr : my != null ? my : base, tier: my != null, tn, base, cost: (p.mk && p.mk.pk > 0 ? r4 : r2)(costOf(p) * (ps ? ps.f : 1)), stock: p.stock, unit: ps ? "u" : p.unit, code: ps ? ps.code : p.code, f: ps ? ps.f : 1, igv: p.igv !== false, quick: false };
 }
-const linesOf = (t) => t.items.map((l) => ({ l, r: resolveLine(l) })).filter((x) => x.r);
+// «Lleva 3 por S/ 1» (David, 17 dic 2026: «a todas las Doña Gusta de 40 céntimos… que sea 3 x 1 sol», mezclando sabores):
+// p.pack = {q: 3, p: 1, g: "grupo"}. Los productos con el mismo g (y la misma promo) se juntan; sin g, solo el mismo producto.
+// Cada q unidades del grupo cuestan p y las que sobran van a su precio de siempre (4 = S/ 1.40). Se arma con las más caras primero
+// y solo si la promo sale más barata (una oferta menor no sube). No cuentan presentaciones, kilos ni precio cambiado a mano.
+// Para no tocar cómo se guardan las ventas (precio × cantidad), a cada línea se le pone el precio que le toca: los céntimos del
+// grupo se reparten para que sumen justo (3 sabores distintos: 0.34 + 0.33 + 0.33 = 1.00).
+const packOf = (p) => (p && p.pack && p.pack.q >= 2 && p.pack.p > 0 && p.unit !== "kg" ? p.pack : null);
+function packApply(lines) {
+  const gs = new Map();
+  lines.forEach((x) => {
+    const k = !x.r.quick && !x.r.ps && x.l.pr == null ? packOf(x.r.p) : null; if (!k) return;
+    const key = `${k.g || "p:" + x.r.p.id}|${k.q}|${k.p}`;
+    if (!gs.has(key)) gs.set(key, []); gs.get(key).push(x);
+  });
+  gs.forEach((xs) => {
+    const { q, p } = packOf(xs[0].r.p), u = [];
+    xs.forEach((x, i) => { for (let n = Math.floor(x.l.qty + 1e-9); n > 0; n--) u.push(i); });
+    u.sort((a, b) => xs[b].r.price - xs[a].r.price || a - b);
+    let G = 0;
+    while ((G + 1) * q <= u.length && u.slice(G * q, (G + 1) * q).reduce((a, i) => a + xs[i].r.price, 0) > p + 1e-9) G++;
+    if (!G) return;
+    const n = xs.map(() => 0); u.slice(0, G * q).forEach((i) => { n[i]++; });
+    const cents = Math.round(G * p * 100), N = G * q, sh = n.map((k) => Math.floor((cents * k) / N));
+    let rest = cents - sh.reduce((a, b) => a + b, 0);
+    n.map((k, i) => [(cents * k) / N - sh[i], i]).filter(([, i]) => n[i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).forEach(([, i]) => { if (rest > 0) { sh[i]++; rest--; } });
+    xs.forEach(({ l, r }, i) => {
+      if (!n[i]) return;
+      r.price = (sh[i] / 100 + r2((l.qty - n[i]) * r.price)) / l.qty; r.tier = true; r.tn = "pack"; r.pk = { q, p };
+    });
+  });
+  return lines;
+}
+// Lo que dice una línea con precio especial: «oferta», «promo» (lleva 3 por S/ 1) o «mayor».
+const tierTag = (r) => (r.tn === "oferta" ? "oferta" : r.tn === "pack" ? "promo" : "mayor");
+const tierName = (r) => (r.tn === "oferta" ? "Oferta" : r.tn === "pack" ? `${fmtQ(r.pk.q)} x ${money(r.pk.p)}` : "Por mayor");
+const linesOf = (t) => packApply(t.items.map((l) => ({ l, r: resolveLine(l) })).filter((x) => x.r));
 const cartLines = () => linesOf(DB.cart);
 function totalsOf(t) {
   const lines = linesOf(t);
@@ -152,7 +187,7 @@ function loadPrev(no) {
   save(); beep(true); paintSale(); toast(`Preventa N° ${no} lista para cobrar`); return true;
 }
 function prevHtml(pv) {
-  const lines = pv.items.map((i) => ({ l: i, r: resolveLine(i) })).filter((x) => x.r);
+  const lines = linesOf(pv);
   return `<h3>${esc(DB.biz.name)}</h3><div class="c big">PREVENTA N° ${pv.no}</div><div class="c">${fmtDT(pv.t)} · Vendedor: ${esc(pv.un)}</div><hr>` +
     lines.map(({ l, r }) => `<div class="l"><span>${fmtQ(l.qty)}${unitTxt(r)} x ${esc(r.name)}</span><span>${money(r.price * l.qty)}</span></div>`).join("") +
     `<hr>${pv.disc ? `<div class="l"><span>Descuento</span><span>- ${money(pv.disc)}</span></div>` : ""}<div class="l t"><span>TOTAL</span><span>${money(pv.total)}</span></div><hr><div class="c">Pague en caja indicando el N° ${pv.no}</div>`;
