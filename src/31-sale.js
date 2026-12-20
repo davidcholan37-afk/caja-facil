@@ -817,9 +817,13 @@ function helCfg() {
   const h = DB.cfg.helada; if (!h || !h.on || REM) return null;
   const hp = prod(h.pid); return hp ? { h, hp } : null;
 }
+// ¿Esta bebida pregunta? (también la usa la cámara, que cierra su ventana para que salga la pregunta; Codex, PR #19)
+function helNeeds(p) {
+  const c = helCfg(); if (!c || !p || p.id === c.hp.id || p.unit === "kg") return null;
+  const cat = norm(p.cat || ""); return cat && (c.h.cats || []).some((x) => norm(x) === cat) ? c : null;
+}
 function helAsk(p, qty, pres) {
-  const c = helCfg(); if (!c || p.id === c.hp.id || p.unit === "kg" || modalOpen()) return;
-  const cat = norm(p.cat || ""); if (!cat || !(c.h.cats || []).some((x) => norm(x) === cat)) return;
+  const c = helNeeds(p); if (!c || modalOpen()) return;
   const r = resolveLine({ id: p.id, pres: pres || "" }), n = Math.max(1, Math.round(qty * (r && r.f ? r.f : 1)));
   ui.hel = { n, pid: c.hp.id };
   openModal(`<p class="muted help">${esc(p.name)}${n > 1 ? ` × ${n}` : ""}</p><h2>¿Helada o sin helar?</h2>

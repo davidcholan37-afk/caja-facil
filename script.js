@@ -1978,9 +1978,13 @@ function helCfg() {
   const h = DB.cfg.helada; if (!h || !h.on || REM) return null;
   const hp = prod(h.pid); return hp ? { h, hp } : null;
 }
+// ¿Esta bebida pregunta? (también la usa la cámara, que cierra su ventana para que salga la pregunta; Codex, PR #19)
+function helNeeds(p) {
+  const c = helCfg(); if (!c || !p || p.id === c.hp.id || p.unit === "kg") return null;
+  const cat = norm(p.cat || ""); return cat && (c.h.cats || []).some((x) => norm(x) === cat) ? c : null;
+}
 function helAsk(p, qty, pres) {
-  const c = helCfg(); if (!c || p.id === c.hp.id || p.unit === "kg" || modalOpen()) return;
-  const cat = norm(p.cat || ""); if (!cat || !(c.h.cats || []).some((x) => norm(x) === cat)) return;
+  const c = helNeeds(p); if (!c || modalOpen()) return;
   const r = resolveLine({ id: p.id, pres: pres || "" }), n = Math.max(1, Math.round(qty * (r && r.f ? r.f : 1)));
   ui.hel = { n, pid: c.hp.id };
   openModal(`<p class="muted help">${esc(p.name)}${n > 1 ? ` × ${n}` : ""}</p><h2>¿Helada o sin helar?</h2>
@@ -2369,6 +2373,7 @@ function onCamCode(raw) {
   const lab = p || ps ? null : parseLabel(code);
   if (!p && !ps && !lab) { beep(false); camLog(`No encontré el código <b class="num">${esc(code)}</b>`, true); return; }
   if (p && p.unit === "kg") { stopCam(); closeModal(); submitCode(code); return; } // se pesa: abre la balanza
+  if (helNeeds(p || ps)) { stopCam(); closeModal(); submitCode(code); return; } // bebida: pregunta «¿Helada o sin helar?» (Codex, PR #19)
   const n0 = cartTotals().count, q0 = DB.cart.items.reduce((a, i) => a + i.qty, 0);
   submitCode(code);
   const ok = cartTotals().count !== n0 || DB.cart.items.reduce((a, i) => a + i.qty, 0) !== q0;
