@@ -637,7 +637,7 @@ function modalGhost(m) {
 }
 function closeModal() {
   const m = $("#modal"), ae = document.activeElement; if (ae && ae !== document.body && m.contains(ae)) ae.blur(); // igual que en render(): soltar el foco antes de vaciar
-  modalGhost(m); m.hidden = true; m.classList.remove("na"); $(".sheet", m).innerHTML = ""; document.body.classList.remove("noscroll");
+  ui.hel = null; modalGhost(m); m.hidden = true; m.classList.remove("na"); $(".sheet", m).innerHTML = ""; document.body.classList.remove("noscroll");
   ui.pay = null; ui.mk = ""; ui.ll = null; stopScaleRead(); stopCam(); stopVoz();
   if (ui.lost) setTimeout(() => { if (ui.lost && !ui.lostBusy && !modalOpen() && !ui.locked) lostUI(); }, 60); // la caja abrió vacía: la elección no se puede saltar
   const b = modalBack; modalBack = null; if (b) return b();
@@ -1918,13 +1918,13 @@ function submitCode(raw) {
   if (!p && qty == null && /^\d{6,}$/.test(code) && can("cobrar")) { beep(false); clear(); ui.lq2 = ""; learnOpen(code); return; } // código de barras nuevo: se enlaza a un producto
   if (!p) { toast("No encontramos «" + code + "»"); beep(false); return; }
   clear();
-  if (pres) addToCart(p, qty || 1, pres);
-  else if (qty != null) addToCart(p, qty);
+  if (pres) addSale(p, qty || 1, pres);
+  else if (qty != null) addSale(p, qty);
   else if (!exact && (p.pres || []).length) presPicker(p);
   // Por kilo con su código (p. ej. «1» la cebolla): entra 1 kg directo al ticket, sin la ventana del peso (pedido de
   // David, 5 nov 2026). Se pide el peso si hay balanza conectada o si en Ajustes se prendió «Pedir el peso».
   else if (p.unit === "kg") { if (exact && !DB.cfg.kgPide && !scaleState.on) addToCart(p, 1); else openWeigh(p.id, "add"); }
-  else addToCart(p, 1);
+  else addSale(p, 1);
   paintGrid();
 }
 
@@ -1968,10 +1968,40 @@ function quickClient(name) {
     <div class="btns h"><button class="btn sec" data-a="close">Cancelar</button><button class="btn" data-enter data-a="qcnew">${cartLines().length ? "Crear y fiarle" : "Crear y poner en la venta"}</button></div>`);
 }
 
+/* ---------- ¿Helada o sin helar? (David, 19 dic 2026: «en las gaseosas heladas se cobra 20 céntimos… que al presionar o
+   al pasar el código de barras diga helado o sin helar»; eligió la ventanita rápida) ---------- */
+// DB.cfg.helada = {on, pid: producto que se cobra (en la NCR «BEBIDAS HELADAS», código 88, S/ 0.20), cats: categorías que
+// preguntan}. Al agregar una de esas bebidas desde Vender (lector, código, tocarla en la lista) sale la ventanita: Enter =
+// helada (agrega ese producto con la misma cantidad), Esc = sin helar. Si el lector ya pasa el siguiente producto, se toma
+// como «sin helar» y el código sigue al buscador, así no se pierde ni se cobra nada por error.
+function helCfg() {
+  const h = DB.cfg.helada; if (!h || !h.on || REM) return null;
+  const hp = prod(h.pid); return hp ? { h, hp } : null;
+}
+function helAsk(p, qty, pres) {
+  const c = helCfg(); if (!c || p.id === c.hp.id || p.unit === "kg" || modalOpen()) return;
+  const cat = norm(p.cat || ""); if (!cat || !(c.h.cats || []).some((x) => norm(x) === cat)) return;
+  const r = resolveLine({ id: p.id, pres: pres || "" }), n = Math.max(1, Math.round(qty * (r && r.f ? r.f : 1)));
+  ui.hel = { n, pid: c.hp.id };
+  openModal(`<p class="muted help">${esc(p.name)}${n > 1 ? ` × ${n}` : ""}</p><h2>¿Helada o sin helar?</h2>
+    <div class="btns h helb"><button class="btn sec" data-a="close">Sin helar</button><button class="btn" data-a="helsi" data-enter autofocus>❄ Helada +${money(r2(c.hp.price * n))}</button></div>`, "helm");
+}
+function addSale(p, qty = 1, pres = "") { const ok = addToCart(p, qty, pres); if (ok) helAsk(p, qty, pres); return ok; }
+// Con la ventanita abierta: lo que escribe el lector (o el cajero) es el siguiente producto → «sin helar» y sigue al buscador.
+// F2/F8/F9/F10 cierran la ventanita y siguen a cobrar como siempre.
+document.addEventListener("keydown", (e) => {
+  if (!ui.hel || !modalOpen() || !$("#modal .helm")) return;
+  if (["F2", "F8", "F9", "F10"].includes(e.key)) { ui.hel = null; closeModal(); return; }
+  if (e.key.length !== 1 || e.ctrlKey || e.altKey || e.metaKey || e.key === " ") return;
+  e.preventDefault(); e.stopImmediatePropagation(); ui.hel = null; closeModal();
+  const q = $("#q"); if (q) { q.value += e.key; ui.q = q.value; q.focus(); }
+}, true);
+
 /* ---------- acciones de la pantalla de venta ---------- */
 act({
+  helsi: () => { const h = ui.hel, hp = h && prod(h.pid); ui.hel = null; closeModal(); if (hp && addToCart(hp, h.n)) paintGrid(); focusQ(); },
   qcnew: () => { const nm = ui.qcn; ui.qcn = ""; if (!nm) return closeModal(); const c = { id: uid(), name: nm, dt: "", doc: "", phone: "", email: "", addr: "", limit: 0, days: 0, note: "", t: Date.now() }; DB.clients.push(c); log("Cliente creado", nm + " (rápido, desde Vender)"); save(); setClient(c.id); toast("Cliente nuevo: " + nm); focusQ(); fiarAhora(); },
-  xspprod: () => { const x = ui.xsp, p = x && prod(x.pid); ui.xsp = null; closeModal(); if (!p) return; addToCart(p, x.qty, x.pres || undefined); paintGrid(); focusQ(); },
+  xspprod: () => { const x = ui.xsp, p = x && prod(x.pid); ui.xsp = null; closeModal(); if (!p) return; addSale(p, x.qty, x.pres || undefined); paintGrid(); focusQ(); },
   paysup: (el) => { const id = el.dataset.id, m = +el.dataset.m; ui.q = ""; ui.vsel = 0; const qi = $("#q"); if (qi) qi.value = ""; paintGrid(); suppMoney("pago", id, "", m); },
   xsppay: () => { const x = ui.xsp; ui.xsp = null; closeModal(); if (x) suppMoney("pago", x.sid, "", r2(x.qty)); },
   learnpick: (el) => { const p = prod(el.dataset.id), c = ui.lc; if (!p || !c) return; p.bar = p.bar || []; if (!p.bar.includes(c)) p.bar.push(c); save(); log("Código enlazado", `${c} → ${p.name}`); ui.lq2 = ""; ui.lc = ""; closeModal(); submitCode(c); },
@@ -1979,9 +2009,9 @@ act({
     // Si en el buscador se escribió la cantidad o el peso con asterisco («0.250*pal») y se toca un producto de la
     // lista (aunque no sea el primero), se agrega con esa cantidad, sin pedir el peso otra vez.
     const qi = $("#q"), m = qi && ui.tab === "venta" ? qi.value.trim().match(/^([\d.,\/]+\s*(?:k?g|gr)?)\s*[*xX]\s*(.*)$/i) : null;
-    if (m) { const q = r3(parseQty(m[1])); if (q > 0) { ui.q = ""; ui.vsel = 0; qi.value = ""; addToCart(p, q); paintGrid(); focusQ(); return; } }
-    if ((p.pres || []).length) presPicker(p); else if (p.unit === "kg") openWeigh(p.id, "add"); else addToCart(p); },
-  addpres: (el) => { const p = prod(el.dataset.id); if (!p) return; const pres = el.dataset.p; closeModal(); if (!pres && p.unit === "kg") openWeigh(p.id, "add"); else addToCart(p, 1, pres); },
+    if (m) { const q = r3(parseQty(m[1])); if (q > 0) { ui.q = ""; ui.vsel = 0; qi.value = ""; addSale(p, q); paintGrid(); if (!modalOpen()) focusQ(); return; } }
+    if ((p.pres || []).length) presPicker(p); else if (p.unit === "kg") openWeigh(p.id, "add"); else addSale(p); },
+  addpres: (el) => { const p = prod(el.dataset.id); if (!p) return; const pres = el.dataset.p; closeModal(); if (!pres && p.unit === "kg") openWeigh(p.id, "add"); else addSale(p, 1, pres); },
   inc: (el) => changeQty(el.dataset.k, 1),
   dec: (el) => changeQty(el.dataset.k, -1),
   sel: (el) => { ui.sel = el.dataset.k; $$(".ln").forEach((x) => x.classList.toggle("sel", x.dataset.k === ui.sel)); },
@@ -6918,6 +6948,7 @@ const HELP_KB = [
   { k: ["licencia", "suspend", "bloquead", "activar", "vencio mi"], t: "Caja bloqueada o sin activar", go: "aj.nube", s: ["Entra con tu cuenta de Google en la pantalla de activación.", "Si dice suspendida, habla con el proveedor.", "Si pasaron 15 días sin internet, conéctate un momento para revisar la licencia."] },
   { k: ["fichas", "fotos", "pantalla de venta", "minimarket", "modo escaner"], t: "Cambiar la pantalla de venta", go: "aj.venta", s: ["Entra a Ajustes › Pantalla de venta.", "Elige «Escáner (minimarket)» o «Fichas con fotos»."] },
   { k: ["anular", "f4", "quitar", "sacar", "restar", "menos"], t: "Anular algo del ticket (F4)", go: "venta", s: ["En Vender aprieta F4: el buscador se pone rojo.", "Escribe cantidad*código, por ejemplo 2.5*200, y Enter: quita 2.5 del producto 200 del ticket.", "Solo el código quita 1 unidad (si es por kilo, toda la línea). Esc cancela.", "También puedes escribir primero 2.5*200 y luego apretar F4."] },
+  { k: ["helada", "heladas", "fria", "gaseosa helada", "20 centimos", "sin helar"], t: "Gaseosa helada (+S/ 0.20)", go: "venta", s: ["Al pasar una gaseosa, agua, refresco o rehidratante sale «¿Helada o sin helar?».", "Enter = helada: se agrega «Bebidas heladas» con la misma cantidad. Esc = sin helar.", "Si pasas el siguiente producto sin responder, se toma como sin helar. Se apaga en Ajustes › Pantalla de venta."] },
   { k: ["fiar", "fiado", "credito", "cuenta", "cliente rapido", "asterisco"], t: "Fiar rápido a un cliente (*Maria)", go: "venta", s: ["Con los productos ya en el ticket, escribe *Maria en el buscador y Enter: la venta se anota sola a la cuenta de Maria (fiado).", "Si no existe, te pregunta y con Enter la crea solo con el nombre y le fía la venta.", "Con el ticket vacío, *Maria solo pone a Maria como cliente de la venta."] },
   { k: ["atajo", "tecla", "teclado", "f1", "f2"], t: "Teclas rápidas", go: "venta", s: ["F1 cliente · F3 buscar · F4 anular · F5 en espera · F6 cantidad.", "F9 (o F2) efectivo · F10 (o F8) Yape · En el cobro, flechas ↑ ↓ bajan por Efectivo, Yape, Tarjeta y Crédito, → va al botón de cobrar y a los billetes, ← vuelve a los medios; Enter cobra con el marcado (en Crédito sin cliente abre «Elegir cliente») · F7 dividir pago.", "Supr quita la línea elegida."] },
   { k: ["donde esta luis", "boton de luis", "luis", "barra de abajo", "teclas de abajo", "cliente cantidad anular"], t: "Teclas de la caja y Luis en Vender", go: "venta", s: ["En la computadora, debajo de la vitrina hay 4 teclas grandes: Cliente (F1), Cantidad (F6), Anular (F4) y Más (Ctrl K).", "Abajo de todo va la barra de la caja: cajero, número de ticket, caja abierta o cerrada, internet y las teclas rápidas.", "En Vender, Luis está en esa barra de abajo, a la derecha: tócalo para pedirle ayuda. En las demás pantallas sigue en su botón redondo."] },
@@ -7677,6 +7708,7 @@ VIEWS.aj = function viewSettings(v) {
       ${fld("Tamaño de las fichas de productos", `<div class="seg">${[["s", "Pequeñas"], ["m", "Medianas"], ["l", "Grandes (táctil)"]].map(([k, n]) => `<button class="${C.tile === k ? "on" : ""}" data-a="setv" data-k="cfg.tile" data-v="${k}">${n}</button>`).join("")}</div>`)}
       ${fld("Mesas o cuentas abiertas", inp("cfg.tables", C.tables, { num: true, ph: "0 = no uso mesas", max: 3 }), "Para restaurantes, juguerías o cuentas que se van sumando")}
       ${tog("cfg.needShift", C.needShift, "Preguntar el sencillo antes del primer cobro", "Apagado: la caja se abre sola al primer cobro y el sencillo se anota después en Caja")}
+      ${C.helada ? tog("cfg.helada.on", C.helada.on, "Preguntar «¿Helada o sin helar?» en las bebidas", "Al pasar una gaseosa, agua, refresco o rehidratante sale la ventanita: Enter = helada (cobra lo de helada), Esc = sin helar") : ""}
       ${tog("cfg.kgPide", C.kgPide, "Pedir el peso al escribir el código de un producto por kilo", "Apagado: con el código (por ejemplo «1» la cebolla) entra 1 kg directo al ticket y lo cambias con − / + o escribiendo «0.5*1». Con balanza conectada siempre pide el peso")}
       ${tog("cfg.negStock", C.negStock, "Permitir vender sin stock", "Si está apagado, avisa cuando no queda")}
       ${tog("cfg.mute", !C.mute, "Sonidos", "Pitido al agregar y cobrar")}
