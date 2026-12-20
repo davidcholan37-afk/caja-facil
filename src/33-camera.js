@@ -91,6 +91,7 @@ function onCamCode(raw) {
   const lab = p || ps ? null : parseLabel(code);
   if (!p && !ps && !lab) { beep(false); camLog(`No encontré el código <b class="num">${esc(code)}</b>`, true); return; }
   if (p && p.unit === "kg") { stopCam(); closeModal(); submitCode(code); return; } // se pesa: abre la balanza
+  if (helNeeds(p || ps)) { stopCam(); closeModal(); submitCode(code); return; } // bebida: pregunta «¿Helada o sin helar?» (Codex, PR #19)
   const n0 = cartTotals().count, q0 = DB.cart.items.reduce((a, i) => a + i.qty, 0);
   submitCode(code);
   const ok = cartTotals().count !== n0 || DB.cart.items.reduce((a, i) => a + i.qty, 0) !== q0;

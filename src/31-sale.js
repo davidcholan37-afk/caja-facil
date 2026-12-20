@@ -757,13 +757,13 @@ function submitCode(raw) {
   if (!p && qty == null && /^\d{6,}$/.test(code) && can("cobrar")) { beep(false); clear(); ui.lq2 = ""; learnOpen(code); return; } // código de barras nuevo: se enlaza a un producto
   if (!p) { toast("No encontramos «" + code + "»"); beep(false); return; }
   clear();
-  if (pres) addToCart(p, qty || 1, pres);
-  else if (qty != null) addToCart(p, qty);
+  if (pres) addSale(p, qty || 1, pres);
+  else if (qty != null) addSale(p, qty);
   else if (!exact && (p.pres || []).length) presPicker(p);
   // Por kilo con su código (p. ej. «1» la cebolla): entra 1 kg directo al ticket, sin la ventana del peso (pedido de
   // David, 5 nov 2026). Se pide el peso si hay balanza conectada o si en Ajustes se prendió «Pedir el peso».
   else if (p.unit === "kg") { if (exact && !DB.cfg.kgPide && !scaleState.on) addToCart(p, 1); else openWeigh(p.id, "add"); }
-  else addToCart(p, 1);
+  else addSale(p, 1);
   paintGrid();
 }
 
@@ -807,10 +807,44 @@ function quickClient(name) {
     <div class="btns h"><button class="btn sec" data-a="close">Cancelar</button><button class="btn" data-enter data-a="qcnew">${cartLines().length ? "Crear y fiarle" : "Crear y poner en la venta"}</button></div>`);
 }
 
+/* ---------- ¿Helada o sin helar? (David, 19 dic 2026: «en las gaseosas heladas se cobra 20 céntimos… que al presionar o
+   al pasar el código de barras diga helado o sin helar»; eligió la ventanita rápida) ---------- */
+// DB.cfg.helada = {on, pid: producto que se cobra (en la NCR «BEBIDAS HELADAS», código 88, S/ 0.20), cats: categorías que
+// preguntan}. Al agregar una de esas bebidas desde Vender (lector, código, tocarla en la lista) sale la ventanita: Enter =
+// helada (agrega ese producto con la misma cantidad), Esc = sin helar. Si el lector ya pasa el siguiente producto, se toma
+// como «sin helar» y el código sigue al buscador, así no se pierde ni se cobra nada por error.
+function helCfg() {
+  const h = DB.cfg.helada; if (!h || !h.on || REM) return null;
+  const hp = prod(h.pid); return hp ? { h, hp } : null;
+}
+// ¿Esta bebida pregunta? (también la usa la cámara, que cierra su ventana para que salga la pregunta; Codex, PR #19)
+function helNeeds(p) {
+  const c = helCfg(); if (!c || !p || p.id === c.hp.id || p.unit === "kg") return null;
+  const cat = norm(p.cat || ""); return cat && (c.h.cats || []).some((x) => norm(x) === cat) ? c : null;
+}
+function helAsk(p, qty, pres) {
+  const c = helNeeds(p); if (!c || modalOpen()) return;
+  const r = resolveLine({ id: p.id, pres: pres || "" }), n = Math.max(1, Math.round(qty * (r && r.f ? r.f : 1)));
+  ui.hel = { n, pid: c.hp.id };
+  openModal(`<p class="muted help">${esc(p.name)}${n > 1 ? ` × ${n}` : ""}</p><h2>¿Helada o sin helar?</h2>
+    <div class="btns h helb"><button class="btn sec" data-a="close">Sin helar</button><button class="btn" data-a="helsi" data-enter autofocus>❄ Helada +${money(r2(c.hp.price * n))}</button></div>`, "helm");
+}
+function addSale(p, qty = 1, pres = "") { const ok = addToCart(p, qty, pres); if (ok) helAsk(p, qty, pres); return ok; }
+// Con la ventanita abierta: lo que escribe el lector (o el cajero) es el siguiente producto → «sin helar» y sigue al buscador.
+// F2/F8/F9/F10 cierran la ventanita y siguen a cobrar como siempre.
+document.addEventListener("keydown", (e) => {
+  if (!ui.hel || !modalOpen() || !$("#modal .helm")) return;
+  if (["F2", "F8", "F9", "F10"].includes(e.key)) { ui.hel = null; closeModal(); return; }
+  if (e.key.length !== 1 || e.ctrlKey || e.altKey || e.metaKey || e.key === " ") return;
+  e.preventDefault(); e.stopImmediatePropagation(); ui.hel = null; closeModal();
+  const q = $("#q"); if (q) { q.value = e.key; ui.q = q.value; q.focus(); } // empieza una búsqueda nueva (no se pega a «inca»; Codex, PR #19)
+}, true);
+
 /* ---------- acciones de la pantalla de venta ---------- */
 act({
+  helsi: () => { const h = ui.hel, hp = h && prod(h.pid); ui.hel = null; closeModal(); if (hp && addToCart(hp, h.n)) paintGrid(); focusQ(); },
   qcnew: () => { const nm = ui.qcn; ui.qcn = ""; if (!nm) return closeModal(); const c = { id: uid(), name: nm, dt: "", doc: "", phone: "", email: "", addr: "", limit: 0, days: 0, note: "", t: Date.now() }; DB.clients.push(c); log("Cliente creado", nm + " (rápido, desde Vender)"); save(); setClient(c.id); toast("Cliente nuevo: " + nm); focusQ(); fiarAhora(); },
-  xspprod: () => { const x = ui.xsp, p = x && prod(x.pid); ui.xsp = null; closeModal(); if (!p) return; addToCart(p, x.qty, x.pres || undefined); paintGrid(); focusQ(); },
+  xspprod: () => { const x = ui.xsp, p = x && prod(x.pid); ui.xsp = null; closeModal(); if (!p) return; addSale(p, x.qty, x.pres || undefined); paintGrid(); focusQ(); },
   paysup: (el) => { const id = el.dataset.id, m = +el.dataset.m; ui.q = ""; ui.vsel = 0; const qi = $("#q"); if (qi) qi.value = ""; paintGrid(); suppMoney("pago", id, "", m); },
   xsppay: () => { const x = ui.xsp; ui.xsp = null; closeModal(); if (x) suppMoney("pago", x.sid, "", r2(x.qty)); },
   learnpick: (el) => { const p = prod(el.dataset.id), c = ui.lc; if (!p || !c) return; p.bar = p.bar || []; if (!p.bar.includes(c)) p.bar.push(c); save(); log("Código enlazado", `${c} → ${p.name}`); ui.lq2 = ""; ui.lc = ""; closeModal(); submitCode(c); },
@@ -818,9 +852,9 @@ act({
     // Si en el buscador se escribió la cantidad o el peso con asterisco («0.250*pal») y se toca un producto de la
     // lista (aunque no sea el primero), se agrega con esa cantidad, sin pedir el peso otra vez.
     const qi = $("#q"), m = qi && ui.tab === "venta" ? qi.value.trim().match(/^([\d.,\/]+\s*(?:k?g|gr)?)\s*[*xX]\s*(.*)$/i) : null;
-    if (m) { const q = r3(parseQty(m[1])); if (q > 0) { ui.q = ""; ui.vsel = 0; qi.value = ""; addToCart(p, q); paintGrid(); focusQ(); return; } }
-    if ((p.pres || []).length) presPicker(p); else if (p.unit === "kg") openWeigh(p.id, "add"); else addToCart(p); },
-  addpres: (el) => { const p = prod(el.dataset.id); if (!p) return; const pres = el.dataset.p; closeModal(); if (!pres && p.unit === "kg") openWeigh(p.id, "add"); else addToCart(p, 1, pres); },
+    if (m) { const q = r3(parseQty(m[1])); if (q > 0) { ui.q = ""; ui.vsel = 0; qi.value = ""; addSale(p, q); paintGrid(); if (!modalOpen()) focusQ(); return; } }
+    if ((p.pres || []).length) presPicker(p); else if (p.unit === "kg") openWeigh(p.id, "add"); else addSale(p); },
+  addpres: (el) => { const p = prod(el.dataset.id); if (!p) return; const pres = el.dataset.p; closeModal(); if (!pres && p.unit === "kg") openWeigh(p.id, "add"); else addSale(p, 1, pres); },
   inc: (el) => changeQty(el.dataset.k, 1),
   dec: (el) => changeQty(el.dataset.k, -1),
   sel: (el) => { ui.sel = el.dataset.k; $$(".ln").forEach((x) => x.classList.toggle("sel", x.dataset.k === ui.sel)); },

@@ -7062,3 +7062,10 @@ body:has(#guia) #toast{left:calc(50% + 132px);bottom:92px;right:auto}
 .gxname .gusign{max-width:calc(100% - 24px)}.gxname .gusign b{font-size:25px}
 @media (max-width:900px){.gxname{grid-template-columns:minmax(0,1fr)}.gxname .gusignw{min-height:130px}}
 @media (max-width:640px){.gxtop>b{display:none}.gxpos{margin-left:auto}}
+/* ===== ¿Helada o sin helar? (David, 19 dic 2026; helAsk en 31-sale): ventanita chica con dos teclas grandes ===== */
+.sheet.helm{width:min(460px,94vw)}
+.sheet.helm .help{margin:0 0 4px;font-size:13px;text-transform:uppercase}
+.sheet.helm h2{font-size:24px;margin:0 0 16px}
+.sheet.helm .helb{display:grid;grid-template-columns:1fr 1.3fr;gap:10px}
+.sheet.helm .helb .btn{min-height:64px;font-size:17px;gap:10px;white-space:nowrap}
+.sheet.helm .helb [data-a=helsi]{background:#1F5FAD;border-color:#1F5FAD;color:#fff}
