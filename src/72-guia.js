@@ -64,16 +64,33 @@ function guOpen(v) {
   ui.gu = v || "lista";
   let el = $("#guia");
   if (!el) { el = document.createElement("div"); el.id = "guia"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Configura tu caja"); document.body.appendChild(el); }
-  el.innerHTML = guHtml(ui.gu); el.scrollTop = 0; guFotos();
+  el.innerHTML = guShell(guHtml(ui.gu)); guFotos();
   const f = el.querySelector("[autofocus]") || el.querySelector("[data-enter]"); if (f) f.focus({ preventScroll: true });
   if (ui.gu === "tienda") guSignUpd();
 }
 function guClose() { const el = $("#guia"); if (el) el.remove(); ui.gu = ""; }
-const guTop = (sub) => {
-  const n = GU_KEYS.filter(guDone).length, pct = Math.round((n / GU_KEYS.length) * 100);
-  return `<header class="gutop"><span class="gulogo">S/</span><b>Configura tu caja${DB.biz.name && DB.biz.name !== "Mi negocio" ? ` · ${esc(DB.biz.name)}` : ""}</b><span class="gupr">${sub || `${n} de ${GU_KEYS.length} listo`}<i><s style="width:${pct}%"></s></i></span>${ui.gu === "lista" ? `<button class="guout" data-a="guclose">Seguir después</button>` : `<button class="guout" data-a="gulista">‹ Volver a la lista</button>`}</header>`;
-};
+// «Como las cajas de los súper de EE. UU.» (David, 19 dic 2026: «hazlo ver más fácil y más sistemático»): cada pantalla
+// tiene lo mismo en el mismo lugar, como el asistente de configuración de Oracle Xstore y la línea de órdenes de la
+// Toshiba ACE: barra carbón arriba con «Paso N de 9», los 9 pasos numerados siempre a la izquierda, UNA orden en la
+// franja azul («ESCRIBE…», «ELIGE…»), lo que hay que hacer y abajo la barra fija con «‹ Atrás · Esc», lo que dice Luis
+// y el botón azul con Enter. Cada vista devuelve {k, prompt, body, back, next, say} y guShell la arma.
+function guRail(cur) {
+  const nx = guNext(), fin = guOk("estreno"); let i = 0;
+  return `<nav class="gxrail" aria-label="Pasos">${GU_STEPS.map(([ph, s], j) => `<p class="gxph">${j + 1} · ${ph}</p>${s.map(([k, t]) => {
+    const n = ++i, ok = guDone(k), on = k === cur, fixed = k === "google" || k === "activa", nxt = !cur && !fin && k === nx, tag = fixed ? "div" : "button";
+    return `<${tag} class="gxst${ok ? " ok" : ""}${on ? " on" : ""}${nxt ? " nx" : ""}"${fixed ? "" : ` data-a="gustep" data-k="${k}"`}${on ? ' aria-current="step"' : ""}><span class="gxn">${ok ? "✓" : n}</span><span class="gxt">${t}</span>${nxt ? `<span class="gxgo">Sigue</span>` : ""}</${tag}>`;
+  }).join("")}`).join("")}</nav>`;
+}
+function guShell(o) {
+  const tot = GU_KEYS.length, n = GU_KEYS.filter(guDone).length, pos = o.k ? GU_KEYS.indexOf(o.k) + 1 : 0;
+  const nm = DB.biz.name && DB.biz.name !== "Mi negocio" ? DB.biz.name : "";
+  const b = (x, back) => x ? `<button class="gxb${back ? " sec" : x[3] ? " " + x[3] : ""}" data-a="${x[0]}"${back ? " data-back" : " data-enter"}${x[2] || ""}>${back ? "‹ " : ""}${x[1]}<kbd>${back ? "Esc" : "Enter"}</kbd></button>` : "<span></span>";
+  return `<header class="gxtop"><span class="gulogo">S/</span><b>CONFIGURAR MI CAJA</b>${nm ? `<span class="gxnm">${esc(nm)}</span>` : ""}<span class="gxpos">${pos ? `PASO <b>${pos}</b> DE ${tot}` : `<b>${n}</b> DE ${tot} LISTOS`}<i><s style="width:${Math.round((n / tot) * 100)}%"></s></i></span><button class="gxout" data-a="guclose">Seguir después</button></header>
+${guRail(o.k)}<main class="gxmain"><p class="gxprompt"><span>${pos || "›"}</span>${o.prompt}</p><div class="gxbody${o.cls ? " " + o.cls : ""}">${o.body}</div></main>
+<footer class="gxfoot">${b(o.back, 1)}<p class="gxsay">${guOrb}<span>${o.say || ""}</span></p>${b(o.next)}</footer>`;
+}
 const guOrb = `<span class="guorb" aria-hidden="true"></span>`;
+const guStep = (k) => GU_STEPS.flatMap(([, s]) => s).find((x) => x[0] === k) || [];
 function guHtml(v) {
   if (v === "tienda") return guTienda();
   if (v === "prod") return guProd();
@@ -83,20 +100,17 @@ function guHtml(v) {
   return guLista();
 }
 function guLista() {
-  const nx = guNext();
-  const row = ([k, t, sub, min]) => {
-    const ok = guDone(k), now = k === nx && !guOk("estreno"), fixed = k === "google" || k === "activa";
-    const extra = k === "tienda" && ok ? esc(DB.biz.name) + (DB.cfg.yapeNum ? " · Yape " + esc(DB.cfg.yapeNum) : "") : k === "prod" && ok ? `${DB.products.length} productos` : k === "activa" ? guVence() : sub || "";
-    const tag = now ? `<span class="gugo">${k === "estreno" ? "Estrenar" : ok ? "Seguir" : "Empezar"}</span>` : ok ? `<span class="gum">listo</span>` : min ? `<span class="gum">${min} min</span>` : "";
-    return `<${fixed ? "div" : "button"} class="guit${ok ? " ok" : ""}${now ? " now" : ""}"${fixed ? "" : ` data-a="gustep" data-k="${k}"`}><span class="gun">${ok ? "✓" : GU_KEYS.indexOf(k) + 1}</span><span class="gut"><b>${t}</b>${extra ? `<small>${extra}</small>` : ""}</span>${tag}</${fixed ? "div" : "button"}>`;
-  };
-  const left = GU_STEPS.map(([ph, s], i) => `<p class="guph">${i + 1} · ${ph}</p>${s.map(row).join("")}`).join("");
-  const done = guOk("estreno");
-  return `${guTop()}<main class="gubody gul"><div class="guhd"><h1>${done ? "Tu caja ya está estrenada" : "Tu caja estará lista hoy"}</h1><p>${done ? "Puedes repasar cualquier paso cuando quieras." : "Unos 20 minutos en total. Puedes hacerlo por partes: lo que dejes queda aquí, en MENÚ › Configurar mi caja."}</p></div>
-    <section class="gucard gusteps">${left}</section>
-    <aside class="guside"><div class="gucard guluis"><div class="guwho">${guOrb}<b>Luis te acompaña</b></div><p>${done ? "¡Felicitaciones por tu caja! Si necesitas algo, búscame en la barra de abajo." : GU_SAY[nx] || ""}</p>${done ? "" : `<button class="gubtn" data-a="gustep" data-k="${nx}" data-enter>${nx === "estreno" ? "Ir al estreno" : "Empezar este paso"}<kbd>Enter</kbd></button>`}</div>
-      <div class="gucard guhelp"><b>¿Prefieres que te ayude una persona?</b><p>Te llamamos por WhatsApp y lo dejamos listo juntos, en 15 minutos.</p><a class="gubtn sec" href="https://wa.me/${GU_WA}?text=${encodeURIComponent(`Hola, quiero ayuda para configurar mi caja (${DB.biz.name}).`)}" target="_blank" rel="noopener">Pedir ayuda por WhatsApp</a></div>
-      ${done ? "" : `<p class="gunote">Hasta que estrenes, lo que vendas es de práctica y se borra al estrenar.</p>`}</aside></main>`;
+  const nx = guNext(), n = GU_KEYS.filter(guDone).length, tot = GU_KEYS.length;
+  if (guOk("estreno")) return { prompt: "TU CAJA YA ESTÁ ESTRENADA", say: "Si necesitas algo, búscame en la barra de abajo.", next: ["guclose", "Ir a vender"],
+    body: `<section class="gxpanel gxnext ok"><span class="gxbig">✓</span><div><p class="gxlb">Los ${tot} pasos están listos</p><h1>¡Felicitaciones por tu caja!</h1><p>Puedes repasar cualquier paso tocándolo a la izquierda.</p></div></section>` };
+  const [, t, sub, min] = guStep(nx), idx = GU_KEYS.indexOf(nx) + 1;
+  const falta = GU_STEPS.flatMap(([, s]) => s).filter((x) => !guDone(x[0])).reduce((a, x) => a + (x[3] || 0), 0);
+  const wa = `https://wa.me/${GU_WA}?text=${encodeURIComponent(`Hola, quiero ayuda para configurar mi caja${DB.biz.name && DB.biz.name !== "Mi negocio" ? " de " + DB.biz.name : ""}.`)}`;
+  return { prompt: `SIGUE CON EL PASO ${idx}: ${t.toUpperCase()}`, say: GU_SAY[nx] || "", next: ["gustep", nx === "estreno" ? "Ir al estreno" : `Empezar el paso ${idx}`, ` data-k="${nx}"`],
+    body: `<section class="gxpanel gxnext"><span class="gxbig">${idx}</span><div><p class="gxlb">Siguiente paso${min ? ` · unos ${min} min` : ""}</p><h1>${t}</h1>${sub ? `<p>${sub}</p>` : ""}</div></section>
+    <div class="gxrow2"><section class="gxpanel"><p class="gxlb">Tu avance</p><p class="gxnum"><b>${n}</b> de ${tot} pasos listos</p><p>${falta ? `Te faltan unos ${falta} minutos. ` : ""}Lo que dejes queda guardado: vuelves desde MENÚ › Configurar mi caja.</p></section>
+    <section class="gxpanel"><p class="gxlb">¿Prefieres que te ayude una persona?</p><p>Te escribimos por WhatsApp y lo dejamos listo juntos, en 15 minutos.</p><a class="gxb sec" href="${wa}" target="_blank" rel="noopener">Pedir ayuda por WhatsApp</a></section></div>
+    <p class="gxnote">Hasta que estrenes, lo que vendas es de práctica y se borra al estrenar.</p>` };
 }
 function guVence() { const s = cloudLoad(); return s.vence ? "Plan mensual · vence el " + dmy(dkey(new Date(s.vence))) : "Plan mensual"; }
 
@@ -105,13 +119,11 @@ function guTienda() {
   const m = TB_KIND.exec(String(DB.biz.name || "").trim()), def = DB.biz.name === "Mi negocio" ? "" : DB.biz.name;
   const kind = ui.guKind || (m ? GU_KINDS.find((k) => norm(k) === norm(m[1])) : "") || "Minimarket", name = ui.guName != null ? ui.guName : m ? m[2] : def;
   ui.guKind = kind;
-  return `${guTop(`Paso 3 de ${GU_KEYS.length} · Tu tienda`)}<main class="gubody gut2"><div class="guform">${gateSteps(3)}<h1>¿Cómo se llama tu tienda?</h1><p class="gusub">Puedes cambiarlo después en Ajustes.</p>
-    <div class="guchips" role="radiogroup" aria-label="Tipo de negocio">${GU_KINDS.map((k) => `<button role="radio" aria-checked="${k === kind}" class="${k === kind ? "on" : ""}" data-a="gukind" data-k="${k}">${k}</button>`).join("")}</div>
-    <input class="guin" id="guname" value="${esc(name)}" placeholder="Ej: Don Lucho" maxlength="40" autocomplete="off" autofocus aria-label="Nombre de tu tienda">
-    <div class="gusignw"><span>Así se verá tu letrero</span><div class="gusign"><i aria-hidden="true"></i><span id="gusignt"></span></div></div>
-    <div class="gutwo"><label><span>Celular del Yape</span><input class="guin num" id="guyape" inputmode="numeric" value="${esc(DB.cfg.yapeNum || "")}" placeholder="999 999 999" maxlength="11"></label><label><span>RUC <em>(opcional)</em></span><input class="guin num" id="guruc" inputmode="numeric" value="${esc(DB.biz.ruc || "")}" placeholder="Para boletas y facturas" maxlength="11"></label></div>
-    <button class="gubtn" data-a="gutienda" data-enter>Seguir: tus productos<kbd>Enter</kbd></button></div>
-    <div class="gupic" aria-hidden="true"><img src="web/img/bodega-1280.webp" alt=""><div><b>¡Caja activada!</b><span>Ahora cuéntanos de tu tienda. Su nombre sale en el letrero de la caja y en tus tickets.</span></div></div></main>`;
+  return { k: "tienda", prompt: "ESCRIBE EL NOMBRE DE TU TIENDA", say: GU_SAY.tienda, back: ["gulista", "Atrás"], next: ["gutienda", "Siguiente: productos"],
+    body: `<section class="gxpanel"><p class="gxlb">1 · Tipo de negocio</p><div class="gxkeys" role="radiogroup" aria-label="Tipo de negocio">${GU_KINDS.map((k) => `<button class="gxkey${k === kind ? " on" : ""}" role="radio" aria-checked="${k === kind}" data-a="gukind" data-k="${k}">${k}</button>`).join("")}</div></section>
+    <div class="gxname"><section class="gxpanel"><label class="gxlb" for="guname">2 · Nombre</label><input class="guin gxin" id="guname" value="${esc(name)}" placeholder="Ej: Don Lucho" maxlength="40" autocomplete="off" autofocus>
+      <div class="gutwo"><label><span>3 · Celular del Yape</span><input class="guin num" id="guyape" inputmode="numeric" value="${esc(DB.cfg.yapeNum || "")}" placeholder="999 999 999" maxlength="11"></label><label><span>4 · RUC <em>(opcional)</em></span><input class="guin num" id="guruc" inputmode="numeric" value="${esc(DB.biz.ruc || "")}" placeholder="Para facturas" maxlength="11"></label></div></section>
+    <div class="gusignw"><span>Así se verá tu letrero</span><div class="gusign"><i aria-hidden="true"></i><span id="gusignt"></span></div></div></div>` };
 }
 function guSignUpd() {
   const t = $("#gusignt"), i = $("#guname"); if (!t || !i) return;
@@ -123,13 +135,13 @@ function guSignUpd() {
 /* ---------- paso «Tus productos»: 3 formas (como las 4 de Square, sin la foto por ahora) ---------- */
 function guProd() {
   const n = DB.products.length;
-  return `${guTop(`Paso 4 de ${GU_KEYS.length} · Tus productos`)}<main class="gubody"><div class="guhd"><h1>¿Cómo quieres subir tus productos?</h1><p>${n ? `Ya tienes <b>${n} productos</b>. Puedes sumar más de cualquiera de estas formas.` : "Elige lo que tengas a la mano. Siempre puedes agregar más después."}</p></div>
-    <div class="guways">
-      <button class="guway on" data-a="gutipica"><span class="guph2"><img data-foto="_v_arroz" alt=""></span><span><b>Empieza con una lista típica de bodega</b><small>Te armo ${GU_TIPICA.length} productos comunes de Lima con precios de referencia. Tú quitas lo que no vendes y corriges precios.</small><em>~1 minuto · sin internet</em></span><span class="gubd">Más rápido</span></button>
-      <button class="guway" data-a="guexcel"><span class="guph2 txt">XLS</span><span><b>Copia desde tu Excel</b><small>De tu sistema anterior o tu lista de precios: copias las filas y las pegas. También sirve un archivo CSV.</small><em>~3 minutos</em></span></button>
-      <button class="guway" data-a="gumanual"><span class="guph2 txt">+</span><span><b>Uno por uno</b><small>Escribe nombre y precio, y pasa el código por el lector en la ficha del producto.</small><em>a tu ritmo</em></span></button>
-    </div>
-    <div class="gucard guluis row">${guOrb}<p>${n ? `¡Bien! Con tus ${n} productos ya puedes vender. Lo que falte lo agregas cuando quieras.` : "Para empezar rápido te recomiendo la <b>lista típica</b>: los códigos de barras se aprenden solos, la primera vez que pases cada producto la caja te pregunta cuál es."}</p><button class="gubtn" data-a="${n ? "guprodok" : "gutipica"}" data-enter>${n ? "Seguir: tus equipos" : "Armar mi lista"}<kbd>Enter</kbd></button></div></main>`;
+  const opt = (a, num, img, t, d, tm, rec) => `<button class="gxopt${rec ? " on" : ""}" data-a="${a}"><span class="gxn">${num}</span><span class="guph2${img ? "" : " txt"}">${img ? `<img data-foto="${img}" alt="">` : num === 2 ? "XLS" : "+"}</span><span><b>${t}${rec ? `<span class="gubd">Más rápido</span>` : ""}</b><small>${d}</small></span><em>${tm}</em></button>`;
+  return { k: "prod", prompt: "ELIGE CÓMO SUBIR TUS PRODUCTOS", back: ["gulista", "Atrás"], next: n ? ["guprodok", "Siguiente: equipos"] : ["gutipica", "Usar la lista típica"],
+    say: n ? `¡Bien! Con tus ${n} productos ya puedes vender. Lo que falte lo agregas cuando quieras.` : "Te recomiendo la <b>lista típica</b>: los códigos de barras se aprenden solos la primera vez que pasas cada producto.",
+    body: `${n ? `<p class="gxdone"><i>✓</i>Ya tienes <b>${n} productos</b>. Puedes sumar más o seguir.</p>` : ""}<div class="gxopts">
+      ${opt("gutipica", 1, "_v_arroz", "Lista típica de bodega", `Te armo ${GU_TIPICA.length} productos comunes de Lima con precios de referencia. Quitas lo que no vendes.`, "1 min", !n)}
+      ${opt("guexcel", 2, "", "Copiar desde tu Excel", "De tu sistema anterior o tu lista de precios: copias las filas y las pegas. También un archivo CSV.", "3 min")}
+      ${opt("gumanual", 3, "", "Uno por uno", "Escribes nombre y precio, y pasas el código por el lector.", "a tu ritmo")}</div>` };
 }
 // Lista típica de una bodega/minimarket de Lima (dic 2026). Precios de REFERENCIA: el dueño los revisa. Sin costo: lo pone
 // cuando quiera (Reportes ya avisa «lo vendido sin costo»). Sin códigos de barras: la caja los aprende al pasar cada uno.
@@ -138,13 +150,12 @@ function guTipica() {
   const off = ui.guOff || (ui.guOff = {}), cats = {};
   GU_TIPICA.forEach((x) => { cats[x.cat] = (cats[x.cat] || 0) + 1; });
   const have = new Set(DB.products.map((p) => norm(p.name))), pick = GU_TIPICA.filter((x) => !off[x.cat] && !have.has(norm(x.name)));
-  const kg = pick.filter((x) => x.unit === "kg").length;
-  const show = pick.slice(0, 7);
-  return `${guTop(`Paso 4 de ${GU_KEYS.length} · Lista típica`)}<main class="gubody gutip"><div class="guhd"><h1>Tu lista típica de bodega</h1><p>Quita lo que no vendes tocando cada grupo. Después corriges precios en Productos.</p></div>
-    <div class="guchips gucats">${Object.entries(cats).map(([c, n]) => `<button class="${off[c] ? "" : "on"}" data-a="gucat" data-c="${esc(c)}" aria-pressed="${!off[c]}">${esc(c)} <small>${n}</small></button>`).join("")}</div>
-    <div class="gucard guluis guread">${guOrb}<div><p>Te armé <b>${pick.length} productos</b>${kg ? ` (${kg} por kilo)` : ""} en ${Object.keys(cats).filter((c) => !off[c]).length} grupos. Los precios son <b>de referencia</b> de Lima: revísalos. El costo lo pones cuando quieras para ver tu ganancia.</p>
-      <table class="gutab"><thead><tr><th>Producto</th><th>Grupo</th><th>Precio S/</th></tr></thead><tbody>${show.map((x) => `<tr><td>${esc(x.name)}${x.unit === "kg" ? " <small>por kilo</small>" : ""}</td><td>${esc(x.cat)}</td><td class="num">${x.price.toFixed(2)}</td></tr>`).join("")}</tbody></table>${pick.length > show.length ? `<p class="gumore">… y ${pick.length - show.length} más</p>` : ""}</div></div>
-    <div class="guact"><button class="gubtn sec" data-a="guprod">Volver</button><button class="gubtn" data-a="gutipok" data-enter ${pick.length ? "" : "disabled"}>Agregar los ${pick.length}<kbd>Enter</kbd></button></div></main>`;
+  const kg = pick.filter((x) => x.unit === "kg").length, show = pick.slice(0, 7);
+  return { k: "prod", prompt: "QUITA LOS GRUPOS QUE NO VENDES", back: ["guprod", "Atrás"], next: ["gutipok", `Agregar ${pick.length} productos`, pick.length ? "" : " disabled"],
+    say: "Los precios son <b>de referencia</b> de Lima: los corriges después en Productos. El costo lo pones cuando quieras.",
+    body: `<section class="gxpanel"><p class="gxlb">1 · Toca un grupo para quitarlo o volver a ponerlo</p><div class="gxkeys gxcats">${Object.entries(cats).map(([c, n]) => `<button class="gxkey${off[c] ? "" : " on"}" data-a="gucat" data-c="${esc(c)}" aria-pressed="${!off[c]}">${esc(c)}<small>${n}</small></button>`).join("")}</div></section>
+    <section class="gxpanel"><p class="gxlb">2 · Revisa la lista</p><p class="gxnum"><b>${pick.length}</b> productos${kg ? ` · ${kg} por kilo` : ""}</p>
+      <table class="gutab"><thead><tr><th>Producto</th><th>Grupo</th><th>Precio S/</th></tr></thead><tbody>${show.map((x) => `<tr><td>${esc(x.name)}${x.unit === "kg" ? " <small>por kilo</small>" : ""}</td><td>${esc(x.cat)}</td><td class="num">${x.price.toFixed(2)}</td></tr>`).join("")}</tbody></table>${pick.length > show.length ? `<p class="gumore">… y ${pick.length - show.length} más</p>` : ""}</section>` };
 }
 
 /* ---------- paso «Equipos»: lector (lo detecta solo), impresora y balanza ---------- */
@@ -152,14 +163,13 @@ function guEquipos() {
   const r = ui.guScan, bal = scaleState.on;
   const scan = r ? `<div class="guscan ok"><span>✓</span><div><b>¡${r.fast ? "Tu lector funciona" : "Leí lo que escribiste"}!</b><code>${esc(r.code)}</code><small>${r.p ? esc(r.p.name) + " · " + money(r.p.price) : "Aún no está en tu caja: la primera vez que lo vendas, la caja te pregunta cuál es."}</small></div></div>`
     : `<div class="guscan"><span class="gubar" aria-hidden="true"></span><div><b>Esperando…</b><small>Pasa el código de barras de cualquier producto por tu lector.</small></div></div>`;
-  return `${guTop(`Paso 5 de ${GU_KEYS.length} · Equipos`)}<main class="gubody"><div class="guhd"><h1>Probemos tus equipos</h1><p>Así sabes hoy, y no con un cliente esperando, que todo funciona.</p></div>
-    <div class="gueq"><section class="gucard"><p class="gulb">Lector de códigos</p><h2>Pasa cualquier producto por tu lector</h2>${scan}
+  return { k: "equipos", prompt: r ? "IMPRIME UN TICKET DE PRUEBA Y SIGUE" : "PASA UN PRODUCTO POR TU LECTOR", say: GU_SAY.equipos, back: ["guprod", "Atrás"], next: ["guequipok", "Siguiente: cajeros"],
+    body: `<div class="gueq"><section class="gxpanel"><p class="gxlb">1 · Lector de códigos</p>${scan}
       <input id="guscanin" class="gusr" aria-label="Código leído" autocomplete="off" autofocus>
       <p class="guchk ${r ? "" : "w"}"><i>${r ? "✓" : "?"}</i>${r ? (r.fast ? "Leyó rápido y mandó «Enter» al final" : "Si lo escribiste a mano, prueba también con el lector") : "Si no pasa nada, revisa que el lector esté conectado"}</p>
       <p class="guchk ${bal ? "" : "w"}"><i>${bal ? "✓" : "?"}</i>Balanza: ${bal ? "conectada" : "no conectada"}${!bal && serialOk() ? `<button class="link" data-a="scaleconnect">Conectar</button>` : ""}</p></section>
-    <section class="gucard"><p class="gulb">Impresora de tickets</p><h2>Imprime un ticket de prueba</h2><div class="guticket"><b>${esc((DB.biz.name || "Mi negocio").toUpperCase())}</b><span>TICKET DE PRUEBA</span><hr>Si lees esto, tu impresora está lista.<hr><span>${esc(DB.biz.foot || "¡Gracias por su compra!")}</span></div>
-      <button class="gubtn sec" data-a="guprint">Imprimir ticket de prueba</button><p class="gusm">¿No tienes impresora? No pasa nada: el ticket también se manda por WhatsApp.</p></section></div>
-    <div class="guact"><button class="gubtn sec" data-a="guprod">Volver</button><button class="gubtn" data-a="guequipok" data-enter>Seguir: tus cajeros<kbd>Enter</kbd></button></div></main>`;
+    <section class="gxpanel"><p class="gxlb">2 · Impresora de tickets</p><div class="guticket"><b>${esc((DB.biz.name || "Mi negocio").toUpperCase())}</b><span>TICKET DE PRUEBA</span><hr>Si lees esto, tu impresora está lista.<hr><span>${esc(DB.biz.foot || "¡Gracias por su compra!")}</span></div>
+      <button class="gxb sec" data-a="guprint">Imprimir ticket de prueba</button><p class="gusm">¿No tienes impresora? No pasa nada: el ticket también se manda por WhatsApp.</p></section></div>` };
 }
 // El lector «escribe» el código y aprieta Enter en menos de un tercio de segundo; a mano se tarda más.
 function guScanKey(e) {
@@ -179,12 +189,11 @@ function guEstrenoHtml() {
   const kg = DB.products.filter((p) => p.unit === "kg").length, cats = new Set(DB.products.map((p) => p.cat).filter(Boolean)).size;
   const us = DB.users.filter((u) => u.on), ps = DB.sales.filter((s) => !s.void), tot = r2(ps.reduce((a, s) => a + s.total, 0));
   const li = (ok, t) => `<p class="guchk ${ok ? "" : "w"}"><i>${ok ? "✓" : "–"}</i>${t}</p>`;
-  return `${guTop(`Paso 9 de ${GU_KEYS.length} · Día de estreno`)}<main class="gubody gues"><div class="guhd"><h1>¡Tu caja está lista para estrenar!</h1><p>Esto es lo que dejamos listo:</p></div>
-    <section class="gucard"><div class="gulist">${li(DB.products.length, `<b>${DB.products.length} productos</b>${kg ? ` · ${kg} por kilo` : ""}${cats ? ` · ${cats} grupos` : ""}`)}${li(us.length > 1, `<b>${us.length} ${us.length === 1 ? "usuario" : "usuarios"}</b> · ${esc(us.map((u) => u.name).join(", "))}`)}${li(guOk("equipos"), "Lector e impresora probados")}${li(DB.cfg.yapeNum, DB.cfg.yapeNum ? `Yape al ${esc(DB.cfg.yapeNum)}` : "Sin número de Yape")}${li(guOk("practica"), guOk("practica") ? "Practicaste ventas" + (guOk("cierre") ? " y el cierre de caja" : "") : "Sin venta de práctica")}</div>
+  return { k: "estreno", prompt: "ESCRIBE CON CUÁNTO SENCILLO EMPIEZAS", say: GU_SAY.estreno, back: ["gulista", "Atrás"], next: ["guestreno", "Estrenar mi caja", "", "go"],
+    body: `<div class="gxrow2"><section class="gxpanel"><p class="gxlb">1 · Esto queda listo</p><div class="gulist">${li(DB.products.length, `<b>${DB.products.length} productos</b>${kg ? ` · ${kg} por kilo` : ""}${cats ? ` · ${cats} grupos` : ""}`)}${li(us.length > 1, `<b>${us.length} ${us.length === 1 ? "usuario" : "usuarios"}</b> · ${esc(us.map((u) => u.name).join(", "))}`)}${li(guOk("equipos"), "Lector e impresora probados")}${li(DB.cfg.yapeNum, DB.cfg.yapeNum ? `Yape al ${esc(DB.cfg.yapeNum)}` : "Sin número de Yape")}${li(guOk("practica"), guOk("practica") ? "Practicaste ventas" + (guOk("cierre") ? " y el cierre de caja" : "") : "Sin venta de práctica")}</div>
       ${ps.length || DB.moves.length || DB.shifts.length ? `<div class="guwarn"><b>Lo de práctica se borra:</b> ${ps.length} ${ps.length === 1 ? "venta" : "ventas"} (${money(tot)}), sus cajas y cierres. Tus reportes y tus números de ticket empiezan desde cero.</div>` : ""}</section>
-    <section class="gucard guopen"><p class="gulb">Abre tu primera caja</p><h2>¿Con cuánto sencillo empiezas?</h2><label class="gumoney"><span>S/</span><input id="gusen" class="num" inputmode="decimal" value="${ui.guSen || ""}" placeholder="0.00" autofocus aria-label="Sencillo inicial"></label>
-      <div class="guchips gusenc">${[20, 50, 100, 200].map((v) => `<button data-a="gusen" data-v="${v}">${v}</button>`).join("")}</div>
-      <button class="gubtn go" data-a="guestreno" data-enter>Estrenar mi caja<kbd>Enter</kbd></button><p class="gusm">Luis sigue a la mano en la barra de abajo para lo que necesites.</p></section></main>`;
+    <section class="gxpanel"><p class="gxlb">2 · Sencillo para abrir tu caja</p><label class="gumoney"><span>S/</span><input id="gusen" class="num" inputmode="decimal" value="${ui.guSen || ""}" placeholder="0.00" autofocus aria-label="Sencillo inicial"></label>
+      <div class="gxkeys gusenc">${[20, 50, 100, 200].map((v) => `<button class="gxkey" data-a="gusen" data-v="${v}">${v}</button>`).join("")}</div><p class="gusm">Luis sigue a la mano en la barra de abajo para lo que necesites.</p></section></div>` };
 }
 // Movimientos de stock que hizo la práctica (también los insumos de recetas; Codex, PR #18).
 const GU_KXV = ["venta", "anulacion", "devolucion", "receta", "anulacion-receta", "devolucion-receta"];
@@ -323,11 +332,11 @@ act({
   gusen: (el) => { const i = $("#gusen"); if (i) { i.value = el.dataset.v; ui.guSen = el.dataset.v; i.focus(); } },
   guestreno: () => guEstreno()
 });
-// Teclado dentro de la guía: Enter aprieta el botón principal; Esc vuelve a la lista o la cierra. Lo demás no llega a la caja.
+// Teclado dentro de la guía: Enter aprieta el botón principal; Esc aprieta «‹ Atrás» (en la lista, la cierra). Lo demás no llega a la caja.
 document.addEventListener("keydown", (e) => {
   const g = $("#guia"); if (!g || ui.locked) return; // el PIN siempre recibe sus teclas
   if (guScanKey(e)) { e.stopImmediatePropagation(); return; }
-  if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); return ui.gu === "lista" ? guClose() : guOpen("lista"); }
+  if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); const bk = g.querySelector("[data-back]"); return bk ? bk.click() : guClose(); }
   if (e.key === "Enter" && e.target.tagName !== "BUTTON" && e.target.tagName !== "A") { const b = g.querySelector("[data-enter]:not([disabled])"); if (b) { e.preventDefault(); e.stopImmediatePropagation(); b.click(); } return; }
   e.stopImmediatePropagation();
 }, true);
