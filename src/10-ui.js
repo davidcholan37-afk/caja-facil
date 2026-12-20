@@ -385,7 +385,9 @@ function mainMenu() {
   const row = ([id, label]) => `<button class="mk${ui.tab === id ? " on" : ""}${TAB_GRUPO[id] ? " g" : ""}" data-a="tab" data-t="${id}"${ui.tab === id ? ' aria-current="page" autofocus' : ""}><span class="ic">${svg(id)}</span><span>${label}</span></button>`;
   // «Mis números» (numeros/, app aparte vinculada a la caja) va justo después de Reportes y se abre en otra pestaña.
   const num = can("costos") ? `<button class="mk" data-a="numeros"><span class="ic">${svg("num")}</span><span>Mis números</span></button>` : "";
-  openModal(`<nav class="mnul" aria-label="Menú">${TABS.filter((t) => tabOk(t[0])).map((t) => row(t) + (t[0] === "rep" ? num : "")).join("")}${tabOk("rep") ? "" : num}</nav>
+  // «Configurar mi caja» (guía de la primera vez, 72-guia): solo en cajas que la empezaron.
+  const gu = DB.cfg.guia && can("ajustes") && !REM ? `<button class="mk" data-a="guopen"><span class="ic">${svg("aj")}</span><span>Configurar mi caja</span></button>` : "";
+  openModal(`<nav class="mnul" aria-label="Menú">${TABS.filter((t) => tabOk(t[0])).map((t) => row(t) + (t[0] === "rep" ? num : "")).join("")}${tabOk("rep") ? "" : num}${gu}</nav>
     <div class="mnuf"><div class="mnus"><button data-a="mnufull">${FS_IC}<span>${fsOn() ? "Salir de completa" : "Pantalla completa"}</span></button><button data-a="mnutheme">${svg("moon")}<span>${dark ? "Tema claro" : "Tema oscuro"}</span></button></div>
     ${u ? `<div class="mnuu"><span class="av" style="--h:${avHue(u)}">${esc(initials(u.name))}</span><span class="un"><b>${esc(u.name)}</b><small>${esc(ROLE_LABEL[u.role] || u.role)}</small></span><button class="mnuo" data-a="switchuser">${svg("lock")}<span>Salir</span></button></div>` : ""}</div>`, "mnu");
 }
