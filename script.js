@@ -860,7 +860,7 @@ function showLock(title, sub) {
   ui.locked = true; $("#lock").hidden = false;
   $("#lockTitle").textContent = title; $("#lockSub").textContent = sub || "";
 }
-function hideLock() { $("#lock").hidden = true; ui.locked = false; pinCb = null; pinBuf = ""; lastAct = Date.now(); }
+function hideLock() { $("#lock").hidden = true; ui.locked = false; pinCb = null; pinBuf = ""; lastAct = Date.now(); setTimeout(guAuto, 0); } // guía de la primera vez: se abre al entrar con la clave
 function paintDots(err) {
   $$("#lockDots i").forEach((d, i) => d.classList.toggle("on", i < pinBuf.length));
   const dots = $("#lockDots"); dots.classList.remove("err"); if (err) { void dots.offsetWidth; dots.classList.add("err"); }
@@ -7196,7 +7196,7 @@ const GU_SAY = {
 
 // Se arma y se abre sola solo en una caja recién activada.
 function guAuto() {
-  if (REM || $("#susp")) return;
+  if (REM || $("#susp") || ui.locked) return; // con el PIN en pantalla no (Codex, PR #18): se abre al entrar
   let g = guSt();
   if (!g) {
     if (DB.sales.length || DB.products.length || (DB.biz.name && DB.biz.name !== "Mi negocio")) return;
@@ -7345,14 +7345,18 @@ function guEstrenoHtml() {
       <div class="guchips gusenc">${[20, 50, 100, 200].map((v) => `<button data-a="gusen" data-v="${v}">${v}</button>`).join("")}</div>
       <button class="gubtn go" data-a="guestreno" data-enter>Estrenar mi caja<kbd>Enter</kbd></button><p class="gusm">Luis sigue a la mano en la barra de abajo para lo que necesites.</p></section></main>`;
 }
+// Movimientos de stock que hizo la práctica (también los insumos de recetas; Codex, PR #18).
+const GU_KXV = ["venta", "anulacion", "devolucion", "receta", "anulacion-receta", "devolucion-receta"];
 function guEstreno() {
+  // Una caja ya estrenada tiene ventas de verdad: nunca se vuelve a borrar nada (Codex, PR #18).
+  if (guOk("estreno")) { toast("Tu caja ya está estrenada.", true); return guOpen("lista"); }
   const open = Math.max(0, r2(num(($("#gusen") || {}).value)));
   // Devuelve al stock lo que se movió vendiendo en práctica (ventas, anulaciones y devoluciones); lo demás (lo que
   // pusiste al crear o importar productos) se queda.
   const by = new Map(DB.products.map((p) => [p.id, p]));
-  DB.kx.forEach((e) => { if (["venta", "anulacion", "devolucion"].includes(e.ty)) { const p = by.get(e.p); if (p && p.stock != null) p.stock = r3(p.stock - e.q); } });
+  DB.kx.forEach((e) => { if (GU_KXV.includes(e.ty)) { const p = by.get(e.p); if (p && p.stock != null) p.stock = r3(p.stock - e.q); } });
   const n = DB.sales.length;
-  DB.kx = DB.kx.filter((e) => !["venta", "anulacion", "devolucion"].includes(e.ty));
+  DB.kx = DB.kx.filter((e) => !GU_KXV.includes(e.ty));
   DB.sales = []; DB.moves = []; DB.shifts = []; DB.closes = []; DB.periods = []; DB.prev = [];
   DB.seq = 0; DB.pseq = 0; DB.zseq = 0; DB.opening = {}; DB.counts = {};
   Object.values(DB.cfg.series || {}).forEach((s) => { s.n = 0; });
@@ -7447,7 +7451,7 @@ act({
     if (k === "cajeros") { ui.atab = "usuarios"; go("aj"); return guBack("cajeros", "Crea a tus cajeros con su clave"); }
     if (k === "practica") return guCoach("practica");
     if (k === "cierre") { if (!DB.shifts.some((s) => !s.t1)) { toast("Primero haz la venta de práctica: la caja se abre sola con la primera venta.", true); return; } return guCoach("cierre"); }
-    if (k === "estreno") return guOpen("estreno");
+    if (k === "estreno") { if (guOk("estreno")) return toast("Tu caja ya está estrenada.", true); return guOpen("estreno"); }
   },
   gukind: (el) => { ui.guKind = el.dataset.k; const i = $("#guname"); ui.guName = i ? i.value : ui.guName; guOpen("tienda"); const n = $("#guname"); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } },
   gutienda: () => {
@@ -7480,7 +7484,7 @@ act({
 });
 // Teclado dentro de la guía: Enter aprieta el botón principal; Esc vuelve a la lista o la cierra. Lo demás no llega a la caja.
 document.addEventListener("keydown", (e) => {
-  const g = $("#guia"); if (!g) return;
+  const g = $("#guia"); if (!g || ui.locked) return; // el PIN siempre recibe sus teclas
   if (guScanKey(e)) { e.stopImmediatePropagation(); return; }
   if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); return ui.gu === "lista" ? guClose() : guOpen("lista"); }
   if (e.key === "Enter" && e.target.tagName !== "BUTTON" && e.target.tagName !== "A") { const b = g.querySelector("[data-enter]:not([disabled])"); if (b) { e.preventDefault(); e.stopImmediatePropagation(); b.click(); } return; }

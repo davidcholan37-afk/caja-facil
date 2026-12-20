@@ -13,7 +13,7 @@ function showLock(title, sub) {
   ui.locked = true; $("#lock").hidden = false;
   $("#lockTitle").textContent = title; $("#lockSub").textContent = sub || "";
 }
-function hideLock() { $("#lock").hidden = true; ui.locked = false; pinCb = null; pinBuf = ""; lastAct = Date.now(); }
+function hideLock() { $("#lock").hidden = true; ui.locked = false; pinCb = null; pinBuf = ""; lastAct = Date.now(); setTimeout(guAuto, 0); } // guía de la primera vez: se abre al entrar con la clave
 function paintDots(err) {
   $$("#lockDots i").forEach((d, i) => d.classList.toggle("on", i < pinBuf.length));
   const dots = $("#lockDots"); dots.classList.remove("err"); if (err) { void dots.offsetWidth; dots.classList.add("err"); }
