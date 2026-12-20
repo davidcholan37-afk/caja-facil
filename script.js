@@ -7204,7 +7204,7 @@ function guAuto() {
     g = DB.cfg.guia = { v: 1, t: Date.now(), ok: {} }; save();
   }
   guBanner();
-  if (g.ok.estreno || ui.guShown) return;
+  if (g.ok.estreno || ui.guShown || !can("ajustes")) return; // un cajero no configura ni estrena (Codex, PR #18)
   ui.guShown = 1;
   setTimeout(() => { if (!$("#susp") && !modalOpen()) guOpen(g.ok.tienda ? "lista" : "tienda"); }, 300);
 }
@@ -7417,13 +7417,17 @@ function guCoachTick() {
     if (c.i >= c.steps.length) { guCoachEnd(); guMark(c.name); toast(c.name === "cierre" ? "¡Muy bien! Ya sabes cerrar tu caja." : "¡Muy bien! Ya sabes cobrar en efectivo y con Yape."); return guOpen("lista"); }
     s = c.steps[c.i];
   }
-  const el = s.sel.split(",").map((x) => $(x.trim())).find((x) => x && x.offsetWidth);
+  // Si la caja abre otra ventana en medio (p. ej. «Código nuevo» al pasar un producto de la lista típica), Luis marca esa
+  // ventana para que se pueda usar y después sigue con el paso (Codex, PR #18).
+  const otra = modalOpen() && !s.sel.includes("#modal"), sel = otra ? "#modal .sheet" : s.sel;
+  const tx = otra ? "Primero termina en esta ventana (por ejemplo, elige qué producto es). Después seguimos." : s.t;
+  const el = sel.split(",").map((x) => $(x.trim())).find((x) => x && x.offsetWidth);
   const W = innerWidth, H = innerHeight, r = el ? el.getBoundingClientRect() : null;
-  const key = c.i + "|" + (r ? [r.left, r.top, r.width, r.height].map(Math.round).join(",") : "") + "|" + W + "x" + H;
+  const key = c.i + (otra ? "m" : "") + "|" + (r ? [r.left, r.top, r.width, r.height].map(Math.round).join(",") : "") + "|" + W + "x" + H;
   if (key === c.key) return; c.key = key;
   const [d1, d2, d3, d4] = o.querySelectorAll(":scope > i"), ring = o.querySelector(".gcring"), tip = o.querySelector(".gctip");
   o.querySelector(".gcst").textContent = `${c.name === "cierre" ? "Cierre de práctica" : "Venta de práctica"} · ${c.i + 1} de ${c.steps.length}`;
-  o.querySelector(".gctx").innerHTML = s.t;
+  o.querySelector(".gctx").innerHTML = tx;
   if (!r) { [d1, d2, d3, d4].forEach((d) => (d.style.cssText = "display:none")); ring.style.display = "none"; tip.style.cssText = `left:${W / 2 - 170}px;top:${H / 2 - 60}px`; return; }
   const p = 6, x0 = Math.max(0, r.left - p), y0 = Math.max(0, r.top - p), x1 = Math.min(W, r.right + p), y1 = Math.min(H, r.bottom + p);
   const box = (d, l, t, w, h) => (d.style.cssText = `left:${l}px;top:${t}px;width:${Math.max(0, w)}px;height:${Math.max(0, h)}px`);
@@ -7448,7 +7452,7 @@ function guBack(k, txt) {
 function guBackOff() { const b = $("#guback"); if (b) b.remove(); ui.guBk = ""; }
 
 act({
-  guopen: () => guOpen(guSt() && guSt().ok.tienda ? "lista" : "tienda"),
+  guopen: () => need("ajustes", () => guOpen(guSt() && guSt().ok.tienda ? "lista" : "tienda")),
   guclose: () => guClose(),
   gulista: () => guOpen("lista"),
   guprod: () => guOpen("prod"),
@@ -7489,7 +7493,7 @@ act({
   gubackok: () => { const k = ui.guBk; guBackOff(); if (k === "cajeros" || k === "prod") { if (k !== "prod" || DB.products.length) guMark(k); } guOpen(k === "prod" ? "prod" : "lista"); },
   gucoachskip: () => { guCoachEnd(); guOpen("lista"); },
   gusen: (el) => { const i = $("#gusen"); if (i) { i.value = el.dataset.v; ui.guSen = el.dataset.v; i.focus(); } },
-  guestreno: () => guEstreno()
+  guestreno: () => need("ajustes", () => guEstreno()) // estrenar borra ventas: solo con permiso de Ajustes (Codex, PR #18)
 });
 // Teclado dentro de la guía: Enter aprieta el botón principal; Esc aprieta «‹ Atrás» (en la lista, la cierra). Lo demás no llega a la caja.
 document.addEventListener("keydown", (e) => {
