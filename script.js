@@ -1998,7 +1998,7 @@ document.addEventListener("keydown", (e) => {
   if (["F2", "F8", "F9", "F10"].includes(e.key)) { ui.hel = null; closeModal(); return; }
   if (e.key.length !== 1 || e.ctrlKey || e.altKey || e.metaKey || e.key === " ") return;
   e.preventDefault(); e.stopImmediatePropagation(); ui.hel = null; closeModal();
-  const q = $("#q"); if (q) { q.value += e.key; ui.q = q.value; q.focus(); }
+  const q = $("#q"); if (q) { q.value = e.key; ui.q = q.value; q.focus(); } // empieza una búsqueda nueva (no se pega a «inca»; Codex, PR #19)
 }, true);
 
 /* ---------- acciones de la pantalla de venta ---------- */
