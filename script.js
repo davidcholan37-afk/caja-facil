@@ -779,8 +779,9 @@ function topBar() {
   // Franja de estado de abajo (caja «Kroger», David, 10 dic 2026): como la línea de estado de las cajas Toshiba/Oracle de EE. UU.
   // Solo se ve en Vender con PC y tema claro (CSS); trae el botón de Luis, que ahí ya no flota encima de la vitrina.
   let s = $("#stbar"); if (!s) { s = document.createElement("div"); s.id = "stbar"; document.body.appendChild(s); }
-  const sh = `${un ? `<span>Cajero <b>${esc(un)}</b></span>` : ""}${tk ? `<span>Ticket <b class="num">${esc(tk)}</b></span>` : ""}<span class="${ab ? "ok" : "warn"}">${ab ? "Caja abierta" : "Caja cerrada"}</span><span class="${on ? "ok" : "bad"}">${on ? "En línea" : "Sin internet"}</span><span class="sk">F1 Cliente · F4 Anular · F5 Espera · F6 Cantidad · F12 Menú</span><button class="sl" data-a="stluis" title="Pedir ayuda a Luis"><i>L</i>Luis</button>`;
+  const sh = `<span class="msg" id="stmsg" role="status"></span>${un ? `<span class="s1">Cajero <b>${esc(un)}</b></span>` : ""}${tk ? `<span class="s2">Ticket <b class="num">${esc(tk)}</b></span>` : ""}<span class="s1 ${ab ? "ok" : "warn"}">${ab ? "Caja abierta" : "Caja cerrada"}</span><span class="s2 ${on ? "ok" : "bad"}">${on ? "En línea" : "Sin internet"}</span><span class="sk">F1 Cliente · F4 Anular · F5 Espera · F6 Cantidad · F12 Menú</span><button class="sl" data-a="stluis" title="Pedir ayuda a Luis"><i>L</i>Luis</button>`;
   if (s._h !== sh) { s._h = sh; s.innerHTML = sh; }
+  stPaint();
 }
 // La hora cambia justo al pasar el minuto (y cada 15 s se revisa caja/red por si acaso).
 setInterval(() => { if ($("#topbar") && !document.hidden) topBar(); }, 15000);
@@ -1467,12 +1468,28 @@ function celGo() {
   f.animate([{ transform: "translateY(0)" }, { transform: "translateY(-9px)", offset: 0.35 }, { transform: "translateY(0)" }], { duration: 450, delay: 1750, easing: "cubic-bezier(.2,.7,.3,1)" });
 }
 setInterval(celGo, 9000);
+// Mensaje para el cajero en la franja de abajo: dice cómo está la caja y qué toca hacer (David, 21 dic 2026: «investiga las cajas
+// de EE. UU. y cópiate»; sale del «Focus Bar» y la «Status Bar» de Oracle Xstore). Verde = lista, ámbar = aviso, rojo = anulando.
+function stMsg() {
+  if (ui.anula) return ["bad", "Anulando. Escanea el producto que vas a quitar. Esc para salir"];
+  if (!openShifts().length) return ["warn", "Caja cerrada. Se abre al cobrar la primera venta"];
+  if (!navigator.onLine) return ["warn", "Sin internet. Sigue vendiendo: se sube solo cuando vuelva"];
+  if (ui.done) return ["ok", "Venta terminada. Escanea el siguiente producto"];
+  return ["ok", DB.cart.items.length ? "Escanea otro producto o cobra con F9 o F10" : "Caja lista. Escanea el primer producto"];
+}
+function stPaint() {
+  const el = $("#stmsg"); if (!el) return;
+  const [c, t] = stMsg(); if (el.textContent === t && el.classList.contains(c)) return;
+  el.className = "msg " + c; el.textContent = t;
+}
 function paintCart() {
   const el = $("#cart"); if (!el) return;
   const t = DB.cart, T = cartTotals(), lines = T.lines, cobra = can("cobrar"), c = cli(t.client), doc = t.doc || DB.cfg.docDef || "NV";
   // Tras cobrar, si la caja pasó a un ticket en espera, «¡Vendido!» se sigue viendo hasta que se escanea algo o se sigue.
   if (lines.length && !(ui.doneTk === t && t.items.length === ui.doneN)) ui.done = null;
   const bar = $("#cartbar");
+  if (!(ui.done && saleById(ui.done))) ui.done = null;
+  stPaint();
   if (ui.done && saleById(ui.done)) { const h = doneHtml(saleById(ui.done)); if (el._gh !== h) { el.innerHTML = h; el._gh = h; } if (bar) bar.hidden = true; return; }
   ui.done = null;
   if (!lines.length) document.body.classList.remove("cart-open");
@@ -1492,7 +1509,7 @@ function paintCart() {
           <button class="docb" data-a="tkmenu" title="Comprobante, cliente y ticket">${doc === "NV" ? "Nota" : DOCS[doc]}<i>▾</i></button>
         </div>
       </div>
-      <div class="lines">${lines.length ? `<div class="lh" aria-hidden="true"><span>Cant.</span><span>Producto</span><span>P. unit.</span><span>Importe</span><span></span></div>` + lines.map(({ l, r }) => { const k = lineKey(l.id, l.pres); return `<div class="ln ${ui.sel === k ? "sel" : ""} ${fresh === k ? "fresh" : ""}${r.unit === "kg" ? " kg" : l.qty === 1 ? " q1" : ""}" data-a="sel" data-k="${k}">
+      <div class="lines">${lines.length ? `<div class="lh" aria-hidden="true"><span>Cant.</span><span>Producto</span><span>P. unit.</span><span>Importe</span><span></span></div>` + lines.map(({ l, r }) => { const k = lineKey(l.id, l.pres); return `<div class="ln ${ui.sel === k ? "sel" : ""} ${fresh === k ? "fresh" : ""}${r.unit === "kg" ? " kg" : l.qty === 1 ? " q1" : ""}${r.name.length > 21 ? " nl" : ""}${r.name.length > 30 ? " nx" : ""}${fmtQ(l.qty).length > 4 ? fmtQ(l.qty).length > 5 ? " ql qx" : " ql" : ""}" data-a="sel" data-k="${k}">
         <span class="qc step"><button class="sb" data-a="dec" data-k="${k}" aria-label="Quitar uno">−</button><button class="qv num" data-a="qedit" data-k="${k}" aria-label="Cambiar cantidad">${fmtQ(l.qty)}${r.unit === "kg" ? `<small class="qu"> kg</small>` : ""}</button><button class="sb" data-a="inc" data-k="${k}" aria-label="Agregar uno">+</button></span>
         <span class="nm">${r.p ? pimg(r.p, "lim") : ""}<span><b>${esc(r.name)}</b>${r.code ? `<small>Cód. ${esc(r.code)}</small>` : ""}</span></span>
         <button class="pu num ${l.pr != null || r.tier ? "chg" : ""}" data-a="lprice" data-k="${k}" title="${r.tier ? (r.tn === "oferta" ? "Precio de oferta" : r.tn === "pack" ? "Promo " + tierName(r) : "Precio por mayor") : "Cambiar precio"}">${cuS(money(r.price))}${r.unit === "kg" ? "<small>/kg</small>" : r.tier ? `<small>${tierTag(r)}</small>` : ""}</button>
@@ -1932,6 +1949,7 @@ function submitCode(raw) {
 function anulaMark() {
   const b = $(".sbox"), q = $("#q"); if (b) b.classList.toggle("anula", !!ui.anula);
   if (q) { q.placeholder = qPh(); if (ui.anula) q.focus(); }
+  stPaint();
 }
 function anulaKey() {
   const q = $("#q"), v = q ? q.value.trim() : "";
