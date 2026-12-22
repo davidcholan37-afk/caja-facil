@@ -1443,31 +1443,50 @@ function paintTickets() {
 // «S/ » en su propia etiqueta (`.cu`): en la caja «Kroger» (PC, tema claro) el ticket va sin «S/» en cada línea, como un recibo.
 const cuS = (t) => t.replace(/^S\/ /, '<i class="cu">S/ </i>');
 const nItems = (n) => `${n} ${n === 1 ? "producto" : "productos"}`;
-// Ticket vacío: el letrero de la tienda en 3D (David, 17 dic 2026: «algo más 3D… como el logo de la franja del Minimarket
-// Don Lucho»). Es el letrero rojo de la franja de arriba (canasta, tipo de negocio y nombre) hecho caja: cara de adelante,
-// de atrás y 4 cantos. Solo se ve en PC con tema claro (CSS); en lo demás sigue el dibujo de siempre.
+// Ticket vacío: el letrero de la tienda como los de los súper de EE. UU. (David, 22 dic 2026: «una mejora muy buena… que se vea
+// profesional, investiga cómo se ven los de Estados Unidos y cópiate»): letras corpóreas («channel letters») sobre el panel rojo que
+// se encienden por dentro. Solo se ve en PC con tema claro (CSS); en lo demás sigue el dibujo de siempre.
 function celSign() {
-  const n = String((DB.biz && DB.biz.name) || "Caja Fácil").trim(), k = TB_KIND.exec(n), L = (k ? k[2] : n).length;
-  return `<span class="celg" aria-hidden="true"><b class="cl3"><i class="clf"><i class="clb"></i><b class="cln" data-l="${L > 16 ? 3 : L > 11 ? 2 : 1}">${tbNom(n)}</b><i class="clsh"></i></i><i class="clr"><i class="clb"></i></i><i class="cle ce1"></i><i class="cle ce2"></i><i class="cle ce3"></i><i class="cle ce4"></i></b><i class="cls"></i></span>`;
+  const n = String((DB.biz && DB.biz.name) || "Caja Fácil").trim(), k = TB_KIND.exec(n), t = k ? k[2] : n, L = t.length;
+  const off = (L > 16 ? [t] : [...t]).map((x) => `<i class="cll">${esc(x)}</i>`).join("");
+  return `<span class="celg" aria-hidden="true"><i class="clh"></i><b class="cl0"><i class="cle"></i><b class="cl3"><b class="clf"><i class="clw"><i class="clsh"></i></i>`
+    + `<b class="clk"><img class="clp" alt=""><img class="clp" alt=""><img class="clp" alt=""><i class="clb"></i></b>`
+    + `<b class="cln" data-l="${L > 16 ? 3 : L > 11 ? 2 : 1}">${k ? `<span class="tb-k">${esc(k[1])}</span>` : ""}<b class="clo"><i class="cly clg">${esc(t)}</i><i class="cly clt">${esc(t)}</i><i class="cly clz">${off}</i></b></b></b></b></b></span>`;
 }
-// Da una vuelta cada 9 s con la Web Animations API (solo transform/opacity: la mueve la tarjeta de video, sin recalcular la
-// pantalla) y entre vueltas queda quieto: quieto no gasta nada (una animación que «espera» sí pinta cada cuadro). No gira con
-// la pestaña escondida, mientras hay una ventana abierta (cobro) ni si el letrero no se ve. SÍ gira con «reducir movimiento»
-// de Windows y en el modo rápido (David, 17 dic 2026: en la NCR no giraba; «quiero que gire aunque esté bajo rendimiento»).
-const CEL_EZ = "cubic-bezier(.65,0,.35,1)", CEL_R = "rotateX(-14deg) rotateY(-26deg)";
+// Cada 12 s: caen 3 productos a la canasta (como los que entran al logo en la animación de Walmart de 2025), las letras se encienden
+// una por una y el letrero gira hacia el cliente con un brillo. Va por partes para que la PC mueva poco a la vez. Web Animations
+// API, solo transform/opacity, y quieto entre una y otra: quieto no gasta nada. No corre con la pestaña escondida, con una ventana
+// abierta (cobro) ni si el letrero no se ve. SÍ corre con «reducir movimiento» de Windows y en el modo rápido (David, 17 dic 2026:
+// en la NCR no giraba; «quiero que gire aunque esté bajo rendimiento»). Las fotos son las de `img.js` (sin ellas, solo la luz).
+const CEL_E = " translateX(calc(50% - 1px)) rotateY(90deg) translateX(50%)", CEL_P = [["palta", "pan", "naranja"], ["zanahoria", "queso", "limon"], ["choclo", "pollo", "jugo"], ["platano", "brocoli", "galleta"]];
+let celN = 0;
 function celGo() {
   const m = $("#modal");
   if (document.hidden || (m && !m.hidden)) return;
   const g = document.querySelector("#view .cart-empty .celg"); if (!g || !g.animate) return;
   if (g.checkVisibility ? !g.checkVisibility() : !g.offsetParent) return;
-  const s = g.querySelector(".cl3"), f = g.querySelector(".clf .clb"), sh = g.querySelector(".clsh"), so = g.querySelector(".cls");
-  if (!s || s.getAnimations().length) return;
-  s.animate([{ transform: `translateY(0) ${CEL_R}` }, { transform: "translateY(-12px) rotateX(-14deg) rotateY(154deg)", offset: 0.5 }, { transform: "translateY(0) rotateX(-14deg) rotateY(334deg)" }], { duration: 1800, easing: CEL_EZ });
-  so.animate([{ transform: "scaleX(1)", opacity: 1 }, { transform: "scaleX(.72)", opacity: 0.5, offset: 0.5 }, { transform: "scaleX(1)", opacity: 1 }], { duration: 1800, easing: CEL_EZ });
-  sh.animate([{ transform: "translateX(-140%) skewX(-18deg)" }, { transform: "translateX(560%) skewX(-18deg)" }], { duration: 750, delay: 1650, easing: "cubic-bezier(.3,0,.2,1)" });
-  f.animate([{ transform: "translateY(0)" }, { transform: "translateY(-9px)", offset: 0.35 }, { transform: "translateY(0)" }], { duration: 450, delay: 1750, easing: "cubic-bezier(.2,.7,.3,1)" });
+  const q = (s) => g.querySelector(s), s = q(".cl3"), z = q(".clz"); if (!s || !z || z.getAnimations().length) return;
+  const set = CEL_P[celN++ % CEL_P.length], ls = [...g.querySelectorAll(".cll")], fin = ls.length * 45 + 160, D = 880 + fin;
+  // 1) Se apaga y caen los productos; la canasta se hunde un poquito con cada uno.
+  q(".clg").animate([{ opacity: 1 }, { opacity: 0, offset: 0.12 }, { opacity: 0, offset: 0.64 }, { opacity: 1 }], { duration: 1400 });
+  g.querySelectorAll(".clp").forEach((im, i) => {
+    const u = IB(set[i]); if (!u) return; if (im.getAttribute("src") !== u) im.src = u;
+    const x = [-12, 11, -2][i], r = [-50, 40, -30][i];
+    im.animate([{ opacity: 0, transform: `translate(${x * 2}px,-146px) rotate(${r}deg)`, easing: "linear" }, { opacity: 1, transform: `translate(${x * 1.8}px,-128px) rotate(${r * 0.86}deg)`, offset: 0.16, easing: "cubic-bezier(.5,0,.9,.6)" },
+      { opacity: 1, transform: `translate(${x * 0.5}px,-10px) rotate(${r * 0.1}deg)`, offset: 0.86, easing: "linear" }, { opacity: 1, transform: "translate(0,12px) rotate(0deg) scale(.5)" }], { duration: 460, delay: 80 + i * 220 });
+    q(".clb").animate([{ transform: "translateY(0) scaleY(1)" }, { transform: "translateY(4px) scaleY(.93)", offset: 0.3 }, { transform: "translateY(0) scaleY(1)" }], { duration: 220, delay: 510 + i * 220, easing: "cubic-bezier(.23,1,.32,1)" });
+  });
+  z.animate([{ opacity: 0 }, { opacity: 1, offset: 160 / D }, { opacity: 1 }], { duration: D });
+  // 2) Las letras se encienden una por una y el letrero, ya prendido, gira hacia el cliente y vuelve, con un brillo que cruza el
+  // panel. Se arma recién aquí (y no todo junto al empezar) para que en una PC lenta no se junte el trabajo en un solo cuadro.
+  setTimeout(() => {
+    if (!g.isConnected) return;
+    ls.forEach((l, i) => l.animate([{ opacity: 1 }, { opacity: 1, offset: (i * 45) / (fin + 200) }, { opacity: 0, offset: (i * 45 + 100) / (fin + 200) }, { opacity: 0 }], { duration: fin + 200 }));
+    [[s, ""], [q(".cle"), CEL_E]].forEach(([x, e]) => x.animate([-26, -3, -26].map((a, i) => ({ transform: `rotateY(${a}deg)${e}`, offset: [0, 0.45, 1][i], easing: "cubic-bezier(.65,0,.35,1)" })), { duration: 1150, delay: 400 }));
+    q(".clsh").animate([{ transform: "translateX(-140%) skewX(-18deg)" }, { transform: "translateX(620%) skewX(-18deg)" }], { duration: 750, delay: 600, easing: "cubic-bezier(.3,0,.2,1)" });
+  }, 850);
 }
-setInterval(celGo, 9000);
+setInterval(celGo, 12000);
 // Mensaje para el cajero en la franja de abajo: dice cómo está la caja y qué toca hacer (David, 21 dic 2026: «investiga las cajas
 // de EE. UU. y cópiate»; sale del «Focus Bar» y la «Status Bar» de Oracle Xstore). Verde = lista, ámbar = aviso, rojo = anulando.
 function stMsg() {
