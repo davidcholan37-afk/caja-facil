@@ -316,7 +316,7 @@ function paintNav() {
 }
 function go(tab) {
   if (!tabOk(tab)) { if (REM) return remNo(); toast("Tu usuario no tiene acceso a esa sección"); tab = "venta"; }
-  ui.tab = tab; document.body.classList.remove("cart-open"); render(); window.scrollTo(0, 0);
+  ui.hj = null; ui.tab = tab; document.body.classList.remove("cart-open"); render(); window.scrollTo(0, 0); // la hoja a medias queda guardada en este equipo
 }
 const VIEWS = {};
 function render() {
