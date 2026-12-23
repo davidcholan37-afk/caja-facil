@@ -32,14 +32,14 @@ VIEWS.pers = function viewPers(v) {
   const row = (w) => {
     const p = stPend(w), sub = [w.role ? esc(w.role) : "", stSueldo(w), stPagado(stLast(w))].filter(Boolean).join(" · ");
     return `<div class="card pvrow strow" data-n="${esc(norm(w.name + " " + (w.role || "") + " " + (w.phone || "")))}">
-      <button class="pvopen" data-a="stopen" data-id="${w.id}" aria-label="Ver a ${esc(w.name)}"><span class="pvav" style="background:${pvCol(w.name)}">${esc(pvIni(w.name))}</span><span class="pvnm"><b>${esc(w.name)}</b><small>${sub}</small></span></button>
+      <button class="pvopen" data-a="stopen" data-id="${w.id}" aria-label="Ver a ${esc(w.name)}"><span class="pvav" style="background:${pvCol(w.name)}">${esc(pvIni(w.name))}</span><span class="pvnm"><b>${esc(w.name)}</b><small>${sub}</small></span></button>${mkC("car", w.role ? esc(w.role) : "—")}${mkC("sue", stSueldo(w) || "—")}
       <div class="pvsal"><b class="num ${p > 0 ? "debe" : "cero"}">${p > 0 ? money(p) : "—"}</b><small>${p > 0 ? "adelantos" : "sin adelantos"}</small></div>
       <div class="pvacts"><button class="pvb abo" data-a="stadv" data-id="${w.id}">${pvI("abono")}Adelanto</button><button class="pvb pay" data-a="stpay" data-id="${w.id}">${pvI("pay")}Pagar</button></div></div>`;
   };
   v.innerHTML = `<div class="ph"><h1>Personal</h1><button class="btn sm" data-a="stnew">${svg("plus", "bi")}Nuevo trabajador</button></div>
     ${list.length ? `<div class="pvsum stsum"><div class="card pvs"><small>Trabajadores</small><b class="num">${list.length}</b></div><div class="card pvs"><small>Pagado este mes</small><b class="num">${money(pagado)}</b></div><div class="card pvs ${pend > 0 ? "big" : ""}"><small>Adelantos por descontar</small><b class="num">${money(pend)}</b></div></div>
     <div class="pvtools"><label class="pvq">${pvI("srch")}<input type="search" id="stq" placeholder="Buscar trabajador…" value="${esc(ui.stq || "")}" autocomplete="off" aria-label="Buscar trabajador"></label></div>
-    <div id="stlist" class="stlist">${list.map(row).join("")}<p class="muted pvnone" id="stnone" hidden>No hay trabajadores así.</p></div>`
+    ${mkHead("mk-pers", ["Trabajador", "Cargo", "Sueldo", "Adelantos S/", ""])}<div id="stlist" class="stlist">${list.map(row).join("")}<p class="muted pvnone" id="stnone" hidden>No hay trabajadores así.</p></div>`
       : `<div class="empty"><h2>Aún no tienes personal</h2><p>Agrega a quienes trabajan contigo para anotar sus adelantos y lo que les pagas. Lo que pagues con la plata de la caja baja el efectivo que debe haber.</p><button class="btn" data-a="stnew">Agregar trabajador</button></div>`}`;
   const q = $("#stq"); if (q) { q.oninput = () => { ui.stq = q.value; stFilter(); }; stFilter(); }
 };
@@ -110,7 +110,7 @@ function stUpd() {
 }
 act({
   stback: () => { ui.st = null; render(); },
-  stopen: (el) => { ui.st = el.dataset.id; render(); window.scrollTo(0, 0); },
+  stopen: (el) => { ui.st = el.dataset.id; render(); mkTop(); },
   stnew: () => staffForm(""),
   stedit: (el) => staffForm(el.dataset.id),
   stsave: (el) => {

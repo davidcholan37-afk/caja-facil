@@ -328,6 +328,11 @@ setInterval(celGo, 12000);
 // Mensaje para el cajero en la franja de abajo: dice cómo está la caja y qué toca hacer (David, 21 dic 2026: «investiga las cajas
 // de EE. UU. y cópiate»; sale del «Focus Bar» y la «Status Bar» de Oracle Xstore). Verde = lista, ámbar = aviso, rojo = anulando.
 function stMsg() {
+  if (ui.pay && ui.mk === "pay") { // qué toca hacer en el cobro
+    const m = ui.pay.method;
+    return ["ok", ui.pay.split ? "Anota con qué paga cada parte" : m === "yape" || m === "plin" ? `Pide el ${METHODS[m]}. Cuando llegue, aprieta Enter` : m === "efectivo" ? "Enter si paga exacto, o toca el billete que te dio" : m === "credito" ? (cli(DB.cart.client) ? "Enter para anotarlo en su cuenta" : "Elige a qué cliente le fías") : "Pasa la tarjeta en el POS. Cuando apruebe, aprieta Enter"];
+  }
+  if (ui.tab !== "venta") return mkMsg();
   if (ui.anula) return ["bad", "Anulando. Escanea el producto que vas a quitar. Esc para salir"];
   if (!openShifts().length) return ["warn", "Caja cerrada. Se abre al cobrar la primera venta"];
   if (!navigator.onLine) return ["warn", "Sin internet. Sigue vendiendo: se sube solo cuando vuelva"];
@@ -337,7 +342,9 @@ function stMsg() {
 function stPaint() {
   const el = $("#stmsg"); if (!el) return;
   const [c, t] = stMsg(); if (el.textContent === t && el.classList.contains(c)) return;
-  el.className = "msg " + c; el.textContent = t;
+  // Solo se cambia lo que cambió y el texto por dentro: poner un texto nuevo con textContent hacía recalcular toda la pantalla.
+  if (el.className !== "msg " + c) el.className = "msg " + c;
+  if (el.firstChild) el.firstChild.nodeValue = t; else el.textContent = t;
 }
 function paintCart() {
   const el = $("#cart"); if (!el) return;
@@ -366,7 +373,7 @@ function paintCart() {
           <button class="docb" data-a="tkmenu" title="Comprobante, cliente y ticket">${doc === "NV" ? "Nota" : DOCS[doc]}<i>▾</i></button>
         </div>
       </div>
-      <div class="lines">${lines.length ? `<div class="lh" aria-hidden="true"><span>Cant.</span><span>Producto</span><span>P. unit.</span><span>Importe</span><span></span></div>` + lines.map(({ l, r }) => { const k = lineKey(l.id, l.pres); return `<div class="ln ${ui.sel === k ? "sel" : ""} ${fresh === k ? "fresh" : ""}${r.unit === "kg" ? " kg" : l.qty === 1 ? " q1" : ""}${r.name.length > 21 ? " nl" : ""}${r.name.length > 30 ? " nx" : ""}${fmtQ(l.qty).length > 4 ? fmtQ(l.qty).length > 5 ? " ql qx" : " ql" : ""}" data-a="sel" data-k="${k}">
+      <div class="lines">${lines.length ? `<div class="lh" aria-hidden="true"><span>Cant.</span><span>Producto</span><span>P. unit.</span><span>Importe</span><span></span></div>` + lines.map(({ l, r }) => { const k = lineKey(l.id, l.pres); return `<div class="ln ${ui.sel === k ? "sel" : ""} ${fresh === k ? "fresh" : ""}${r.unit === "kg" ? " kg" : l.qty === 1 ? " q1" : ""}${r.name.length > 21 ? " nl" : ""}${r.name.length > 30 ? " nx" : ""}${fmtQ(l.qty).length > 4 ? fmtQ(l.qty).length > 5 ? " ql qx" : " ql" : ""}${money(r2(r.price * l.qty)).length > 9 ? " al" : ""}" data-a="sel" data-k="${k}">
         <span class="qc step"><button class="sb" data-a="dec" data-k="${k}" aria-label="Quitar uno">−</button><button class="qv num" data-a="qedit" data-k="${k}" aria-label="Cambiar cantidad">${fmtQ(l.qty)}${r.unit === "kg" ? `<small class="qu"> kg</small>` : ""}</button><button class="sb" data-a="inc" data-k="${k}" aria-label="Agregar uno">+</button></span>
         <span class="nm">${r.p ? pimg(r.p, "lim") : ""}<span><b>${esc(r.name)}</b>${r.code ? `<small>Cód. ${esc(r.code)}</small>` : ""}</span></span>
         <button class="pu num ${l.pr != null || r.tier ? "chg" : ""}" data-a="lprice" data-k="${k}" title="${r.tier ? (r.tn === "oferta" ? "Precio de oferta" : r.tn === "pack" ? "Promo " + tierName(r) : "Precio por mayor") : "Cambiar precio"}">${cuS(money(r.price))}${r.unit === "kg" ? "<small>/kg</small>" : r.tier ? `<small>${tierTag(r)}</small>` : ""}</button>
@@ -539,16 +546,17 @@ function paintPay() {
   else if (p.method === "efectivo") body = `<div class="bills"><button class="bill exact" data-a="cashgo" data-v="${due}" data-enter><small>Exacto</small><b class="num">${money(due)}</b><em>Sin vuelto</em></button>${cashOpts(due).map((v) => `<button class="bill ${billCls(v)}" data-a="cashgo" data-v="${v}"><small>${BILLS.includes(v) ? "Billete" : "Paga con"}</small><b class="num">S/ ${v}</b><em class="num">Vuelto ${money(r2(v - due))}</em></button>`).join("")}</div>
       ${p.other ? `<div class="other"><label class="fld"><span>Otro monto</span><input class="inp num big" id="recv" data-in="recv" inputmode="decimal" enterkeyhint="done" placeholder="${due.toFixed(2)}" value="${esc(p.recv)}" ${p.recv === "" ? "autofocus" : ""}></label><div class="vuelto" id="vuelto"></div></div>
       <button class="btn lg" id="payok" data-a="payok">Cobrar en efectivo</button>` : `<button class="link" data-a="payother" style="margin:0 0 6px">Paga con otro monto</button>`}`;
-  else if (p.method === "yape" || p.method === "plin") body = `${payTo(p.method)}<button class="btn lg go ${p.method}" id="payok" data-a="payok">Ya llegó el ${METHODS[p.method]}: cobrar ${money(due)}</button>`;
+  else if (p.method === "yape") body = `${yqPay(due)}<button class="btn lg go yape" id="payok" data-a="payok"><span>Ya llegó, cobrar <span class="ymt">${money(due)}</span></span><kbd class="yent">Enter</kbd></button>`;
+  else if (p.method === "plin") body = `${payTo(p.method)}<button class="btn lg go ${p.method}" id="payok" data-a="payok">Ya llegó el ${METHODS[p.method]}: cobrar ${money(due)}</button>`;
   else if (p.method === "credito") body = `${creditBlock()}<button class="btn lg" id="payok" data-a="payok" ${c ? "" : "disabled"}>Anotar ${money(due)} al crédito</button>`;
   else body = `<label class="fld"><span>${p.method === "tarjeta" ? "Pasa la tarjeta en tu POS. N° de operación (opcional)" : p.method === "bcp" ? "Cobra con BCP. N° de operación (opcional)" : p.method === "culqi" ? "Cobra con Culqi (enlace, QR o POS). N° de operación (opcional)" : "N° de operación de la transferencia (opcional)"}</span><input class="inp" id="pref" value="${esc(p.ref)}" placeholder="Ej: 004512" autocomplete="off" autofocus></label>
       <button class="btn lg${p.method === "culqi" || p.method === "bcp" ? " go " + p.method : ""}" id="payok" data-a="payok">Cobrar ${money(due)} con ${p.method === "culqi" || p.method === "bcp" ? METHODS[p.method] : METHODS[p.method].toLowerCase()}</button>`;
-  openModal(`${payRcHtml()}<div class="payhead"><div class="paytot"><span>A cobrar</span><b class="num">${money(due)}</b>${p.pts ? `<small>Total ${money(total)} − puntos ${money(p.pts)}</small>` : ""}</div><span class="tag">${DOCS[doc]}${c ? " · " + esc(c.name) : ""}</span></div>
+  openModal(`${payRcHtml()}<div class="payhead"><div class="paytot"><span>${p.method === "yape" && DB.cfg.yapeQr ? "Escanea y paga" : "A cobrar"}</span><b class="num">${money(due)}</b>${p.pts ? `<small>Total ${money(total)} − puntos ${money(p.pts)}</small>` : ""}</div><span class="tag">${DOCS[doc]}${c ? " · " + esc(c.name) : ""}</span></div>
     ${ptsBlock()}
     <div class="methods" role="tablist" aria-label="Medio de pago">${M.map((k) => `<button class="mth ${k} ${p.method === k ? "on" : ""}" role="tab" aria-selected="${p.method === k}" data-a="method" data-m="${k}" data-k="${KEYL[k]}"><span>${METHODS[k]}</span></button>`).join("")}</div>
     <div class="paybody">${body}</div>
-    <div class="payfoot"><button class="link" data-a="close">Volver</button><button class="link" data-a="split">Dividir pago <span class="kbd">F7</span></button></div>`, "paym");
-  ui.mk = "pay"; updPay();
+    <div class="payfoot"><button class="link" data-a="close">Volver</button><button class="link" data-a="split">Dividir pago <span class="kbd">F7</span></button></div>`, `paym pq m-${p.method}${p.method === "efectivo" && p.other ? " otro" : ""}`);
+  ui.mk = "pay"; updPay(); stPaint();
 }
 function splitCalc() {
   const total = payDue(), parts = ui.pay.parts;

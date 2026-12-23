@@ -94,11 +94,11 @@ function closeShiftUI(id) {
   const dig = (S.by.yape || 0) + (S.by.plin || 0) + (S.by.bcp || 0) + (S.by.culqi || 0) + (S.by.tarjeta || 0) + (S.by.transferencia || 0);
   openModal(`<div class="arqv"><h2>${tit}</h2><p class="muted">${esc(sh.un)} · abierta ${fmtDT(sh.t0)} · ${S.n === 1 ? "1 venta" : S.n + " ventas"}</p>
     <div class="cols2"><div>
-      ${ln("Caja inicial", sh.open)}${ln("+ Ventas en efectivo", S.by.efectivo || 0)}${S.abonosCash ? ln("+ Cobros de deudas", S.abonosCash) : ""}${S.ingresos ? ln("+ Otros ingresos", S.ingresos) : ""}${S.prov ? ln("− Proveedores", S.prov) : ""}${S.pers ? ln("− Personal", S.pers) : ""}${S.gastos ? ln("− Gastos", S.gastos) : ""}${S.retiros ? ln("− Retiros", S.retiros) : ""}${S.devol || S.anul ? ln("− Devoluciones y anulaciones", S.devol + S.anul) : ""}
+      ${cuentaCaja(sh).map(([t, a, sg, k], i) => ln(i ? `${sg < 0 ? "−" : "+"} ${t}` : "Caja inicial", a)).join("")}
       ${ln("Debe haber", S.expected, "strong")}${ln("Yape / Plin / BCP / tarjeta", dig)}${S.by.credito ? ln("Ventas al crédito", S.by.credito) : ""}
       <div class="arqsum"><span>Contaste</span><b class="num" id="arqtot">S/ 0.00</b></div>
       <div class="verdict" id="arqres" aria-live="polite"></div>
-      <button class="link arqver" data-a="arqver" id="arqverb">Ver lo que contaste</button>
+      <button class="link arqver" data-a="arqver" id="arqverb">Ver lo que contaste</button><button class="link arqver" data-a="arqpis" id="arqpib" hidden>¿Por qué no cuadra?</button>
       <div class="arqlist" id="arqlist" hidden></div>
     </div><div>
       <p class="muted sm" style="margin-bottom:4px">Cuenta billetes y monedas (o escribe el total abajo):</p>
@@ -107,7 +107,7 @@ function closeShiftUI(id) {
     </div></div>
     <label class="fld"><span>Observación (opcional)</span><input class="inp" id="cntn" maxlength="60"></label></div>
     <div class="btns h"><button class="btn sec" data-a="cntcancel">Cancelar</button><button class="btn" id="arqok" data-a="shclose" data-id="${sh.id}" data-enter disabled>${ok}</button></div>`, "wide");
-  ui.mk = "count"; ui.cnt.exp = S.expected; ui.cnt.ver = false; arqUpd();
+  ui.mk = "count"; ui.cnt.exp = S.expected; ui.cnt.ver = ui.cnt.pis = false; arqUpd();
 }
 // Pone al día lo contado, el resultado y la lista sin volver a dibujar la ventana (así no se pierde lo que se escribe).
 function arqUpd() {
@@ -117,10 +117,13 @@ function arqUpd() {
   const t = $("#arqtot"); if (t) t.textContent = money(any ? counted : 0);
   r.hidden = !any; r.className = "verdict " + (diff === 0 ? "ok" : diff < 0 ? "short" : "over");
   r.innerHTML = `<span>${diff === 0 ? "La caja cuadra" : diff < 0 ? "Falta dinero" : "Sobra dinero"}</span><b class="num">${diff === 0 ? "✓" : money(Math.abs(diff))}</b>`;
-  const L = $("#arqlist"), vb = $("#arqverb");
+  const L = $("#arqlist"), vb = $("#arqverb"), pb = $("#arqpib"), noc = any && Math.abs(diff) >= 0.05;
+  if (!noc) c.pis = false; if (pb) { pb.hidden = !noc; pb.textContent = c.pis ? "Ocultar pistas" : "¿Por qué no cuadra?"; }
   if (vb) vb.textContent = c.ver ? "Ocultar lo que contaste" : "Ver lo que contaste";
   if (L) {
-    L.hidden = !c.ver;
+    L.hidden = !c.ver && !c.pis; L.classList.toggle("hjp", !!c.pis);
+    if (c.pis) { const sh = DB.shifts.find((x) => x.id === c.id); L.innerHTML = `<ul>${pistasHtml(cajaPistas({ diff, yd: null, k: sh.d0, sh }).map((p) => ({ s: p.s, t: p.t })))}</ul>`; // sin «Ver venta»: abriría otra ventana y se perdería lo contado
+      if (b) b.disabled = !any; L.scrollIntoView({ block: "nearest" }); return; }
     const rows = DENOMS.filter((d) => c.q[d] > 0).map((d) => `<div><span>${c.q[d]} × ${denLbl(d)}</span><b class="num">${money(d * c.q[d])}</b></div>`).join("");
     L.innerHTML = rows || dir ? `${rows}${dir && rows && r2(countTotal(c.q)) !== counted ? `<div class="muted"><span>Escribiste el total a mano</span><b class="num">${money(counted)}</b></div>` : ""}${!rows && dir ? `<div><span>Escribiste el total</span><b class="num">${money(counted)}</b></div>` : ""}<div class="tot"><span>Total contado</span><b class="num">${money(counted)}</b></div>` : `<p class="muted sm">Todavía no contaste nada.</p>`;
   }
@@ -158,41 +161,69 @@ function zHtml(z) {
 }
 
 /* ---------- pantalla de caja ---------- */
-// «Ventas del día»: total grande, barra con lo que entró por cada medio y cada medio con su logo o ícono.
-function cajaDia(T) {
+// David, 22 dic 2026: «investiga cómo se ven los de los supermercados de Estados Unidos y cópiate, muy innovador y muy sistemático».
+// De Toast: el cierre es una lista de pasos y cada uno se marca con ✓ al terminar. De Oracle Xstore: la tabla con lo que debe haber,
+// lo contado y la diferencia de cada caja. De arriba a abajo: 4 números · los pasos del cierre y la cuenta del cajón · ventas por
+// medio y cajas del día · movimientos · cómo cuadró la semana. Las acciones son las mismas de siempre.
+const cjDif = (d) => (d === 0 ? `<i class="cjt ok">cuadra</i>` : `<i class="cjt ${d < 0 ? "short" : "over"}">${d < 0 ? "falta" : "sobra"} ${money(Math.abs(d))}</i>`);
+function cajaMedios(T, sales) {
+  const n = {}; sales.forEach((s) => paysOf(s).forEach((p) => { n[p.m] = (n[p.m] || 0) + 1; }));
   const rows = ["efectivo", "yape", "plin", "bcp", "culqi", "tarjeta", "transferencia", "credito", "puntos"]
-    .filter((m) => T.by[m] || ["efectivo", "yape", "plin"].includes(m))
-    .map((m) => ({ m, amt: (m === "yape" ? T.yapeAll : T.by[m]) || 0 }));
-  const sum = rows.reduce((a, r) => a + r.amt, 0);
-  const pct = (a) => (sum > 0 ? Math.round((a / sum) * 100) : 0);
-  return `<div class="vdtop"><h2>Ventas del día</h2><div class="vdtot"><b class="num">${money(T.sales)}</b><span>${T.n === 1 ? "1 venta" : `${T.n} ventas`}</span></div></div>
-    ${sum > 0 ? `<div class="vdbar" role="img" aria-label="${rows.filter((r) => r.amt > 0).map((r) => `${METHODS[r.m]} ${pct(r.amt)}%`).join(", ")}">${rows.filter((r) => r.amt > 0).map((r) => `<i class="m-${r.m}" style="width:${((r.amt / sum) * 100).toFixed(2)}%"></i>`).join("")}</div>` : ""}
-    <div class="vdrows">${rows.map((r) => `<div class="vdr${r.amt ? "" : " cero"}"><i class="pmi m-${r.m}" aria-hidden="true"></i><span class="vdn">${METHODS[r.m]}${r.m === "yape" && T.yapeMan ? `<small>${money(T.yapeMan)} anotados a mano</small>` : ""}</span>${sum > 0 && r.amt ? `<span class="vdp">${pct(r.amt)}%</span>` : ""}<b class="num">${money(r.amt)}</b></div>`).join("")}</div>`;
+    .map((m) => ({ m, n: n[m] || 0, amt: (m === "yape" ? T.yapeAll : T.by[m]) || 0 })).filter((r) => r.amt || r.m === "efectivo" || r.m === "yape");
+  const sum = rows.reduce((a, r) => a + r.amt, 0), pct = (a) => (sum > 0 ? Math.round((a / sum) * 100) : 0);
+  return `<div class="cjtb md"><div class="hd"><span>Medio</span><span>Ventas</span><span>%</span><span>Monto</span></div>${rows.map((r) => `<div class="tr${r.amt ? "" : " cero"}"><span class="cjm"><i class="pmi m-${r.m}" aria-hidden="true"></i><b>${METHODS[r.m]}${r.m === "yape" && T.yapeMan ? `<small>${money(T.yapeMan)} anotados a mano</small>` : ""}</b></span><span class="num">${r.n}</span><span class="cjp"><i class="m-${r.m}" style="width:${pct(r.amt)}%"${r.amt ? "" : " hidden"}></i><em class="num">${pct(r.amt)}%</em></span><b class="num">${money(r.amt)}</b></div>`).join("")}
+    <div class="tr tt"><span>Total</span><span class="num">${T.n}</span><span></span><b class="num">${money(T.sales)}</b></div></div>
+    ${[[T.abonos, "Cobros de deudas", money(T.abonos)], [T.ret, "Devoluciones", "− " + money(T.ret)], [T.voids, "Ventas anuladas", T.voids]].filter((x) => x[0]).map((x) => `<div class="hjk"><span>${x[1]}</span><b class="num">${x[2]}</b></div>`).join("")}`;
 }
-
+// Los pasos del cierre: qué ya está, qué toca ahora y qué falta.
+function cajaPasos({ k, today, mine, shifts, z, T }) {
+  const ab = shifts.filter((s) => !s.t1), ce = shifts.filter((s) => s.t1), hay = shifts.length > 0, hi = REM ? null : hojaInfo(k), bo = REM || !can("cierre") ? null : hjBorrador(k), P = [];
+  const p1 = mine || ab[0] || shifts[0];
+  P.push({ ok: hay, now: !hay && today, t: hay ? (mine ? (REM ? `Caja abierta · ${esc(mine.un)}` : "Tu caja está abierta") : ab.length ? "Caja abierta" : "Se abrió la caja") : REM ? "Su caja está cerrada" : "Abrir la caja",
+    d: hay ? `${hhmm(p1.t0)} · ${esc(p1.un)} · sencillo ${money(p1.open)}${mine ? ` <button class="hjl" data-a="shopenedit" data-id="${mine.id}">${mine.open ? "Cambiar" : "Anotar sencillo"}</button>` : ""}` : today ? (REM ? "Se abre sola con su primera venta, o ábrela aquí con el sencillo del cajón." : "Pon el sencillo del cajón y empieza a cobrar.") : "Nadie abrió caja este día.",
+    b: today && !mine ? `<button class="cjb ${hay ? "" : "go"}" data-a="shopen">Abrir caja</button>` : "" });
+  if (!REM && can("cierre")) P.push({ ok: !!hi && !bo, op: 1, now: !!bo, t: "Pasar la hoja del día", d: bo ? `Te falta terminar: ${bo.n === 1 ? "1 anotación escrita" : `${bo.n} anotaciones escritas`}, sin registrar.` : hi ? `${hi.n === 1 ? "1 anotación" : hi.n + " anotaciones"} a las ${hhmm(hi.t)}` : "Solo si alguien anotó en papel: ventas, pagos, retiros y fiados.",
+    b: hay && !isLocked(k) && !hjArchivado(k) ? `<button class="cjb ${bo ? "go" : ""}" data-a="hoja">${bo ? "Seguir" : hi ? "Pasar otra" : "Pasar la hoja"}</button>` : "" });
+  const mio = !!mine, difs = r2(ce.reduce((a, s) => a + (s.diff || 0), 0));
+  P.push({ ok: hay && !ab.length, now: !!ab.length && !bo, t: hay && !ab.length ? "Caja contada" : "Contar y cerrar", d: hay && !ab.length ? `Contaron ${money(r2(ce.reduce((a, s) => a + (s.counted || 0), 0)))} · ${cjDif(difs)}` : mio ? "Cuenta los billetes y monedas: la caja te dice si cuadra." : ab.length ? `Falta cerrar la caja de ${ab.map((s) => esc(s.un)).join(", ")}.` : "Se cuenta el efectivo en la noche.",
+    b: mio ? `<button class="cjb go" data-a="cerrardia">${svg("lock", "bi")}Cerrar caja del día</button><button class="cjb" data-a="shturno" data-id="${mine.id}">${svg("swap", "bi")}Cambiar turno</button>` : ab.length && can("cierre") ? ab.slice(0, 2).map((s) => `<button class="cjb go" data-a="shcount" data-id="${s.id}">Contar la caja de ${esc(s.un)}</button>`).join("") : "" });
+  const lista = !z && !ab.length && (hay || (!today && T.n > 0));
+  if (can("cierre") || z || lista) P.push({ ok: !!z, now: lista && !bo, t: z ? "Día cerrado" : "Cierre del día (Z)", d: z ? `Z N° ${pad(z.z, 4)} · ${esc(z.un)} · ${hhmm(z.t)}` : lista ? "Todas las cajas están contadas." : "Se hace solo al cerrar la última caja.",
+    b: z ? `<button class="cjb" data-a="zprint" data-id="${z.id}">${svg("print", "bi")}Imprimir Z</button>` : lista && (today || can("cierre")) ? `<button class="cjb go" data-a="${today ? "cerrardia" : "zclose"}">${svg("lock", "bi")}Cerrar caja del día</button>` : "" });
+  return `<ol class="cjps">${P.map((p, i) => `<li class="${p.ok ? "ok" : p.now ? "now" : ""}${p.b.split("<button").length > 2 ? " b2" : ""}"><i class="num" aria-hidden="true">${p.ok ? "✓" : i + 1}</i><div><b>${p.t}${p.op && !p.ok && !p.now ? `<em>opcional</em>` : ""}</b><span>${p.d}</span></div>${p.b ? `<div class="cjbs">${p.b}</div>` : ""}</li>`).join("")}</ol>`;
+}
+// Cómo cuadró cada día, como el registro de «over/short» de las cajas de EE. UU.: la barra sale del centro, a la izquierda lo que
+// faltó y a la derecha lo que sobró. Así se ve de un vistazo si se repite.
+function cajaSemana(k) {
+  const D = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"], hoy = dkey(), ult = addD(k, 3) > hoy ? hoy : addD(k, 3);
+  const L = Array.from({ length: 7 }, (_, i) => addD(ult, i - 6)).map((d) => { const c = DB.shifts.filter((s) => s.d0 === d), ce = c.filter((s) => s.t1), df = r2(ce.reduce((a, s) => a + (s.diff || 0), 0)); return { d, df, st: !c.length ? "no" : !ce.length ? "ab" : df === 0 ? "ok" : df < 0 ? "short" : "over" }; });
+  const max = Math.max(20, ...L.map((x) => Math.abs(x.df))), con = L.filter((x) => x.st !== "no" && x.st !== "ab"), tot = r2(con.reduce((a, x) => a + x.df, 0));
+  return `<div class="cjsm">${L.map((x) => `<button class="${x.st}${x.d === k ? " on" : ""}" data-a="cjdia" data-k="${x.d}" aria-label="${dmy(x.d)}"${x.d === k ? ` aria-current="date"` : ""}><span>${x.d === hoy ? "hoy" : D[pk(x.d).getDay()]} ${+x.d.slice(8)}</span><i><em style="width:${x.st === "short" || x.st === "over" ? Math.max(3, Math.round((Math.abs(x.df) / max) * 50)) : 0}%"></em></i><b class="num">${x.st === "no" ? "sin caja" : x.st === "ab" ? "abierta" : x.st === "ok" ? "✓ cuadra" : (x.df < 0 ? "falta " : "sobra ") + money(Math.abs(x.df))}</b></button>`).join("")}</div>${con.length > 1 ? `<p class="cjv">En ${con.length} días cerrados ${tot === 0 ? "la caja cuadra" : `${tot < 0 ? "faltan" : "sobran"} ${money(Math.abs(tot))} en total`}.</p>` : ""}`;
+}
+const CJ_MAX = 8;
 VIEWS.caja = function viewCash(v) {
+  if (ui.hj) return hojaView(v);
   // A distancia la caja abierta es la del cajero de la tienda (no la de este equipo).
   const k = ui.date, T = dayTotals(k), mine = REM ? openShifts().sort((a, b) => a.t0 - b.t0)[0] || null : curShift(), today = k === dkey();
-  const shifts = DB.shifts.filter((s) => s.d0 === k || (!s.t1 && today)).filter((s, i, a) => a.indexOf(s) === i).sort((a, b) => a.t0 - b.t0);
-  const moves = DB.moves.filter((m) => m.date === k).sort((a, b) => b.t - a.t);
-  const z = DB.closes.find((x) => x.date === k), others = shifts.filter((s) => !s.t1 && (REM ? s !== mine : s.u !== ui.user));
-  const MS = mine ? shiftSummary(mine) : null;
-  v.innerHTML = `<div class="ph"><h1>Caja</h1>${can("caja") ? `<div class="row wrap"><button class="btn sec sm" data-a="mv" data-t="gasto">Gasto</button><button class="btn sec sm" data-a="mv" data-t="yape">Anotar Yapes</button><button class="btn sec sm" data-a="cajamas">Más</button></div>` : ""}</div>
-    <div class="datebar"><button data-a="dstep" data-d="-1" aria-label="Día anterior">‹</button><label><span>${esc(fmtDate(k))}${!today ? ` · ${dmy(k)}` : ""}</span><input type="date" value="${k}" max="${dkey()}" data-in="date" aria-label="Elegir fecha"></label><button data-a="dstep" data-d="1" aria-label="Día siguiente" ${today ? "disabled" : ""}>›</button></div>
-    ${today && can("caja") ? `<div class="card shiftcard ${mine ? "open" : ""}">${mine ? `<div class="row sp wrap"><div><h2>${REM ? `Caja abierta · ${esc(mine.un)}` : "Tu caja está abierta"}</h2><p class="muted">Desde ${hhmm(mine.t0)} · ${REM ? "empezó" : "empezaste"} con ${money(mine.open)} <button class="link xs" data-a="shopenedit" data-id="${mine.id}">${mine.open ? "Cambiar" : "Anotar sencillo"}</button> · ${MS.n} ventas</p></div><div class="bigcash"><span>Efectivo que debe haber</span><b class="num">${money(MS.expected)}</b></div></div>
-      <div class="row wrap cjacts3" style="margin-top:12px"><button class="btn sec" data-a="shturno" data-id="${mine.id}">${svg("swap", "bi")}Cambiar turno</button><button class="btn" data-a="cerrardia">${svg("lock", "bi")}Cerrar caja del día</button></div>`
-      : `<div class="row sp wrap"><div><h2>${REM ? "Su caja está cerrada" : "Tu caja está cerrada"}</h2><p class="muted">${REM ? "Se abre sola con su primera venta, o ábrela aquí con el sencillo del cajón." : "Ábrela con el sencillo del cajón para empezar a cobrar."}</p></div><div class="row wrap cjacts3">${!z && shifts.length ? `<button class="btn sec" data-a="cerrardia">${svg("lock", "bi")}Cerrar caja del día</button>` : ""}<button class="btn" data-a="shopen">Abrir caja</button></div></div>`}${REM ? `<p class="muted sm" style="margin-top:10px">Ves la última copia que subió su caja. Lo que hagas aquí le llega en un minuto y allá se calcula con todas sus ventas.</p>` : ""}</div>` : ""}
-    <div class="cols stack"><div class="stack">
-      <div class="card vdia">${cajaDia(T)}
-        ${T.abonos ? `<div class="kv"><span>Cobros de deudas</span><span class="num">${money(T.abonos)}</span></div>` : ""}${T.ret ? `<div class="kv"><span>Devoluciones</span><span class="num">− ${money(T.ret)}</span></div>` : ""}${T.voids ? `<div class="kv"><span>Ventas anuladas</span><span class="num">${T.voids}</span></div>` : ""}</div>
-      <div class="card"><h2>Movimientos</h2>${moves.length ? moves.map((m) => `<div class="kv"><span>${hhmm(m.t)} · ${MOVE[m.type] ? MOVE[m.type][0] : m.type}${m.m && m.m !== "efectivo" ? ` (${METHODS[m.m]})` : ""}${m.note ? " · " + esc(m.note) : ""}<small class="muted"> · ${esc(m.u || "")}</small></span><span class="num">${(MOVE[m.type] || [0, 0])[1] < 0 ? "−" : "+"} ${money(m.amount)}${can("cierre") && !["abono", "devolucion", "anulacion"].includes(m.type) && !isLocked(m.date) ? ` <button class="link xs" data-a="mvdel" data-id="${m.id}" aria-label="Borrar movimiento">✕</button>` : ""}</span></div>`).join("") : `<p class="muted">Sin gastos, pagos ni ingresos anotados.</p>`}</div>
-    </div><div class="stack">
-      <div class="card"><h2>Cajas del día</h2>${shifts.length ? shifts.map((s) => { const S = s.t1 ? null : shiftSummary(s); return `<div class="kv click" data-a="liq" data-id="${s.id}"><span><b>${esc(s.un)}</b><small class="muted"> · ${hhmm(s.t0)}${s.t1 ? "–" + hhmm(s.t1) : " · abierta"}</small></span><span class="num">${s.t1 ? `${money(s.counted)} <span class="tag ${s.diff === 0 ? "" : s.diff < 0 ? "out" : "low"}">${s.diff === 0 ? "cuadra" : (s.diff < 0 ? "falta " : "sobra ") + money(Math.abs(s.diff))}</span>` : `${money(S.expected)} <span class="tag">abierta</span>`}</span></div>`; }).join("") : `<p class="muted">Nadie abrió caja este día.</p>`}
-        ${others.length && can("cierre") ? `<p class="muted sm" style="margin-top:8px">Como supervisor puedes cerrar una caja ajena tocándola.</p>` : ""}</div>
-      ${can("cierre") ? `<div class="card"><h2>Cerrar el día</h2>${z ? `<p>Cerrado por ${esc(z.un)} a las ${hhmm(z.t)} · Z N° ${pad(z.z, 4)}</p><div class="row wrap" style="margin-top:10px"><button class="btn sec" data-a="zprint" data-id="${z.id}">${svg("print", "bi")}Imprimir Z</button></div>`
-        : `<p class="muted" style="margin-bottom:10px">Resume ventas, comprobantes y cajas del día. ${shifts.some((s) => !s.t1) ? "<b>Primero cierren las cajas abiertas.</b>" : ""}</p><button class="btn" data-a="zclose" ${shifts.some((s) => !s.t1) || (!T.n && !shifts.length) ? "disabled" : ""}>Hacer cierre del día</button>`}</div>
-      <details class="card dtl"><summary>Cerrar el mes</summary><p class="muted" style="margin:10px 0">Al cerrar un mes, sus ventas ya no se pueden anular ni devolver.</p>${DB.periods.slice(-4).reverse().map((p) => `<div class="kv"><span>${esc(p.label)}</span><span class="num">${money(p.total)} <small class="muted">· ${p.n} ventas</small></span></div>`).join("")}<button class="btn sec sm" data-a="period" style="margin-top:8px">Cerrar un mes</button></details>` : ""}
-    </div></div>`;
+  const shifts = DB.shifts.filter((s) => s.d0 === k || (!s.t1 && today)).sort((a, b) => a.t0 - b.t0);
+  const moves = DB.moves.filter((m) => m.date === k).sort((a, b) => b.t - a.t), sales = DB.sales.filter((s) => s.date === k && !s.void);
+  const z = DB.closes.find((x) => x.date === k);
+  const foco = (today && mine) || shifts.filter((s) => !s.t1)[0] || shifts[shifts.length - 1] || null, exp = foco ? (foco.t1 ? foco.expected : shiftSummary(foco).expected) : 0;
+  // Una caja vieja con sus ventas ya archivadas: solo el total que se guardó al cerrarla.
+  const lin0 = foco ? cuentaCaja(foco) : [], lin = Math.abs(lin0.reduce((a, l) => a + l[1] * l[2], 0) - exp) < 0.005 ? lin0 : [];
+  const salio = r2(moves.reduce((a, m) => a - Math.min(0, cashEffect(m)), 0)), ver = ui.cjTodo ? moves : moves.slice(0, CJ_MAX);
+  const f1 = foco && foco.t1 ? `<div class="cjn ${foco.diff === 0 ? "ok" : foco.diff < 0 ? "short" : "over"}"><span>${foco.diff === 0 ? "La caja cuadró" : foco.diff < 0 ? "Faltó en la caja" : "Sobró en la caja"}</span><b class="num">${foco.diff === 0 ? money(foco.counted) : money(Math.abs(foco.diff))}</b></div>` : `<div class="cjn main"><span>${foco ? "Debe haber en el cajón" : "Caja cerrada"}</span><b class="num">${money(exp)}</b></div>`;
+  v.innerHTML = `<section class="cj"><header class="cjh"><h1>Caja</h1>
+      <div class="cjdt"><button data-a="dstep" data-d="-1" aria-label="Día anterior">‹</button><label><span>${esc(fmtDate(k))}${!today ? ` · ${dmy(k)}` : ""}</span><input type="date" value="${k}" max="${dkey()}" data-in="date" aria-label="Elegir fecha"></label><button data-a="dstep" data-d="1" aria-label="Día siguiente" ${today ? "disabled" : ""}>›</button></div>
+      ${can("caja") ? `<div class="cjac"><button class="cjb" data-a="mv" data-t="gasto">Gasto</button><button class="cjb" data-a="mv" data-t="retiro">Retiro</button><button class="cjb" data-a="mv" data-t="yape">Anotar Yapes</button><button class="cjb" data-a="cajamas">Más</button><button class="cjb cjlu" data-a="stluis"><i aria-hidden="true">L</i>Luis</button></div>` : ""}</header>
+    <div class="cjns">${f1}<div class="cjn"><span>Vendiste</span><b class="num">${money(T.sales)}</b><small>${T.n === 1 ? "1 venta" : T.n + " ventas"}</small></div><div class="cjn"><span>Yape</span><b class="num">${money(T.yapeAll)}</b></div><div class="cjn"><span>Salió del cajón</span><b class="num">${money(salio)}</b></div></div>
+    <div class="cjg"><div class="cjco"><section class="cjc"><h2>Cierre del día</h2>${can("caja") ? cajaPasos({ k, today, mine: today ? mine : null, shifts, z, T }) : `<p class="cjv">Tu usuario solo puede ver la caja.</p>`}${REM ? `<p class="cjv">Ves la última copia que subió su caja. Lo que hagas aquí le llega en un minuto y allá se calcula con todas sus ventas.</p>` : ""}</section>
+      <section class="cjc"><h2>Ventas por medio de pago</h2>${cajaMedios(T, sales)}</section>
+      <section class="cjc"><h2>Movimientos${moves.length ? `<small>${moves.length}</small>` : ""}</h2>${moves.length ? `<div class="cjtb mv"><div class="hd"><span>Hora</span><span>Movimiento</span><span>Medio</span><span>Monto</span><span></span></div>${ver.map((m) => { const sg = (MOVE[m.type] || [0, 0])[1] < 0, d = esc(m.note || ""); return `<div class="tr ${sg ? "sale" : ""}"><span class="num">${hhmm(m.t)}</span><span><b>${MOVE[m.type] ? MOVE[m.type][0] : esc(m.type)}${m.hoja ? `<i class="cjt">hoja</i>` : ""}</b>${d ? `<small>${d}</small>` : ""}</span><span>${METHODS[m.m || "efectivo"]}${m.u ? `<small>${esc(m.u)}</small>` : ""}</span><b class="num">${sg ? "−" : "+"} ${money(m.amount)}</b><span>${can("cierre") && !["abono", "devolucion", "anulacion"].includes(m.type) && !isLocked(m.date) ? `<button class="hjdel" data-a="mvdel" data-id="${m.id}" aria-label="Borrar movimiento">✕</button>` : ""}</span></div>`; }).join("")}</div>${moves.length > CJ_MAX ? `<button class="hjl cjmas" data-a="cjtodo">${ui.cjTodo ? "Ver menos" : `Ver los ${moves.length} movimientos`}</button>` : ""}` : `<p class="cjv">Sin gastos, pagos ni ingresos anotados.</p>`}</section></div>
+      <div class="cjco"><section class="cjc"><h2>La cuenta del cajón${foco && shifts.length > 1 ? `<small>${esc(foco.un)} · ${hhmm(foco.t0)}</small>` : ""}</h2>${foco ? `${lin.map(([t, a, sg, c]) => `<div class="hjk"><span>${sg < 0 ? "−" : c === "open" ? "" : "+"} ${t}</span><b class="num">${money(a)}</b></div>`).join("")}<div class="hjexp"><span>Debe haber</span><b class="num">${money(exp)}</b></div>${foco.t1 ? `<div class="hjk"><span>Contaron</span><b class="num">${money(foco.counted)}</b></div>` : ""}` : `<p class="cjv">Aún no hay caja este día.</p>`}</section>
+      <section class="cjc"><h2>Cajas del día</h2>${shifts.length ? `<div class="cjtb cs"><div class="hd"><span>Cajero</span><span>Debe haber</span><span>Contado</span><span>Diferencia</span></div>${shifts.map((s) => `<div class="tr click" data-a="liq" data-id="${s.id}" tabindex="0" role="button"><span><b>${esc(s.un)}</b><small><span>${hhmm(s.t0)}</span>${s.t1 ? ` <span>a ${hhmm(s.t1)}</span>` : ""}</small></span><span class="num">${money(s.t1 ? s.expected : shiftSummary(s).expected)}</span><span class="num">${s.t1 ? money(s.counted) : "—"}</span><span>${s.t1 ? cjDif(s.diff) + (s.diff && can("cierre") ? `<button class="hjl" data-a="cjpis" data-id="${s.id}">Pistas</button>` : "") : `<i class="cjt">abierta</i>`}</span></div>`).join("")}</div>` : `<p class="cjv">Nadie abrió caja este día.</p>`}
+        </section>
+      ${can("cierre") ? `<section class="cjc"><h2>Cómo cuadró la semana</h2>${cajaSemana(k)}</section>` : ""}</div></div></section>`;
 };
 function openMove(type) {
   const T = { yape: ["Anotar Yapes", "Yapes que recibiste y no registraste como venta. Escribe los montos separados por espacio. Ej: 5 10 7.50"], proveedor: ["Pago a proveedor", "Sale del efectivo de la caja."], gasto: ["Gasto", "Sale del efectivo de la caja. Ej: pasaje, bolsas, luz."], ingreso: ["Otro ingreso", "Entra dinero a la caja que no es venta. Ej: sencillo que trajiste."], retiro: ["Retiro de efectivo", "Dinero que sacas de la caja para guardarlo o depositarlo."] }[type];
@@ -209,7 +240,7 @@ function closePeriodUI() {
     <div class="btns h"><button class="btn sec" data-a="close">Cancelar</button><button class="btn" data-a="periodok">Cerrar mes</button></div>`);
 }
 act({
-  dstep: (el) => { const k = addD(ui.date, +el.dataset.d); if (k <= dkey()) { ui.date = k; render(); } },
+  dstep: (el) => { const k = addD(ui.date, +el.dataset.d); if (k <= dkey()) { ui.date = k; ui.cjTodo = false; render(); } },
   shopen: () => openShift(),
   shopenedit: (el) => {
     const sh = DB.shifts.find((x) => x.id === el.dataset.id); if (!sh || sh.t1) return;
@@ -232,7 +263,10 @@ act({
     const c = ui.cnt; if (!c) return; const d = el.dataset.d; c.q[d] = Math.max(0, (c.q[d] || 0) + +el.dataset.v); c.direct = "";
     const n = $(`[data-dq="${d}"]`); if (n) n.textContent = c.q[d]; const i = $("#cntd"); if (i) i.value = Object.values(c.q).some((x) => x > 0) ? countTotal(c.q).toFixed(2) : ""; arqUpd();
   },
-  arqver: () => { if (ui.cnt) { ui.cnt.ver = !ui.cnt.ver; arqUpd(); } },
+  arqver: () => { if (ui.cnt) { ui.cnt.ver = !ui.cnt.ver; ui.cnt.pis = false; arqUpd(); } },
+  arqpis: () => { if (ui.cnt) { ui.cnt.pis = !ui.cnt.pis; ui.cnt.ver = false; arqUpd(); } },
+  cjdia: (el) => { if (el.dataset.k > dkey()) return; ui.date = el.dataset.k; ui.cjTodo = false; render(); },
+  cjtodo: () => { ui.cjTodo = !ui.cjTodo; render(); },
   cntcancel: () => { ui.cnt = null; ui.turno = ui.dia = false; closeModal(); },
   shclose: (el) => {
     const sh = DB.shifts.find((s) => s.id === el.dataset.id), c = ui.cnt; if (!sh || !c) return;
@@ -250,7 +284,7 @@ act({
     DB.closes.push(z); log("Cierre del día", `Z ${z.z} · ${dmy(k)}`); save(k); render(); cajaListo(ui.lastSh, z); ui.lastSh = null;
   }, "Cierre del día"),
   zprint: (el) => { const z = DB.closes.find((x) => x.id === el.dataset.id); if (z) printHtml(zHtml(z)); },
-  cajamas: () => openModal(`<h2>Más movimientos de caja</h2><div class="fgrid" style="margin:12px 0"><button class="fb" data-a="tab" data-t="prov">Proveedores</button><button class="fb" data-a="mv" data-t="ingreso">Ingreso de dinero</button><button class="fb" data-a="mv" data-t="retiro">Retiro de dinero</button></div><div class="btns h"><button class="btn sec" data-a="close">Cerrar</button></div>`),
+  cajamas: () => openModal(`<h2>Más movimientos de caja</h2><div class="fgrid" style="margin:12px 0"><button class="fb" data-a="tab" data-t="prov">Proveedores</button><button class="fb" data-a="mv" data-t="ingreso">Ingreso de dinero</button><button class="fb" data-a="mv" data-t="retiro">Retiro de dinero</button>${can("cierre") ? `<button class="fb" data-a="period">Cerrar un mes</button>` : ""}</div>${can("cierre") && DB.periods.length ? `<h3>Meses cerrados</h3>${DB.periods.slice(-4).reverse().map((p) => `<div class="kv"><span>${esc(p.label)}</span><span class="num">${money(p.total)} <small class="muted">· ${p.n} ventas</small></span></div>`).join("")}` : ""}<div class="btns h"><button class="btn sec" data-a="close">Cerrar</button></div>`),
   mv: (el) => need("caja", () => openMove(el.dataset.t)),
   mvsave: (el) => {
     const type = el.dataset.t;

@@ -31,14 +31,14 @@ VIEWS.prov = function viewProv(v) {
   const row = (s) => {
     const b = suppBal(s), last = suppLast(s), sub = [s.phone ? esc(s.phone) : "", s.note ? esc(s.note) : "", last ? "últ. mov. " + dmy(dkeyOf(last)) : ""].filter(Boolean).join(" · ");
     return `<div class="card pvrow" data-n="${esc(norm(s.name + " " + (s.phone || "") + " " + (s.note || "")))}" data-b="${b > 0 ? 1 : 0}">
-      <button class="pvopen" data-a="psopen" data-id="${s.id}" aria-label="Ver a ${esc(s.name)}"><span class="pvav" style="background:${pvCol(s.name)}">${esc(pvIni(s.name))}</span><span class="pvnm"><b>${esc(s.name)}</b><small>${sub || "Sin movimientos"}</small></span></button>
+      <button class="pvopen" data-a="psopen" data-id="${s.id}" aria-label="Ver a ${esc(s.name)}"><span class="pvav" style="background:${pvCol(s.name)}">${esc(pvIni(s.name))}</span><span class="pvnm"><b>${esc(s.name)}</b><small>${sub || "Sin movimientos"}</small></span></button>${mkC("tel num", s.phone ? esc(fmtPhone(s.phone)) : "—")}${mkC("ult num", last ? dmy(dkeyOf(last)) : "—")}
       <div class="pvsal"><b class="num ${b > 0 ? "debe" : "cero"}">${b > 0 ? money(b) : "Sin deuda"}</b><small>${b > 0 ? "le debes" : ""}</small></div>
       <div class="pvacts">${b > 0 ? `<button class="pvb pay" data-a="pspayall" data-id="${s.id}">${pvI("pay")}Pagar</button><button class="pvb abo" data-a="pspay" data-id="${s.id}">${pvI("abono")}Abonar</button>` : `<button class="pvb fio" data-a="pspay" data-id="${s.id}">${pvI("pay")}Pagar</button>`}</div></div>`;
   };
   v.innerHTML = `<div class="ph"><h1>Proveedores</h1><button class="btn sm" data-a="psnew">${svg("plus", "bi")}Nuevo proveedor</button></div>
     ${list.length ? `${pvTabs()}<button class="pvllego" data-a="llego">${pvI("truck")}<span>Llegó un proveedor</span><small>anota lo que dejó y lo que le pagas, de una</small></button><div class="pvsum"><div class="card pvs ${debt > 0 ? "big" : ""}"><small>Debes en total${owing ? ` · ${owing} ${owing === 1 ? "proveedor" : "proveedores"}` : ""}</small><b class="num">${money(debt)}</b></div><div class="card pvs pvgo" data-a="pvtab" data-t="pagos" data-r="hoy" role="button" tabindex="0" title="Ver los pagos de hoy"><small>Pagado hoy <i>Ver ›</i></small><b class="num">${money(hoy)}</b></div><div class="card pvs"><small>Te fiaron este mes</small><b class="num">${money(fiado)}</b></div></div>
     <div class="pvtools"><label class="pvq">${pvI("srch")}<input type="search" id="psq" placeholder="Buscar proveedor…" value="${esc(ui.psq || "")}" autocomplete="off" aria-label="Buscar proveedor"></label><div class="pvfl" role="group" aria-label="Mostrar">${[["all", "Todos"], ["debo", "Les debo"], ["cero", "Sin deuda"]].map(([k, t]) => `<button class="${f === k ? "on" : ""}" data-a="pvf" data-f="${k}" aria-pressed="${f === k}">${t}</button>`).join("")}</div></div>
-    <div id="pvlist">${list.map(row).join("")}<p class="muted pvnone" id="pvnone" hidden>No hay proveedores así.</p></div>`
+    ${mkHead("mk-prov", ["Proveedor", "Celular", "Últ. movimiento", "Le debes S/", ""])}<div id="pvlist">${list.map(row).join("")}<p class="muted pvnone" id="pvnone" hidden>No hay proveedores así.</p></div>`
       : `<div class="empty"><h2>Aún no tienes proveedores</h2><p>Agrega a quien te surte para anotar lo que le debes y lo que le vas pagando.</p><button class="btn" data-a="psnew">Agregar proveedor</button></div>`}`;
   const q = $("#psq"); if (q) { q.oninput = () => { ui.psq = q.value; pvFilter(); }; pvFilter(); }
 };
@@ -256,10 +256,10 @@ function spUpd() {
 }
 act({
   psback: () => { ui.ps = null; render(); },
-  pvtab: (el) => { ui.pvTab = el.dataset.t || ""; if (el.dataset.r) { ui.pvpR = el.dataset.r; ui.pvpD = ""; } render(); window.scrollTo(0, 0); },
+  pvtab: (el) => { ui.pvTab = el.dataset.t || ""; if (el.dataset.r) { ui.pvpR = el.dataset.r; ui.pvpD = ""; } render(); mkTop(); },
   pvpr: (el) => { ui.pvpR = el.dataset.r; ui.pvpD = ""; render(); },
   pvpprint: () => printHtml(pvpPrint(), "rep"),
-  psopen: (el) => { ui.ps = el.dataset.id; render(); window.scrollTo(0, 0); },
+  psopen: (el) => { ui.ps = el.dataset.id; render(); mkTop(); },
   pvall: (el) => { ui.pvAll = el.dataset.id; render(); },
   psnew: () => suppForm(""),
   psedit: (el) => suppForm(el.dataset.id),

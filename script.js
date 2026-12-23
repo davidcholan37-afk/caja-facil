@@ -134,7 +134,7 @@ const SENSITIVE = { limite: "Pasar el límite de crédito", anular: "Anular vent
 /* ---------- modelo de datos ---------- */
 const newTicket = (n) => ({ n, name: "", items: [], disc: 0, client: "", doc: "", mesa: 0, prev: 0 });
 const defCfg = () => ({
-  mute: false, yapeNum: "", plinNum: "", payName: "", igv: 18, igvOn: true, paper: 80, autoPrint: false, redAuto: true, tables: 0,
+  mute: false, yapeNum: "", yapeQr: "", plinNum: "", payName: "", igv: 18, igvOn: true, paper: 80, autoPrint: false, redAuto: true, tables: 0,
   pts: { on: false, per: 1, val: 0.02, min: 100 }, lock: 3, tile: "m", view: "scan", showImg: true, needShift: false, negStock: false,
   scale: { baud: 9600, cmd: "", unit: "auto", fmt: "8N1" }, labels: { on: true, pre: 2, len: 5, kind: "peso" },
   series: { NV: { s: "NV01", n: 0 }, B: { s: "B001", n: 0 }, F: { s: "F001", n: 0 } }, docDef: "NV", lastBackup: 0
@@ -638,7 +638,7 @@ function modalGhost(m) {
 function closeModal() {
   const m = $("#modal"), ae = document.activeElement; if (ae && ae !== document.body && m.contains(ae)) ae.blur(); // igual que en render(): soltar el foco antes de vaciar
   ui.hel = null; modalGhost(m); m.hidden = true; m.classList.remove("na"); $(".sheet", m).innerHTML = ""; document.body.classList.remove("noscroll");
-  ui.pay = null; ui.mk = ""; ui.ll = null; stopScaleRead(); stopCam(); stopVoz();
+  const pg = ui.mk === "pay"; ui.pay = null; ui.mk = ""; ui.ll = null; stopScaleRead(); stopCam(); stopVoz(); if (pg) stPaint();
   if (ui.lost) setTimeout(() => { if (ui.lost && !ui.lostBusy && !modalOpen() && !ui.locked) lostUI(); }, 60); // la caja abrió vacía: la elección no se puede saltar
   const b = modalBack; modalBack = null; if (b) return b();
   focusQ();
@@ -729,7 +729,8 @@ function paintNav() {
 }
 function go(tab) {
   if (!tabOk(tab)) { if (REM) return remNo(); toast("Tu usuario no tiene acceso a esa sección"); tab = "venta"; }
-  ui.tab = tab; document.body.classList.remove("cart-open"); render(); window.scrollTo(0, 0);
+  mkTop(); // ANTES de pintar: aquí la pantalla aún está calculada y volver arriba no cuesta (después de pintar obligaba a calcularla dos veces)
+  ui.hj = null; ui.tab = tab; document.body.classList.remove("cart-open"); render(); // la hoja a medias queda guardada en este equipo
 }
 const VIEWS = {};
 function render() {
@@ -742,6 +743,7 @@ function render() {
   document.body.dataset.tab = ui.tab;
   document.body.dataset.tienda = (DB.biz && DB.biz.name) || "Caja Fácil"; // cartel del toldo (CSS body::before)
   VIEWS[ui.tab]($("#view"));
+  fkPaint(); // las teclas de abajo de esta pantalla (12-marco)
   topBar();
 }
 // Barra de arriba «de caja» (opción 1 elegida por David, 4 dic 2026; reemplaza al toldo; solo PC ≥960 px):
@@ -779,7 +781,7 @@ function topBar() {
   // Franja de estado de abajo (caja «Kroger», David, 10 dic 2026): como la línea de estado de las cajas Toshiba/Oracle de EE. UU.
   // Solo se ve en Vender con PC y tema claro (CSS); trae el botón de Luis, que ahí ya no flota encima de la vitrina.
   let s = $("#stbar"); if (!s) { s = document.createElement("div"); s.id = "stbar"; document.body.appendChild(s); }
-  const sh = `<span class="msg" id="stmsg" role="status"></span>${un ? `<span class="s1">Cajero <b>${esc(un)}</b></span>` : ""}${tk ? `<span class="s2">Ticket <b class="num">${esc(tk)}</b></span>` : ""}<span class="s1 ${ab ? "ok" : "warn"}">${ab ? "Caja abierta" : "Caja cerrada"}</span><span class="s2 ${on ? "ok" : "bad"}">${on ? "En línea" : "Sin internet"}</span><span class="sk">F1 Cliente · F4 Anular · F5 Espera · F6 Cantidad · F12 Menú</span><button class="sl" data-a="stluis" title="Pedir ayuda a Luis"><i>L</i>Luis</button>`;
+  const sh = `<span class="msg" id="stmsg" role="status"></span>${un ? `<span class="s1">Cajero <b>${esc(un)}</b></span>` : ""}${tk ? `<span class="s2 stk">Ticket <b class="num">${esc(tk)}</b></span>` : ""}<span class="s1 ${ab ? "ok" : "warn"}">${ab ? "Caja abierta" : "Caja cerrada"}</span><span class="s2 ${on ? "ok" : "bad"}">${on ? "En línea" : "Sin internet"}</span><span class="sk">F1 Cliente · F4 Anular · F5 Espera · F6 Cantidad · F12 Menú</span><button class="sl" data-a="stluis" title="Pedir ayuda a Luis"><i>L</i>Luis</button>`;
   if (s._h !== sh) { s._h = sh; s.innerHTML = sh; }
   stPaint();
 }
@@ -845,6 +847,57 @@ document.addEventListener("fullscreenchange", () => { const on = fsOn(); documen
 
 act({ fulltoggle: () => { if (fsOn()) { fsPref(false); document.exitFullscreen().catch(() => {}); } else { fsPref(true); fsEnter(); } } });
 act({ tab: (el) => { if (modalOpen()) closeModal(); go(el.dataset.t); }, more: moreMenu, close: closeModal, theme: toggleTheme , sidetoggle: () => { const off = document.documentElement.classList.toggle("side-off"); try { localStorage.setItem("cf-side", off ? "0" : "1"); } catch (e) {} (off ? $(".siderail") : $(".sidehide"))?.focus({ preventScroll: true }); } });
+
+/* ===================== 12 · MARCO: lo mismo en el mismo lugar en todas las pantallas ===================== */
+// David, 23 dic 2026: «una actualización grande… investiga las cajas de súper de EE. UU. y cópiate lo sistemático, que no parezca
+// hecho por IA». Regla copiada de Oracle Xstore: los botones de cada pantalla van SIEMPRE abajo, cada uno con su tecla F, y la barra
+// de estado se ve en todas. Aquí cada pantalla dice qué teclas tiene; la tecla aprieta el mismo botón que ya existía en la pantalla
+// (en celular y tema oscuro esos botones siguen arriba y esta barra no sale), así las funciones y los permisos no cambian.
+// Las casillas son fijas: F2 Vender · F3 Buscar (o Esc Volver) · F5 lo principal · F6 · F7 · F8 imprimir, exportar o más · F12 Menú.
+const FKS = {
+  ventas: [["F8", "Exportar", "[data-a=vcsv]"]],
+  prod: [["F5", "Nuevo producto", ".ph [data-a=pnew]"], ["F8", "Más opciones", ".ph [data-a=prodmas]"]],
+  cli: [["F5", "Nuevo cliente", ".ph [data-a=clinewv]"], ["F6", "Recordar deudas", ".ph [data-a=clirem]"]],
+  prov: [["F5", "Llegó proveedor", ".pvllego"], ["F6", "Nuevo proveedor", ".ph [data-a=psnew]"], ["F8", "Imprimir", ".ph [data-a=pvpprint]"]],
+  pers: [["F5", "Nuevo trabajador", ".ph [data-a=stnew]"]],
+  caja: [["F5", "Gasto", ".cjac [data-t=gasto]"], ["F6", "Retiro", ".cjac [data-t=retiro]"], ["F7", "Anotar Yapes", ".cjac [data-t=yape]"], ["F8", "Más opciones", ".cjac [data-a=cajamas]"]],
+  rep: [["F5", "Mis números", ".ph [data-a=numeros]"], ["F7", "Exportar", ".ph [data-a=vcsv]"], ["F8", "Imprimir", ".ph [data-a=repprint]"]],
+  aj: [],
+};
+const FK_CASILLAS = ["F2", "F3", "F5", "F6", "F7", "F8", "F12"];
+const fkBuscador = () => $$("#view input[type=search]").find((x) => x.getClientRects().length);
+const fkVolver = () => $("#view :is([data-a=psback],[data-a=stback],[data-a=hjback])");
+function fkPaint() {
+  let b = $("#fkbar"); if (!b) { b = document.createElement("nav"); b.id = "fkbar"; b.setAttribute("aria-label", "Teclas de esta pantalla"); document.body.appendChild(b); }
+  if (ui.tab === "venta") return; // en Vender no se ve (CSS): borrarla aquí obligaba a calcular la pantalla otra vez
+  const K = { F12: ["F12", "Menú"] };
+  if (tabOk("venta")) K.F2 = ["F2", "Vender"];
+  if (fkVolver()) K.F3 = ["Esc", "Volver"]; else if ($("#view input[type=search]")) K.F3 = ["F3", "Buscar"];
+  (FKS[ui.tab] || []).forEach(([k, t, s]) => { if ($("#view " + s)) K[k] = [k, t]; });
+  const h = FK_CASILLAS.map((k) => (K[k] ? `<button class="fkt${k === "F2" ? " ve" : ""}" data-a="fk" data-k="${k}"><kbd>${K[k][0]}</kbd><span>${K[k][1]}</span></button>` : `<i class="fkt no" aria-hidden="true"></i>`)).join("");
+  if (b._h !== h) { b._h = h; b.innerHTML = h; }
+}
+const fkVisible = () => { const b = $("#fkbar"); return !!(b && b.getClientRects().length); };
+function fkRun(k) {
+  if (k === "F2") { if (!tabOk("venta")) return false; go("venta"); return true; }
+  if (k === "F12") { mainMenu(); return true; }
+  if (k === "F3") { const v = fkVolver(); if (v) { v.click(); return true; } const q = fkBuscador(); if (!q) return false; q.focus(); q.select(); return true; }
+  const f = (FKS[ui.tab] || []).find((x) => x[0] === k), el = f && $("#view " + f[2]); if (!el) return false;
+  el.click(); return true;
+}
+// Lo que dice la barra de estado en cada pantalla: qué hacer aquí, en una línea.
+const MK_MSG = {
+  ventas: "Toca una venta para verla, imprimirla o anularla", prod: "Escribe el nombre o pasa el código. Enter abre la ficha",
+  cli: "Toca un cliente para ver su cuenta o cobrarle", prov: "F5 cuando llega un proveedor. Toca su nombre para ver su cuenta",
+  pers: "Anota adelantos y sueldos. Al pagar se descuentan los adelantos", caja: "Al terminar el día, cuenta el cajón y cierra la caja",
+  rep: "Elige los días y después el reporte", aj: "Los cambios se guardan solos",
+};
+const mkMsg = () => (!navigator.onLine ? ["warn", "Sin internet. Todo se guarda aquí y se sube cuando vuelva"] : ["ok", ui.tab === "caja" && ui.hj ? "Pasa lo que anotaron en papel. Nada se registra hasta que lo confirmes" : fkVolver() ? "Esc vuelve a la lista" : ui.tab === "prov" && ui.pvTab === "pagos" ? "Elige el día para ver qué se pagó. F8 lo imprime" : MK_MSG[ui.tab] || ""]);
+// La hoja blanca de cada pantalla se desliza por dentro (el marco no se mueve): al cambiar de pantalla, vuelve arriba.
+const mkTop = () => { window.scrollTo(0, 0); const v = $("#view"); if (v) v.scrollTop = 0; };
+const mkHead = (cls, cols) => `<div class="mkh ${cls}" aria-hidden="true">${cols.map((c) => `<span>${c}</span>`).join("")}</div>`;
+const mkC = (cls, html) => `<span class="mkc ${cls}">${html}</span>`;
+act({ fk: (el) => fkRun(el.dataset.k) });
 
 /* ===================== 20 · USUARIOS, CLAVES Y PERMISOS ===================== */
 const initials = (n) => String(n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
@@ -1490,6 +1543,11 @@ setInterval(celGo, 12000);
 // Mensaje para el cajero en la franja de abajo: dice cómo está la caja y qué toca hacer (David, 21 dic 2026: «investiga las cajas
 // de EE. UU. y cópiate»; sale del «Focus Bar» y la «Status Bar» de Oracle Xstore). Verde = lista, ámbar = aviso, rojo = anulando.
 function stMsg() {
+  if (ui.pay && ui.mk === "pay") { // qué toca hacer en el cobro
+    const m = ui.pay.method;
+    return ["ok", ui.pay.split ? "Anota con qué paga cada parte" : m === "yape" || m === "plin" ? `Pide el ${METHODS[m]}. Cuando llegue, aprieta Enter` : m === "efectivo" ? "Enter si paga exacto, o toca el billete que te dio" : m === "credito" ? (cli(DB.cart.client) ? "Enter para anotarlo en su cuenta" : "Elige a qué cliente le fías") : "Pasa la tarjeta en el POS. Cuando apruebe, aprieta Enter"];
+  }
+  if (ui.tab !== "venta") return mkMsg();
   if (ui.anula) return ["bad", "Anulando. Escanea el producto que vas a quitar. Esc para salir"];
   if (!openShifts().length) return ["warn", "Caja cerrada. Se abre al cobrar la primera venta"];
   if (!navigator.onLine) return ["warn", "Sin internet. Sigue vendiendo: se sube solo cuando vuelva"];
@@ -1499,7 +1557,9 @@ function stMsg() {
 function stPaint() {
   const el = $("#stmsg"); if (!el) return;
   const [c, t] = stMsg(); if (el.textContent === t && el.classList.contains(c)) return;
-  el.className = "msg " + c; el.textContent = t;
+  // Solo se cambia lo que cambió y el texto por dentro: poner un texto nuevo con textContent hacía recalcular toda la pantalla.
+  if (el.className !== "msg " + c) el.className = "msg " + c;
+  if (el.firstChild) el.firstChild.nodeValue = t; else el.textContent = t;
 }
 function paintCart() {
   const el = $("#cart"); if (!el) return;
@@ -1528,7 +1588,7 @@ function paintCart() {
           <button class="docb" data-a="tkmenu" title="Comprobante, cliente y ticket">${doc === "NV" ? "Nota" : DOCS[doc]}<i>▾</i></button>
         </div>
       </div>
-      <div class="lines">${lines.length ? `<div class="lh" aria-hidden="true"><span>Cant.</span><span>Producto</span><span>P. unit.</span><span>Importe</span><span></span></div>` + lines.map(({ l, r }) => { const k = lineKey(l.id, l.pres); return `<div class="ln ${ui.sel === k ? "sel" : ""} ${fresh === k ? "fresh" : ""}${r.unit === "kg" ? " kg" : l.qty === 1 ? " q1" : ""}${r.name.length > 21 ? " nl" : ""}${r.name.length > 30 ? " nx" : ""}${fmtQ(l.qty).length > 4 ? fmtQ(l.qty).length > 5 ? " ql qx" : " ql" : ""}" data-a="sel" data-k="${k}">
+      <div class="lines">${lines.length ? `<div class="lh" aria-hidden="true"><span>Cant.</span><span>Producto</span><span>P. unit.</span><span>Importe</span><span></span></div>` + lines.map(({ l, r }) => { const k = lineKey(l.id, l.pres); return `<div class="ln ${ui.sel === k ? "sel" : ""} ${fresh === k ? "fresh" : ""}${r.unit === "kg" ? " kg" : l.qty === 1 ? " q1" : ""}${r.name.length > 21 ? " nl" : ""}${r.name.length > 30 ? " nx" : ""}${fmtQ(l.qty).length > 4 ? fmtQ(l.qty).length > 5 ? " ql qx" : " ql" : ""}${money(r2(r.price * l.qty)).length > 9 ? " al" : ""}" data-a="sel" data-k="${k}">
         <span class="qc step"><button class="sb" data-a="dec" data-k="${k}" aria-label="Quitar uno">−</button><button class="qv num" data-a="qedit" data-k="${k}" aria-label="Cambiar cantidad">${fmtQ(l.qty)}${r.unit === "kg" ? `<small class="qu"> kg</small>` : ""}</button><button class="sb" data-a="inc" data-k="${k}" aria-label="Agregar uno">+</button></span>
         <span class="nm">${r.p ? pimg(r.p, "lim") : ""}<span><b>${esc(r.name)}</b>${r.code ? `<small>Cód. ${esc(r.code)}</small>` : ""}</span></span>
         <button class="pu num ${l.pr != null || r.tier ? "chg" : ""}" data-a="lprice" data-k="${k}" title="${r.tier ? (r.tn === "oferta" ? "Precio de oferta" : r.tn === "pack" ? "Promo " + tierName(r) : "Precio por mayor") : "Cambiar precio"}">${cuS(money(r.price))}${r.unit === "kg" ? "<small>/kg</small>" : r.tier ? `<small>${tierTag(r)}</small>` : ""}</button>
@@ -1701,16 +1761,17 @@ function paintPay() {
   else if (p.method === "efectivo") body = `<div class="bills"><button class="bill exact" data-a="cashgo" data-v="${due}" data-enter><small>Exacto</small><b class="num">${money(due)}</b><em>Sin vuelto</em></button>${cashOpts(due).map((v) => `<button class="bill ${billCls(v)}" data-a="cashgo" data-v="${v}"><small>${BILLS.includes(v) ? "Billete" : "Paga con"}</small><b class="num">S/ ${v}</b><em class="num">Vuelto ${money(r2(v - due))}</em></button>`).join("")}</div>
       ${p.other ? `<div class="other"><label class="fld"><span>Otro monto</span><input class="inp num big" id="recv" data-in="recv" inputmode="decimal" enterkeyhint="done" placeholder="${due.toFixed(2)}" value="${esc(p.recv)}" ${p.recv === "" ? "autofocus" : ""}></label><div class="vuelto" id="vuelto"></div></div>
       <button class="btn lg" id="payok" data-a="payok">Cobrar en efectivo</button>` : `<button class="link" data-a="payother" style="margin:0 0 6px">Paga con otro monto</button>`}`;
-  else if (p.method === "yape" || p.method === "plin") body = `${payTo(p.method)}<button class="btn lg go ${p.method}" id="payok" data-a="payok">Ya llegó el ${METHODS[p.method]}: cobrar ${money(due)}</button>`;
+  else if (p.method === "yape") body = `${yqPay(due)}<button class="btn lg go yape" id="payok" data-a="payok"><span>Ya llegó, cobrar <span class="ymt">${money(due)}</span></span><kbd class="yent">Enter</kbd></button>`;
+  else if (p.method === "plin") body = `${payTo(p.method)}<button class="btn lg go ${p.method}" id="payok" data-a="payok">Ya llegó el ${METHODS[p.method]}: cobrar ${money(due)}</button>`;
   else if (p.method === "credito") body = `${creditBlock()}<button class="btn lg" id="payok" data-a="payok" ${c ? "" : "disabled"}>Anotar ${money(due)} al crédito</button>`;
   else body = `<label class="fld"><span>${p.method === "tarjeta" ? "Pasa la tarjeta en tu POS. N° de operación (opcional)" : p.method === "bcp" ? "Cobra con BCP. N° de operación (opcional)" : p.method === "culqi" ? "Cobra con Culqi (enlace, QR o POS). N° de operación (opcional)" : "N° de operación de la transferencia (opcional)"}</span><input class="inp" id="pref" value="${esc(p.ref)}" placeholder="Ej: 004512" autocomplete="off" autofocus></label>
       <button class="btn lg${p.method === "culqi" || p.method === "bcp" ? " go " + p.method : ""}" id="payok" data-a="payok">Cobrar ${money(due)} con ${p.method === "culqi" || p.method === "bcp" ? METHODS[p.method] : METHODS[p.method].toLowerCase()}</button>`;
-  openModal(`${payRcHtml()}<div class="payhead"><div class="paytot"><span>A cobrar</span><b class="num">${money(due)}</b>${p.pts ? `<small>Total ${money(total)} − puntos ${money(p.pts)}</small>` : ""}</div><span class="tag">${DOCS[doc]}${c ? " · " + esc(c.name) : ""}</span></div>
+  openModal(`${payRcHtml()}<div class="payhead"><div class="paytot"><span>${p.method === "yape" && DB.cfg.yapeQr ? "Escanea y paga" : "A cobrar"}</span><b class="num">${money(due)}</b>${p.pts ? `<small>Total ${money(total)} − puntos ${money(p.pts)}</small>` : ""}</div><span class="tag">${DOCS[doc]}${c ? " · " + esc(c.name) : ""}</span></div>
     ${ptsBlock()}
     <div class="methods" role="tablist" aria-label="Medio de pago">${M.map((k) => `<button class="mth ${k} ${p.method === k ? "on" : ""}" role="tab" aria-selected="${p.method === k}" data-a="method" data-m="${k}" data-k="${KEYL[k]}"><span>${METHODS[k]}</span></button>`).join("")}</div>
     <div class="paybody">${body}</div>
-    <div class="payfoot"><button class="link" data-a="close">Volver</button><button class="link" data-a="split">Dividir pago <span class="kbd">F7</span></button></div>`, "paym");
-  ui.mk = "pay"; updPay();
+    <div class="payfoot"><button class="link" data-a="close">Volver</button><button class="link" data-a="split">Dividir pago <span class="kbd">F7</span></button></div>`, `paym pq m-${p.method}${p.method === "efectivo" && p.other ? " otro" : ""}`);
+  ui.mk = "pay"; updPay(); stPaint();
 }
 function splitCalc() {
   const total = payDue(), parts = ui.pay.parts;
@@ -2992,8 +3053,8 @@ VIEWS.prod = function viewProducts(v) {
   if (ui.ptab === "exp") return paintExp();
   if (ui.ptab === "idle") return paintIdle();
   $("#pbody").innerHTML = `<div class="sumrow">${prodSum(low)}</div>
-    <input class="inp" id="pq" type="search" placeholder="Buscar por nombre, categoría o código (↑ ↓ y Enter)" style="margin-bottom:12px" value="${esc(ui.pq)}">
-    <div class="list" id="plist"></div>`;
+    <label class="mksr"><input class="inp" id="pq" type="search" placeholder="Buscar por nombre, categoría o código (↑ ↓ y Enter)" style="margin-bottom:12px" value="${esc(ui.pq)}"></label>
+    ${mkHead("mk-prod", ["Código", "Producto", "Categoría", "Stock", "Precio S/"])}<div class="list" id="plist"></div>`;
   paintPList();
 };
 let valMemo = { v: -1, x: 0 };
@@ -3006,8 +3067,10 @@ function prodSum(low) {
 // Una fila de la lista de Productos (también se usa para cambiar solo esa fila al guardar).
 function pRow(p) {
   const kgp = p.unit === "kg", tag = (p.stock == null ? "" : p.stock <= 0 ? `<span class="tag out">Agotado</span>` : p.stock <= (p.min || 0) ? `<span class="tag low">Stock bajo</span>` : "") + (p.exp && (p.stock == null || p.stock > 0) && daysTo(p.exp) <= 7 ? ` <span class="tag ${daysTo(p.exp) < 0 ? "out" : "low"}">${expTxt(p)}</span>` : "");
+  // Columnas de la tabla (12-marco): solo se ven en PC con tema claro; en celular y oscuro sigue el nombre con su detalle debajo.
+  const cols = mkC("cod num", esc(p.code || "—")) + mkC("cat", esc(p.cat || "Sin categoría")) + mkC("stk num" + (p.stock != null && p.stock <= 0 ? " bad" : p.stock != null && p.stock <= (p.min || 0) ? " low" : ""), p.stock == null ? "—" : fmtQ(p.stock) + (kgp ? " kg" : "")) + mkC("pre num", money(p.price).replace("S/ ", "") + (kgp ? "<i>/kg</i>" : ""));
   const extra = [p.cat || "Sin categoría", p.code ? "Cód. " + p.code : "", p.on === false ? "Oculto en venta" : ""].filter(Boolean).join(" · ");
-  return `<button class="it" data-a="pedit" data-id="${p.id}"><span class="iti" style="--tint:${tintOf(p)}">${pimg(p, "lim")}</span><div class="t"><b>${esc(p.name)}${p.fav ? " ★" : ""}</b><small>${esc(extra)}</small> ${tag}</div><div class="v num">${money(p.price)}${kgp ? " /kg" : ""}<small>${p.stock == null ? "Sin control" : fmtQ(p.stock) + (kgp ? " kg" : " und.")}</small></div></button>`;
+  return `<button class="it" data-a="pedit" data-id="${p.id}"><span class="iti" style="--tint:${tintOf(p)}">${pimg(p, "lim")}</span><div class="t"><b>${esc(p.name)}${p.fav ? " ★" : ""}</b><small>${esc(extra)}</small> ${tag}</div><div class="v num">${money(p.price)}${kgp ? " /kg" : ""}<small>${p.stock == null ? "Sin control" : fmtQ(p.stock) + (kgp ? " kg" : " und.")}</small></div>${cols}</button>`;
 }
 function paintPList() {
   const el = $("#plist"); if (!el) return;
@@ -3166,7 +3229,8 @@ function saveProduct() {
       // Solo cambia lo que cambió: la foto se queda tal cual (si se vuelve a crear, parpadea un instante).
       const t = document.createElement("template"); t.innerHTML = pRow(p); const nw = t.content.firstElementChild;
       const oi = $(".iti", row), ni = $(".iti", nw);
-      if (oi && ni && oi.outerHTML === ni.outerHTML) { ["t", "v"].forEach((c) => { const a = $("." + c, row), b = $("." + c, nw); if (a && b && a.innerHTML !== b.innerHTML) a.innerHTML = b.innerHTML; }); }
+      if (oi && ni && oi.outerHTML === ni.outerHTML) { ["t", "v"].forEach((c) => { const a = $("." + c, row), b = $("." + c, nw); if (a && b && a.innerHTML !== b.innerHTML) a.innerHTML = b.innerHTML; });
+        const nc = $$(".mkc", nw); $$(".mkc", row).forEach((a, i) => { const b = nc[i]; if (b && a.outerHTML !== b.outerHTML) a.replaceWith(b); }); }
       else row.replaceWith(nw);
       if (sum) sum.innerHTML = prodSum(); pselMark();
       const q = $("#pq"); if (q && DESK()) { q.focus(); if (q.value) q.select(); }
@@ -3514,8 +3578,8 @@ VIEWS.cli = function viewClients(v) {
   v.innerHTML = `<div class="ph"><h1>Clientes</h1><div class="row wrap">${debtors.length ? `<button class="btn sec sm" data-a="clirem">${svg("wa", "bi")}Recordar deudas</button>` : ""}${can("clientes") ? `<button class="btn sm" data-a="clinewv">+ Nuevo cliente</button>` : ""}</div></div>
     <div class="sumrow"><div class="sum"><b>${DB.clients.length}</b><span>Clientes</span></div><div class="sum ${tot > 0 ? "warn" : ""}"><b class="num">${money(tot)}</b><span>Te deben (fiado)</span></div><div class="sum ${late.length ? "bad" : ""}"><b>${late.length}</b><span>Con pago vencido</span></div></div>
     <div class="seg tabs2">${F.map(([k, l]) => `<button class="${ui.cf === k ? "on" : ""}" data-a="cfil" data-f="${k}">${l}</button>`).join("")}</div>
-    <input class="inp" id="cq" type="search" placeholder="Buscar por nombre, DNI, RUC o celular" style="margin-bottom:12px" value="${esc(ui.cq)}">
-    <div class="list" id="clist"></div>`;
+    <label class="mksr"><input class="inp" id="cq" type="search" placeholder="Buscar por nombre, DNI, RUC o celular" style="margin-bottom:12px" value="${esc(ui.cq)}"></label>
+    ${DB.clients.length ? mkHead("mk-cli", ["Cliente", "Documento", "Celular", "Puntos", "Debe S/"]) : ""}<div class="list" id="clist"></div>`;
   paintCList();
 };
 function paintCList() {
@@ -3525,7 +3589,7 @@ function paintCList() {
   let list = DB.clients.map((c) => ({ c, a: agingOf(c) })).filter(({ c }) => !q || nameHit(c.name, q) || (c.doc || "").includes(raw) || (c.phone || "").replace(/\D/g, "").includes(raw.replace(/\D/g, "") || "~"));
   if (ui.cf === "deuda") list = list.filter((x) => x.a.debt > 0); else if (ui.cf === "vencidos") list = list.filter((x) => x.a.late);
   list.sort((a, b) => b.a.debt - a.a.debt || cmpEs(a.c.name, b.c.name));
-  el.innerHTML = list.slice(0, 300).map(({ c, a }) => { const pts = DB.cfg.pts.on ? pointsOf(c) : 0; return `<button class="it" data-a="cliopen" data-id="${c.id}"><span class="av" style="--h:${avHue(c)}">${esc(initials(c.name))}</span><div class="t"><b>${esc(c.name)}</b><small>${c.doc ? esc(c.dt + " " + c.doc) : "Sin documento"}${c.phone ? " · " + esc(fmtPhone(c.phone)) : ""}${pts ? ` · ${pts} pts` : ""}</small>${a.late ? ` <span class="tag out">Vencido hace ${a.days - c.days} d</span>` : ""}</div><div class="v num ${a.debt > 0 ? "warn" : ""}">${a.debt > 0 ? money(a.debt) : "Al día"}<small>${a.debt > 0 ? "debe" : ""}</small></div></button>`; }).join("") || `<div class="empty"><p>Nadie coincide con ese filtro.</p></div>`;
+  el.innerHTML = list.slice(0, 300).map(({ c, a }) => { const pts = DB.cfg.pts.on ? pointsOf(c) : 0; return `<button class="it" data-a="cliopen" data-id="${c.id}"><span class="av" style="--h:${avHue(c)}">${esc(initials(c.name))}</span><div class="t"><b>${esc(c.name)}</b><small>${c.doc ? esc(c.dt + " " + c.doc) : "Sin documento"}${c.phone ? " · " + esc(fmtPhone(c.phone)) : ""}${pts ? ` · ${pts} pts` : ""}</small>${a.late ? ` <span class="tag out">Vencido hace ${a.days - c.days} d</span>` : ""}</div><div class="v num ${a.debt > 0 ? "warn" : ""}">${a.debt > 0 ? money(a.debt) : "Al día"}<small>${a.debt > 0 ? "debe" : ""}</small></div>${mkC("doc num", c.doc ? esc(c.dt + " " + c.doc) : "—")}${mkC("tel num", c.phone ? esc(fmtPhone(c.phone)) : "—")}${mkC("pts num", pts || "—")}${mkC("sal num" + (a.debt > 0 ? " debe" : ""), a.debt > 0 ? money(a.debt).replace("S/ ", "") : "0.00")}</button>`; }).join("") || `<div class="empty"><p>Nadie coincide con ese filtro.</p></div>`;
 }
 function openClient(id, cb) {
   const c = id ? cli(id) : { name: "", dt: "DNI", doc: "", phone: "", email: "", addr: "", limit: "", days: "", note: "" };
@@ -3728,11 +3792,11 @@ function closeShiftUI(id) {
   const dig = (S.by.yape || 0) + (S.by.plin || 0) + (S.by.bcp || 0) + (S.by.culqi || 0) + (S.by.tarjeta || 0) + (S.by.transferencia || 0);
   openModal(`<div class="arqv"><h2>${tit}</h2><p class="muted">${esc(sh.un)} · abierta ${fmtDT(sh.t0)} · ${S.n === 1 ? "1 venta" : S.n + " ventas"}</p>
     <div class="cols2"><div>
-      ${ln("Caja inicial", sh.open)}${ln("+ Ventas en efectivo", S.by.efectivo || 0)}${S.abonosCash ? ln("+ Cobros de deudas", S.abonosCash) : ""}${S.ingresos ? ln("+ Otros ingresos", S.ingresos) : ""}${S.prov ? ln("− Proveedores", S.prov) : ""}${S.pers ? ln("− Personal", S.pers) : ""}${S.gastos ? ln("− Gastos", S.gastos) : ""}${S.retiros ? ln("− Retiros", S.retiros) : ""}${S.devol || S.anul ? ln("− Devoluciones y anulaciones", S.devol + S.anul) : ""}
+      ${cuentaCaja(sh).map(([t, a, sg, k], i) => ln(i ? `${sg < 0 ? "−" : "+"} ${t}` : "Caja inicial", a)).join("")}
       ${ln("Debe haber", S.expected, "strong")}${ln("Yape / Plin / BCP / tarjeta", dig)}${S.by.credito ? ln("Ventas al crédito", S.by.credito) : ""}
       <div class="arqsum"><span>Contaste</span><b class="num" id="arqtot">S/ 0.00</b></div>
       <div class="verdict" id="arqres" aria-live="polite"></div>
-      <button class="link arqver" data-a="arqver" id="arqverb">Ver lo que contaste</button>
+      <button class="link arqver" data-a="arqver" id="arqverb">Ver lo que contaste</button><button class="link arqver" data-a="arqpis" id="arqpib" hidden>¿Por qué no cuadra?</button>
       <div class="arqlist" id="arqlist" hidden></div>
     </div><div>
       <p class="muted sm" style="margin-bottom:4px">Cuenta billetes y monedas (o escribe el total abajo):</p>
@@ -3741,7 +3805,7 @@ function closeShiftUI(id) {
     </div></div>
     <label class="fld"><span>Observación (opcional)</span><input class="inp" id="cntn" maxlength="60"></label></div>
     <div class="btns h"><button class="btn sec" data-a="cntcancel">Cancelar</button><button class="btn" id="arqok" data-a="shclose" data-id="${sh.id}" data-enter disabled>${ok}</button></div>`, "wide");
-  ui.mk = "count"; ui.cnt.exp = S.expected; ui.cnt.ver = false; arqUpd();
+  ui.mk = "count"; ui.cnt.exp = S.expected; ui.cnt.ver = ui.cnt.pis = false; arqUpd();
 }
 // Pone al día lo contado, el resultado y la lista sin volver a dibujar la ventana (así no se pierde lo que se escribe).
 function arqUpd() {
@@ -3751,10 +3815,13 @@ function arqUpd() {
   const t = $("#arqtot"); if (t) t.textContent = money(any ? counted : 0);
   r.hidden = !any; r.className = "verdict " + (diff === 0 ? "ok" : diff < 0 ? "short" : "over");
   r.innerHTML = `<span>${diff === 0 ? "La caja cuadra" : diff < 0 ? "Falta dinero" : "Sobra dinero"}</span><b class="num">${diff === 0 ? "✓" : money(Math.abs(diff))}</b>`;
-  const L = $("#arqlist"), vb = $("#arqverb");
+  const L = $("#arqlist"), vb = $("#arqverb"), pb = $("#arqpib"), noc = any && Math.abs(diff) >= 0.05;
+  if (!noc) c.pis = false; if (pb) { pb.hidden = !noc; pb.textContent = c.pis ? "Ocultar pistas" : "¿Por qué no cuadra?"; }
   if (vb) vb.textContent = c.ver ? "Ocultar lo que contaste" : "Ver lo que contaste";
   if (L) {
-    L.hidden = !c.ver;
+    L.hidden = !c.ver && !c.pis; L.classList.toggle("hjp", !!c.pis);
+    if (c.pis) { const sh = DB.shifts.find((x) => x.id === c.id); L.innerHTML = `<ul>${pistasHtml(cajaPistas({ diff, yd: null, k: sh.d0, sh }).map((p) => ({ s: p.s, t: p.t })))}</ul>`; // sin «Ver venta»: abriría otra ventana y se perdería lo contado
+      if (b) b.disabled = !any; L.scrollIntoView({ block: "nearest" }); return; }
     const rows = DENOMS.filter((d) => c.q[d] > 0).map((d) => `<div><span>${c.q[d]} × ${denLbl(d)}</span><b class="num">${money(d * c.q[d])}</b></div>`).join("");
     L.innerHTML = rows || dir ? `${rows}${dir && rows && r2(countTotal(c.q)) !== counted ? `<div class="muted"><span>Escribiste el total a mano</span><b class="num">${money(counted)}</b></div>` : ""}${!rows && dir ? `<div><span>Escribiste el total</span><b class="num">${money(counted)}</b></div>` : ""}<div class="tot"><span>Total contado</span><b class="num">${money(counted)}</b></div>` : `<p class="muted sm">Todavía no contaste nada.</p>`;
   }
@@ -3792,41 +3859,69 @@ function zHtml(z) {
 }
 
 /* ---------- pantalla de caja ---------- */
-// «Ventas del día»: total grande, barra con lo que entró por cada medio y cada medio con su logo o ícono.
-function cajaDia(T) {
+// David, 22 dic 2026: «investiga cómo se ven los de los supermercados de Estados Unidos y cópiate, muy innovador y muy sistemático».
+// De Toast: el cierre es una lista de pasos y cada uno se marca con ✓ al terminar. De Oracle Xstore: la tabla con lo que debe haber,
+// lo contado y la diferencia de cada caja. De arriba a abajo: 4 números · los pasos del cierre y la cuenta del cajón · ventas por
+// medio y cajas del día · movimientos · cómo cuadró la semana. Las acciones son las mismas de siempre.
+const cjDif = (d) => (d === 0 ? `<i class="cjt ok">cuadra</i>` : `<i class="cjt ${d < 0 ? "short" : "over"}">${d < 0 ? "falta" : "sobra"} ${money(Math.abs(d))}</i>`);
+function cajaMedios(T, sales) {
+  const n = {}; sales.forEach((s) => paysOf(s).forEach((p) => { n[p.m] = (n[p.m] || 0) + 1; }));
   const rows = ["efectivo", "yape", "plin", "bcp", "culqi", "tarjeta", "transferencia", "credito", "puntos"]
-    .filter((m) => T.by[m] || ["efectivo", "yape", "plin"].includes(m))
-    .map((m) => ({ m, amt: (m === "yape" ? T.yapeAll : T.by[m]) || 0 }));
-  const sum = rows.reduce((a, r) => a + r.amt, 0);
-  const pct = (a) => (sum > 0 ? Math.round((a / sum) * 100) : 0);
-  return `<div class="vdtop"><h2>Ventas del día</h2><div class="vdtot"><b class="num">${money(T.sales)}</b><span>${T.n === 1 ? "1 venta" : `${T.n} ventas`}</span></div></div>
-    ${sum > 0 ? `<div class="vdbar" role="img" aria-label="${rows.filter((r) => r.amt > 0).map((r) => `${METHODS[r.m]} ${pct(r.amt)}%`).join(", ")}">${rows.filter((r) => r.amt > 0).map((r) => `<i class="m-${r.m}" style="width:${((r.amt / sum) * 100).toFixed(2)}%"></i>`).join("")}</div>` : ""}
-    <div class="vdrows">${rows.map((r) => `<div class="vdr${r.amt ? "" : " cero"}"><i class="pmi m-${r.m}" aria-hidden="true"></i><span class="vdn">${METHODS[r.m]}${r.m === "yape" && T.yapeMan ? `<small>${money(T.yapeMan)} anotados a mano</small>` : ""}</span>${sum > 0 && r.amt ? `<span class="vdp">${pct(r.amt)}%</span>` : ""}<b class="num">${money(r.amt)}</b></div>`).join("")}</div>`;
+    .map((m) => ({ m, n: n[m] || 0, amt: (m === "yape" ? T.yapeAll : T.by[m]) || 0 })).filter((r) => r.amt || r.m === "efectivo" || r.m === "yape");
+  const sum = rows.reduce((a, r) => a + r.amt, 0), pct = (a) => (sum > 0 ? Math.round((a / sum) * 100) : 0);
+  return `<div class="cjtb md"><div class="hd"><span>Medio</span><span>Ventas</span><span>%</span><span>Monto</span></div>${rows.map((r) => `<div class="tr${r.amt ? "" : " cero"}"><span class="cjm"><i class="pmi m-${r.m}" aria-hidden="true"></i><b>${METHODS[r.m]}${r.m === "yape" && T.yapeMan ? `<small>${money(T.yapeMan)} anotados a mano</small>` : ""}</b></span><span class="num">${r.n}</span><span class="cjp"><i class="m-${r.m}" style="width:${pct(r.amt)}%"${r.amt ? "" : " hidden"}></i><em class="num">${pct(r.amt)}%</em></span><b class="num">${money(r.amt)}</b></div>`).join("")}
+    <div class="tr tt"><span>Total</span><span class="num">${T.n}</span><span></span><b class="num">${money(T.sales)}</b></div></div>
+    ${[[T.abonos, "Cobros de deudas", money(T.abonos)], [T.ret, "Devoluciones", "− " + money(T.ret)], [T.voids, "Ventas anuladas", T.voids]].filter((x) => x[0]).map((x) => `<div class="hjk"><span>${x[1]}</span><b class="num">${x[2]}</b></div>`).join("")}`;
 }
-
+// Los pasos del cierre: qué ya está, qué toca ahora y qué falta.
+function cajaPasos({ k, today, mine, shifts, z, T }) {
+  const ab = shifts.filter((s) => !s.t1), ce = shifts.filter((s) => s.t1), hay = shifts.length > 0, hi = REM ? null : hojaInfo(k), bo = REM || !can("cierre") ? null : hjBorrador(k), P = [];
+  const p1 = mine || ab[0] || shifts[0];
+  P.push({ ok: hay, now: !hay && today, t: hay ? (mine ? (REM ? `Caja abierta · ${esc(mine.un)}` : "Tu caja está abierta") : ab.length ? "Caja abierta" : "Se abrió la caja") : REM ? "Su caja está cerrada" : "Abrir la caja",
+    d: hay ? `${hhmm(p1.t0)} · ${esc(p1.un)} · sencillo ${money(p1.open)}${mine ? ` <button class="hjl" data-a="shopenedit" data-id="${mine.id}">${mine.open ? "Cambiar" : "Anotar sencillo"}</button>` : ""}` : today ? (REM ? "Se abre sola con su primera venta, o ábrela aquí con el sencillo del cajón." : "Pon el sencillo del cajón y empieza a cobrar.") : "Nadie abrió caja este día.",
+    b: today && !mine ? `<button class="cjb ${hay ? "" : "go"}" data-a="shopen">Abrir caja</button>` : "" });
+  if (!REM && can("cierre")) P.push({ ok: !!hi && !bo, op: 1, now: !!bo, t: "Pasar la hoja del día", d: bo ? `Te falta terminar: ${bo.n === 1 ? "1 anotación escrita" : `${bo.n} anotaciones escritas`}, sin registrar.` : hi ? `${hi.n === 1 ? "1 anotación" : hi.n + " anotaciones"} a las ${hhmm(hi.t)}` : "Solo si alguien anotó en papel: ventas, pagos, retiros y fiados.",
+    b: hay && !isLocked(k) && !hjArchivado(k) ? `<button class="cjb ${bo ? "go" : ""}" data-a="hoja">${bo ? "Seguir" : hi ? "Pasar otra" : "Pasar la hoja"}</button>` : "" });
+  const mio = !!mine, difs = r2(ce.reduce((a, s) => a + (s.diff || 0), 0));
+  P.push({ ok: hay && !ab.length, now: !!ab.length && !bo, t: hay && !ab.length ? "Caja contada" : "Contar y cerrar", d: hay && !ab.length ? `Contaron ${money(r2(ce.reduce((a, s) => a + (s.counted || 0), 0)))} · ${cjDif(difs)}` : mio ? "Cuenta los billetes y monedas: la caja te dice si cuadra." : ab.length ? `Falta cerrar la caja de ${ab.map((s) => esc(s.un)).join(", ")}.` : "Se cuenta el efectivo en la noche.",
+    b: mio ? `<button class="cjb go" data-a="cerrardia">${svg("lock", "bi")}Cerrar caja del día</button><button class="cjb" data-a="shturno" data-id="${mine.id}">${svg("swap", "bi")}Cambiar turno</button>` : ab.length && can("cierre") ? ab.slice(0, 2).map((s) => `<button class="cjb go" data-a="shcount" data-id="${s.id}">Contar la caja de ${esc(s.un)}</button>`).join("") : "" });
+  const lista = !z && !ab.length && (hay || (!today && T.n > 0));
+  if (can("cierre") || z || lista) P.push({ ok: !!z, now: lista && !bo, t: z ? "Día cerrado" : "Cierre del día (Z)", d: z ? `Z N° ${pad(z.z, 4)} · ${esc(z.un)} · ${hhmm(z.t)}` : lista ? "Todas las cajas están contadas." : "Se hace solo al cerrar la última caja.",
+    b: z ? `<button class="cjb" data-a="zprint" data-id="${z.id}">${svg("print", "bi")}Imprimir Z</button>` : lista && (today || can("cierre")) ? `<button class="cjb go" data-a="${today ? "cerrardia" : "zclose"}">${svg("lock", "bi")}Cerrar caja del día</button>` : "" });
+  return `<ol class="cjps">${P.map((p, i) => `<li class="${p.ok ? "ok" : p.now ? "now" : ""}${p.b.split("<button").length > 2 ? " b2" : ""}"><i class="num" aria-hidden="true">${p.ok ? "✓" : i + 1}</i><div><b>${p.t}${p.op && !p.ok && !p.now ? `<em>opcional</em>` : ""}</b><span>${p.d}</span></div>${p.b ? `<div class="cjbs">${p.b}</div>` : ""}</li>`).join("")}</ol>`;
+}
+// Cómo cuadró cada día, como el registro de «over/short» de las cajas de EE. UU.: la barra sale del centro, a la izquierda lo que
+// faltó y a la derecha lo que sobró. Así se ve de un vistazo si se repite.
+function cajaSemana(k) {
+  const D = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"], hoy = dkey(), ult = addD(k, 3) > hoy ? hoy : addD(k, 3);
+  const L = Array.from({ length: 7 }, (_, i) => addD(ult, i - 6)).map((d) => { const c = DB.shifts.filter((s) => s.d0 === d), ce = c.filter((s) => s.t1), df = r2(ce.reduce((a, s) => a + (s.diff || 0), 0)); return { d, df, st: !c.length ? "no" : !ce.length ? "ab" : df === 0 ? "ok" : df < 0 ? "short" : "over" }; });
+  const max = Math.max(20, ...L.map((x) => Math.abs(x.df))), con = L.filter((x) => x.st !== "no" && x.st !== "ab"), tot = r2(con.reduce((a, x) => a + x.df, 0));
+  return `<div class="cjsm">${L.map((x) => `<button class="${x.st}${x.d === k ? " on" : ""}" data-a="cjdia" data-k="${x.d}" aria-label="${dmy(x.d)}"${x.d === k ? ` aria-current="date"` : ""}><span>${x.d === hoy ? "hoy" : D[pk(x.d).getDay()]} ${+x.d.slice(8)}</span><i><em style="width:${x.st === "short" || x.st === "over" ? Math.max(3, Math.round((Math.abs(x.df) / max) * 50)) : 0}%"></em></i><b class="num">${x.st === "no" ? "sin caja" : x.st === "ab" ? "abierta" : x.st === "ok" ? "✓ cuadra" : (x.df < 0 ? "falta " : "sobra ") + money(Math.abs(x.df))}</b></button>`).join("")}</div>${con.length > 1 ? `<p class="cjv">En ${con.length} días cerrados ${tot === 0 ? "la caja cuadra" : `${tot < 0 ? "faltan" : "sobran"} ${money(Math.abs(tot))} en total`}.</p>` : ""}`;
+}
+const CJ_MAX = 8;
 VIEWS.caja = function viewCash(v) {
+  if (ui.hj) return hojaView(v);
   // A distancia la caja abierta es la del cajero de la tienda (no la de este equipo).
   const k = ui.date, T = dayTotals(k), mine = REM ? openShifts().sort((a, b) => a.t0 - b.t0)[0] || null : curShift(), today = k === dkey();
-  const shifts = DB.shifts.filter((s) => s.d0 === k || (!s.t1 && today)).filter((s, i, a) => a.indexOf(s) === i).sort((a, b) => a.t0 - b.t0);
-  const moves = DB.moves.filter((m) => m.date === k).sort((a, b) => b.t - a.t);
-  const z = DB.closes.find((x) => x.date === k), others = shifts.filter((s) => !s.t1 && (REM ? s !== mine : s.u !== ui.user));
-  const MS = mine ? shiftSummary(mine) : null;
-  v.innerHTML = `<div class="ph"><h1>Caja</h1>${can("caja") ? `<div class="row wrap"><button class="btn sec sm" data-a="mv" data-t="gasto">Gasto</button><button class="btn sec sm" data-a="mv" data-t="yape">Anotar Yapes</button><button class="btn sec sm" data-a="cajamas">Más</button></div>` : ""}</div>
-    <div class="datebar"><button data-a="dstep" data-d="-1" aria-label="Día anterior">‹</button><label><span>${esc(fmtDate(k))}${!today ? ` · ${dmy(k)}` : ""}</span><input type="date" value="${k}" max="${dkey()}" data-in="date" aria-label="Elegir fecha"></label><button data-a="dstep" data-d="1" aria-label="Día siguiente" ${today ? "disabled" : ""}>›</button></div>
-    ${today && can("caja") ? `<div class="card shiftcard ${mine ? "open" : ""}">${mine ? `<div class="row sp wrap"><div><h2>${REM ? `Caja abierta · ${esc(mine.un)}` : "Tu caja está abierta"}</h2><p class="muted">Desde ${hhmm(mine.t0)} · ${REM ? "empezó" : "empezaste"} con ${money(mine.open)} <button class="link xs" data-a="shopenedit" data-id="${mine.id}">${mine.open ? "Cambiar" : "Anotar sencillo"}</button> · ${MS.n} ventas</p></div><div class="bigcash"><span>Efectivo que debe haber</span><b class="num">${money(MS.expected)}</b></div></div>
-      <div class="row wrap cjacts3" style="margin-top:12px"><button class="btn sec" data-a="shturno" data-id="${mine.id}">${svg("swap", "bi")}Cambiar turno</button><button class="btn" data-a="cerrardia">${svg("lock", "bi")}Cerrar caja del día</button></div>`
-      : `<div class="row sp wrap"><div><h2>${REM ? "Su caja está cerrada" : "Tu caja está cerrada"}</h2><p class="muted">${REM ? "Se abre sola con su primera venta, o ábrela aquí con el sencillo del cajón." : "Ábrela con el sencillo del cajón para empezar a cobrar."}</p></div><div class="row wrap cjacts3">${!z && shifts.length ? `<button class="btn sec" data-a="cerrardia">${svg("lock", "bi")}Cerrar caja del día</button>` : ""}<button class="btn" data-a="shopen">Abrir caja</button></div></div>`}${REM ? `<p class="muted sm" style="margin-top:10px">Ves la última copia que subió su caja. Lo que hagas aquí le llega en un minuto y allá se calcula con todas sus ventas.</p>` : ""}</div>` : ""}
-    <div class="cols stack"><div class="stack">
-      <div class="card vdia">${cajaDia(T)}
-        ${T.abonos ? `<div class="kv"><span>Cobros de deudas</span><span class="num">${money(T.abonos)}</span></div>` : ""}${T.ret ? `<div class="kv"><span>Devoluciones</span><span class="num">− ${money(T.ret)}</span></div>` : ""}${T.voids ? `<div class="kv"><span>Ventas anuladas</span><span class="num">${T.voids}</span></div>` : ""}</div>
-      <div class="card"><h2>Movimientos</h2>${moves.length ? moves.map((m) => `<div class="kv"><span>${hhmm(m.t)} · ${MOVE[m.type] ? MOVE[m.type][0] : m.type}${m.m && m.m !== "efectivo" ? ` (${METHODS[m.m]})` : ""}${m.note ? " · " + esc(m.note) : ""}<small class="muted"> · ${esc(m.u || "")}</small></span><span class="num">${(MOVE[m.type] || [0, 0])[1] < 0 ? "−" : "+"} ${money(m.amount)}${can("cierre") && !["abono", "devolucion", "anulacion"].includes(m.type) && !isLocked(m.date) ? ` <button class="link xs" data-a="mvdel" data-id="${m.id}" aria-label="Borrar movimiento">✕</button>` : ""}</span></div>`).join("") : `<p class="muted">Sin gastos, pagos ni ingresos anotados.</p>`}</div>
-    </div><div class="stack">
-      <div class="card"><h2>Cajas del día</h2>${shifts.length ? shifts.map((s) => { const S = s.t1 ? null : shiftSummary(s); return `<div class="kv click" data-a="liq" data-id="${s.id}"><span><b>${esc(s.un)}</b><small class="muted"> · ${hhmm(s.t0)}${s.t1 ? "–" + hhmm(s.t1) : " · abierta"}</small></span><span class="num">${s.t1 ? `${money(s.counted)} <span class="tag ${s.diff === 0 ? "" : s.diff < 0 ? "out" : "low"}">${s.diff === 0 ? "cuadra" : (s.diff < 0 ? "falta " : "sobra ") + money(Math.abs(s.diff))}</span>` : `${money(S.expected)} <span class="tag">abierta</span>`}</span></div>`; }).join("") : `<p class="muted">Nadie abrió caja este día.</p>`}
-        ${others.length && can("cierre") ? `<p class="muted sm" style="margin-top:8px">Como supervisor puedes cerrar una caja ajena tocándola.</p>` : ""}</div>
-      ${can("cierre") ? `<div class="card"><h2>Cerrar el día</h2>${z ? `<p>Cerrado por ${esc(z.un)} a las ${hhmm(z.t)} · Z N° ${pad(z.z, 4)}</p><div class="row wrap" style="margin-top:10px"><button class="btn sec" data-a="zprint" data-id="${z.id}">${svg("print", "bi")}Imprimir Z</button></div>`
-        : `<p class="muted" style="margin-bottom:10px">Resume ventas, comprobantes y cajas del día. ${shifts.some((s) => !s.t1) ? "<b>Primero cierren las cajas abiertas.</b>" : ""}</p><button class="btn" data-a="zclose" ${shifts.some((s) => !s.t1) || (!T.n && !shifts.length) ? "disabled" : ""}>Hacer cierre del día</button>`}</div>
-      <details class="card dtl"><summary>Cerrar el mes</summary><p class="muted" style="margin:10px 0">Al cerrar un mes, sus ventas ya no se pueden anular ni devolver.</p>${DB.periods.slice(-4).reverse().map((p) => `<div class="kv"><span>${esc(p.label)}</span><span class="num">${money(p.total)} <small class="muted">· ${p.n} ventas</small></span></div>`).join("")}<button class="btn sec sm" data-a="period" style="margin-top:8px">Cerrar un mes</button></details>` : ""}
-    </div></div>`;
+  const shifts = DB.shifts.filter((s) => s.d0 === k || (!s.t1 && today)).sort((a, b) => a.t0 - b.t0);
+  const moves = DB.moves.filter((m) => m.date === k).sort((a, b) => b.t - a.t), sales = DB.sales.filter((s) => s.date === k && !s.void);
+  const z = DB.closes.find((x) => x.date === k);
+  const foco = (today && mine) || shifts.filter((s) => !s.t1)[0] || shifts[shifts.length - 1] || null, exp = foco ? (foco.t1 ? foco.expected : shiftSummary(foco).expected) : 0;
+  // Una caja vieja con sus ventas ya archivadas: solo el total que se guardó al cerrarla.
+  const lin0 = foco ? cuentaCaja(foco) : [], lin = Math.abs(lin0.reduce((a, l) => a + l[1] * l[2], 0) - exp) < 0.005 ? lin0 : [];
+  const salio = r2(moves.reduce((a, m) => a - Math.min(0, cashEffect(m)), 0)), ver = ui.cjTodo ? moves : moves.slice(0, CJ_MAX);
+  const f1 = foco && foco.t1 ? `<div class="cjn ${foco.diff === 0 ? "ok" : foco.diff < 0 ? "short" : "over"}"><span>${foco.diff === 0 ? "La caja cuadró" : foco.diff < 0 ? "Faltó en la caja" : "Sobró en la caja"}</span><b class="num">${foco.diff === 0 ? money(foco.counted) : money(Math.abs(foco.diff))}</b></div>` : `<div class="cjn main"><span>${foco ? "Debe haber en el cajón" : "Caja cerrada"}</span><b class="num">${money(exp)}</b></div>`;
+  v.innerHTML = `<section class="cj"><header class="cjh"><h1>Caja</h1>
+      <div class="cjdt"><button data-a="dstep" data-d="-1" aria-label="Día anterior">‹</button><label><span>${esc(fmtDate(k))}${!today ? ` · ${dmy(k)}` : ""}</span><input type="date" value="${k}" max="${dkey()}" data-in="date" aria-label="Elegir fecha"></label><button data-a="dstep" data-d="1" aria-label="Día siguiente" ${today ? "disabled" : ""}>›</button></div>
+      ${can("caja") ? `<div class="cjac"><button class="cjb" data-a="mv" data-t="gasto">Gasto</button><button class="cjb" data-a="mv" data-t="retiro">Retiro</button><button class="cjb" data-a="mv" data-t="yape">Anotar Yapes</button><button class="cjb" data-a="cajamas">Más</button><button class="cjb cjlu" data-a="stluis"><i aria-hidden="true">L</i>Luis</button></div>` : ""}</header>
+    <div class="cjns">${f1}<div class="cjn"><span>Vendiste</span><b class="num">${money(T.sales)}</b><small>${T.n === 1 ? "1 venta" : T.n + " ventas"}</small></div><div class="cjn"><span>Yape</span><b class="num">${money(T.yapeAll)}</b></div><div class="cjn"><span>Salió del cajón</span><b class="num">${money(salio)}</b></div></div>
+    <div class="cjg"><div class="cjco"><section class="cjc"><h2>Cierre del día</h2>${can("caja") ? cajaPasos({ k, today, mine: today ? mine : null, shifts, z, T }) : `<p class="cjv">Tu usuario solo puede ver la caja.</p>`}${REM ? `<p class="cjv">Ves la última copia que subió su caja. Lo que hagas aquí le llega en un minuto y allá se calcula con todas sus ventas.</p>` : ""}</section>
+      <section class="cjc"><h2>Ventas por medio de pago</h2>${cajaMedios(T, sales)}</section>
+      <section class="cjc"><h2>Movimientos${moves.length ? `<small>${moves.length}</small>` : ""}</h2>${moves.length ? `<div class="cjtb mv"><div class="hd"><span>Hora</span><span>Movimiento</span><span>Medio</span><span>Monto</span><span></span></div>${ver.map((m) => { const sg = (MOVE[m.type] || [0, 0])[1] < 0, d = esc(m.note || ""); return `<div class="tr ${sg ? "sale" : ""}"><span class="num">${hhmm(m.t)}</span><span><b>${MOVE[m.type] ? MOVE[m.type][0] : esc(m.type)}${m.hoja ? `<i class="cjt">hoja</i>` : ""}</b>${d ? `<small>${d}</small>` : ""}</span><span>${METHODS[m.m || "efectivo"]}${m.u ? `<small>${esc(m.u)}</small>` : ""}</span><b class="num">${sg ? "−" : "+"} ${money(m.amount)}</b><span>${can("cierre") && !["abono", "devolucion", "anulacion"].includes(m.type) && !isLocked(m.date) ? `<button class="hjdel" data-a="mvdel" data-id="${m.id}" aria-label="Borrar movimiento">✕</button>` : ""}</span></div>`; }).join("")}</div>${moves.length > CJ_MAX ? `<button class="hjl cjmas" data-a="cjtodo">${ui.cjTodo ? "Ver menos" : `Ver los ${moves.length} movimientos`}</button>` : ""}` : `<p class="cjv">Sin gastos, pagos ni ingresos anotados.</p>`}</section></div>
+      <div class="cjco"><section class="cjc"><h2>La cuenta del cajón${foco && shifts.length > 1 ? `<small>${esc(foco.un)} · ${hhmm(foco.t0)}</small>` : ""}</h2>${foco ? `${lin.map(([t, a, sg, c]) => `<div class="hjk"><span>${sg < 0 ? "−" : c === "open" ? "" : "+"} ${t}</span><b class="num">${money(a)}</b></div>`).join("")}<div class="hjexp"><span>Debe haber</span><b class="num">${money(exp)}</b></div>${foco.t1 ? `<div class="hjk"><span>Contaron</span><b class="num">${money(foco.counted)}</b></div>` : ""}` : `<p class="cjv">Aún no hay caja este día.</p>`}</section>
+      <section class="cjc"><h2>Cajas del día</h2>${shifts.length ? `<div class="cjtb cs"><div class="hd"><span>Cajero</span><span>Debe haber</span><span>Contado</span><span>Diferencia</span></div>${shifts.map((s) => `<div class="tr click" data-a="liq" data-id="${s.id}" tabindex="0" role="button"><span><b>${esc(s.un)}</b><small><span>${hhmm(s.t0)}</span>${s.t1 ? ` <span>a ${hhmm(s.t1)}</span>` : ""}</small></span><span class="num">${money(s.t1 ? s.expected : shiftSummary(s).expected)}</span><span class="num">${s.t1 ? money(s.counted) : "—"}</span><span>${s.t1 ? cjDif(s.diff) + (s.diff && can("cierre") ? `<button class="hjl" data-a="cjpis" data-id="${s.id}">Pistas</button>` : "") : `<i class="cjt">abierta</i>`}</span></div>`).join("")}</div>` : `<p class="cjv">Nadie abrió caja este día.</p>`}
+        </section>
+      ${can("cierre") ? `<section class="cjc"><h2>Cómo cuadró la semana</h2>${cajaSemana(k)}</section>` : ""}</div></div></section>`;
 };
 function openMove(type) {
   const T = { yape: ["Anotar Yapes", "Yapes que recibiste y no registraste como venta. Escribe los montos separados por espacio. Ej: 5 10 7.50"], proveedor: ["Pago a proveedor", "Sale del efectivo de la caja."], gasto: ["Gasto", "Sale del efectivo de la caja. Ej: pasaje, bolsas, luz."], ingreso: ["Otro ingreso", "Entra dinero a la caja que no es venta. Ej: sencillo que trajiste."], retiro: ["Retiro de efectivo", "Dinero que sacas de la caja para guardarlo o depositarlo."] }[type];
@@ -3843,7 +3938,7 @@ function closePeriodUI() {
     <div class="btns h"><button class="btn sec" data-a="close">Cancelar</button><button class="btn" data-a="periodok">Cerrar mes</button></div>`);
 }
 act({
-  dstep: (el) => { const k = addD(ui.date, +el.dataset.d); if (k <= dkey()) { ui.date = k; render(); } },
+  dstep: (el) => { const k = addD(ui.date, +el.dataset.d); if (k <= dkey()) { ui.date = k; ui.cjTodo = false; render(); } },
   shopen: () => openShift(),
   shopenedit: (el) => {
     const sh = DB.shifts.find((x) => x.id === el.dataset.id); if (!sh || sh.t1) return;
@@ -3866,7 +3961,10 @@ act({
     const c = ui.cnt; if (!c) return; const d = el.dataset.d; c.q[d] = Math.max(0, (c.q[d] || 0) + +el.dataset.v); c.direct = "";
     const n = $(`[data-dq="${d}"]`); if (n) n.textContent = c.q[d]; const i = $("#cntd"); if (i) i.value = Object.values(c.q).some((x) => x > 0) ? countTotal(c.q).toFixed(2) : ""; arqUpd();
   },
-  arqver: () => { if (ui.cnt) { ui.cnt.ver = !ui.cnt.ver; arqUpd(); } },
+  arqver: () => { if (ui.cnt) { ui.cnt.ver = !ui.cnt.ver; ui.cnt.pis = false; arqUpd(); } },
+  arqpis: () => { if (ui.cnt) { ui.cnt.pis = !ui.cnt.pis; ui.cnt.ver = false; arqUpd(); } },
+  cjdia: (el) => { if (el.dataset.k > dkey()) return; ui.date = el.dataset.k; ui.cjTodo = false; render(); },
+  cjtodo: () => { ui.cjTodo = !ui.cjTodo; render(); },
   cntcancel: () => { ui.cnt = null; ui.turno = ui.dia = false; closeModal(); },
   shclose: (el) => {
     const sh = DB.shifts.find((s) => s.id === el.dataset.id), c = ui.cnt; if (!sh || !c) return;
@@ -3884,7 +3982,7 @@ act({
     DB.closes.push(z); log("Cierre del día", `Z ${z.z} · ${dmy(k)}`); save(k); render(); cajaListo(ui.lastSh, z); ui.lastSh = null;
   }, "Cierre del día"),
   zprint: (el) => { const z = DB.closes.find((x) => x.id === el.dataset.id); if (z) printHtml(zHtml(z)); },
-  cajamas: () => openModal(`<h2>Más movimientos de caja</h2><div class="fgrid" style="margin:12px 0"><button class="fb" data-a="tab" data-t="prov">Proveedores</button><button class="fb" data-a="mv" data-t="ingreso">Ingreso de dinero</button><button class="fb" data-a="mv" data-t="retiro">Retiro de dinero</button></div><div class="btns h"><button class="btn sec" data-a="close">Cerrar</button></div>`),
+  cajamas: () => openModal(`<h2>Más movimientos de caja</h2><div class="fgrid" style="margin:12px 0"><button class="fb" data-a="tab" data-t="prov">Proveedores</button><button class="fb" data-a="mv" data-t="ingreso">Ingreso de dinero</button><button class="fb" data-a="mv" data-t="retiro">Retiro de dinero</button>${can("cierre") ? `<button class="fb" data-a="period">Cerrar un mes</button>` : ""}</div>${can("cierre") && DB.periods.length ? `<h3>Meses cerrados</h3>${DB.periods.slice(-4).reverse().map((p) => `<div class="kv"><span>${esc(p.label)}</span><span class="num">${money(p.total)} <small class="muted">· ${p.n} ventas</small></span></div>`).join("")}` : ""}<div class="btns h"><button class="btn sec" data-a="close">Cerrar</button></div>`),
   mv: (el) => need("caja", () => openMove(el.dataset.t)),
   mvsave: (el) => {
     const type = el.dataset.t;
@@ -3906,6 +4004,562 @@ act({
     const p = { id: uid(), m, from, to: m === mOf() ? dkey() : to, label: monthName(m), t: Date.now(), un: me().name, n: sales.length, total: r2(sales.reduce((a, s) => a + s.total, 0)), igv: r2(sales.reduce((a, s) => a + (s.igv || 0), 0)) };
     DB.periods.push(p); log("Cierre de período", p.label); save(); closeModal(); toast(`${p.label} cerrado`); render();
   }
+});
+
+/* ===================== 61 · HOJA DEL DÍA: pasar la hoja de papel a la caja, con el cuadre en vivo y pistas ===================== */
+// David, 22 dic 2026: algunos cajeros todavía anotan en una hoja (ventas, retiros, pagos a proveedores, fiados) y él la pasa en la
+// noche. Antes eran 4 pantallas distintas; aquí es una sola con las mismas 4 casillas, en el mismo orden y con el mismo número que
+// la hoja. Se escribe todo con Enter, al costado se ve al toque cuánto debe haber en el cajón y nada se guarda hasta «Registrar».
+// Mientras tanto queda en este equipo (localStorage `cf-hoja`), así no se pierde si se cierra la caja a media hoja.
+const HJ_KEY = "cf-hoja";
+const HJ_SEC = { v: ["1", "Ventas", "Venta total de la hoja"], r: ["2", "Retiros", "Lo que salió de la caja"], p: ["3", "Proveedores", "Pagos a proveedores"], f: ["4", "Fiados", "Se llevaron sin pagar"] };
+const HJ_ORD = ["v", "r", "p", "f"];
+const HJ_CAMPOS = { v: ["h", "a", "m"], r: ["h", "d", "q", "a"], p: ["h", "n", "d", "a", "m"], f: ["h", "n", "d", "a"] };
+const HJ_MED = { v: [["efectivo", "E", "Efectivo"], ["yape", "Y", "Yape"]], p: [["efectivo", "E", "Efectivo"], ["yape", "Y", "Yape"], ["transferencia", "T", "Transferencia"]] };
+const hjFila = (s) => ({ h: "", n: "", id: "", d: "", q: "", a: "", m: s === "v" || s === "p" ? "efectivo" : "", t: "", ab: false });
+const hjVacia = (x) => !x.h && !x.n && !x.d && !x.q && !x.a;
+const hjNoche = () => { const n = +DB.cfg.hojaN; return n >= 15 && n <= 23 ? n : 19; }; // desde qué hora es «noche»
+// «330» = 3:30 p. m., «1530», «8» = 8 p. m., «9a» = 9 a. m. Sin a/p se toma la tarde o la noche, menos los proveedores de 6 a 11, que
+// vienen en la mañana (`s` = "p"). Devuelve minutos del día o null.
+function hjHora(txt, s) {
+  const m = String(txt || "").trim().toLowerCase().match(/^(\d{1,2}?)(?:[:.\s]?(\d{2}))?\s*(?:([ap])\.?\s*m?\.?)?$/); if (!m) return null;
+  let h = +m[1]; const mi = +(m[2] || 0); if (h > 23 || mi > 59) return null;
+  if (m[3] === "a") h = h === 12 ? 0 : h; else if (m[3] === "p") h = h < 12 ? h + 12 : h; else if (h >= 1 && h <= 11 && !(s === "p" && h >= 6)) h += 12;
+  return h * 60 + mi;
+}
+const hjHoraTxt = (min) => { const h = Math.floor(min / 60), m = min % 60; return `${h % 12 || 12}:${pad(m)} ${h < 12 ? "a. m." : "p. m."}`; };
+const hjTurno = (x) => { if (x.t) return x.t; const m = hjHora(x.h); return m == null ? "T" : m > hjNoche() * 60 + 30 || m < 300 ? "N" : "T"; }; // media hora de más: el total de la tarde se anota al cambiar de turno
+const hjMonto = (x) => Math.max(0, r2(num(x.a)));
+
+/* ---------- caja a la que va la hoja ---------- */
+const hjCajas = (k) => DB.shifts.filter((s) => s.d0 === k || (!s.t1 && k === dkey())).sort((a, b) => a.t0 - b.t0);
+function hjCajaDef(k) { const l = hjCajas(k), mia = curShift(); return (mia && l.includes(mia) ? mia : l.find((s) => !s.t1) || l[l.length - 1] || {}).id || ""; }
+// Solo lo que entra o sale del cajón en efectivo, por tipo (en `shiftSummary` proveedores, gastos… van con todos los medios).
+function cashBy(sh) {
+  const o = { ventas: 0, abono: 0, ingreso: 0, proveedor: 0, personal: 0, gasto: 0, retiro: 0, devolucion: 0, anulacion: 0 };
+  shiftSales(sh).forEach((s) => paysOf(s).forEach((p) => { if (p.m === "efectivo") o.ventas += p.amt; }));
+  DB.moves.forEach((m) => { if (m.shift === sh.id && m.type in o && cashEffect(m)) o[m.type] += m.amount; });
+  Object.keys(o).forEach((k) => { o[k] = r2(o[k]); }); return o;
+}
+// Las líneas de «Debe haber», ya con su signo. Suman justo `shiftSummary(sh).expected`.
+function cuentaCaja(sh) {
+  const C = cashBy(sh), L = [["Sencillo inicial", r2(sh.open || 0), 1, "open"], ["Ventas en efectivo", C.ventas, 1, "ventas"]];
+  [["abono", "Cobros de deudas", 1], ["ingreso", "Otros ingresos", 1], ["proveedor", "Proveedores", -1], ["personal", "Personal", -1], ["gasto", "Gastos", -1], ["retiro", "Retiros", -1]].forEach(([k, t, s]) => { if (C[k]) L.push([t, C[k], s, k]); });
+  if (C.devolucion || C.anulacion) L.push(["Devoluciones y anuladas", r2(C.devolucion + C.anulacion), -1, "devolucion"]);
+  return L;
+}
+
+/* ---------- borrador en este equipo ---------- */
+// Uno por día y por tienda: {sid, d: {"2026-12-22": {sh, sec, rows, cont, yape, vm, vmm}}}. Lo vacío no se guarda.
+function hjLee() { let o = null; try { o = JSON.parse(localStorage.getItem(HJ_KEY) || "null"); } catch (e) {} return o && o.sid === DB.biz.sid && o.d ? o : { sid: DB.biz.sid, d: {} }; }
+function hjPon(k, v) {
+  const o = hjLee(); if (v) o.d[k] = v; else if (!o.d[k]) return; else delete o.d[k];
+  Object.keys(o.d).sort().slice(0, -10).forEach((x) => { delete o.d[x]; });
+  try { localStorage.setItem(HJ_KEY, JSON.stringify(o)); } catch (e) {}
+}
+const hjCuantas = (rows) => HJ_ORD.reduce((a, s) => a + (rows[s] || []).filter((x) => !hjVacia(x)).length, 0);
+function hjGuarda() { const H = ui.hj; if (!H || H.ok) return; hjPon(H.k, hjCuantas(H.rows) ? { sh: H.sh, sec: H.sec, rows: H.rows, cont: H.cont, yape: H.yape, vm: H.vm, vmm: H.vmm } : null); }
+function hjBorrador(k) { const o = hjLee().d[k], n = o && o.rows ? hjCuantas(o.rows) : 0; return n ? Object.assign(o, { n }) : null; }
+// Lo que ya se pasó ese día: cuántas anotaciones y a qué hora (cada registro lleva `hoja` = hora en que se pasó).
+function hojaInfo(k) {
+  let n = 0, t = 0; const ve = (x) => { if (x.hoja && x.date === k) { n++; if (x.hoja > t) t = x.hoja; } };
+  DB.sales.forEach((s) => { if (!s.void) ve(s); }); DB.sm.forEach(ve); DB.moves.forEach((m) => { if (!m.sup) ve(m); });
+  return n ? { n, t } : null;
+}
+// Días cuyas ventas ya se archivaron: sin ellas, volver a calcular la caja y el Z borraría lo que se guardó al cerrar (Codex, 23 dic 2026).
+const hjArchivado = (k) => (DB.archive || []).some((a) => a.m >= mOf(k));
+const HJ_ARCH = "Las ventas de ese mes ya se archivaron: no se puede pasar la hoja";
+function hojaAbrir() {
+  if (REM) return toast("La hoja se pasa en la caja de la tienda, porque registra ventas", true);
+  // Pasada la medianoche con la caja de ayer abierta, la hoja es de ayer.
+  const ay = ui.date === dkey() && !DB.shifts.some((s) => s.d0 === ui.date) && openShifts().sort((a, b) => b.t0 - a.t0)[0]; if (ay) ui.date = ay.d0;
+  const k = ui.date;
+  if (isLocked(k)) return toast("Ese mes ya está cerrado: no se puede pasar la hoja", true);
+  if (hjArchivado(k)) return toast(HJ_ARCH, true);
+  if (!hjCajas(k).length) { if (k !== dkey()) return toast("Ese día nadie abrió caja. Elige otro día.", true); if (!curShift()) autoShift(); }
+  const b = hjBorrador(k);
+  ui.hj = b ? { k, sh: hjCajas(k).some((s) => s.id === b.sh) ? b.sh : hjCajaDef(k), sec: b.sec || "v", rows: b.rows, cont: b.cont || "", yape: b.yape || "", vm: b.vm || {}, vmm: b.vmm || {} }
+    : { k, sh: hjCajaDef(k), sec: "v", rows: { v: [], r: [], p: [], f: [] }, cont: "", yape: "", vm: {}, vmm: {} };
+  HJ_ORD.forEach((s) => { const l = ui.hj.rows[s] || (ui.hj.rows[s] = []); if (!l.length || !hjVacia(l[l.length - 1])) l.push(hjFila(s)); });
+  render(); mkTop();
+  if (DESK()) hjFoco(ui.hj.sec, ui.hj.rows[ui.hj.sec].length - 1, "h");
+}
+
+/* ---------- cuentas ---------- */
+const hjCaja = () => DB.shifts.find((s) => s.id === ui.hj.sh);
+// Hasta qué minuto lo vendido es de la tarde: el corte de la noche o, si el total de la tarde se anotó después (7:15), esa hora.
+// Sin esto, lo vendido de 7:00 a 7:15 quedaba en la noche y la hoja de la tarde lo sumaba otra vez (Codex, 23 dic 2026).
+const hjCorteT = () => ui.hj.rows.v.reduce((a, x) => { const m = hjMonto(x) > 0 && hjTurno(x) === "T" ? hjHora(x.h) : null; return m != null && m >= a ? m + 1 : a; }, hjNoche() * 60);
+// Ventas y movimientos del día de la hoja, y su Yape. La noche termina en la madrugada: lo de 12 a 5 a. m. es del día en que se abrió
+// esa caja, no del día del calendario.
+function hjDia(k) {
+  const sig = addD(k, 1), dia = new Map(DB.shifts.map((s) => [s.id, s.d0])), madr = (x) => new Date(x.t).getHours() < 5;
+  const del = (x) => (x.date === k ? !(madr(x) && dia.get(x.shift) < k) : x.date === sig && madr(x) && dia.get(x.shift) === k);
+  const sales = DB.sales.filter((s) => !s.void && del(s)), mv = DB.moves.filter(del);
+  return { sales, mv, yape: r2((sumPays(sales).yape || 0) + mv.reduce((a, m) => a + (m.type === "yape" ? m.amount : 0), 0)) };
+}
+// Lo que ya tiene la caja ese día (no cambia mientras se escribe): se recuerda por `DBV`.
+function hjBase() {
+  const H = ui.hj, corte = hjCorteT(), key = DBV + "|" + H.k + "|" + H.sh + "|" + corte; if (H._b && H._b.key === key) return H._b;
+  const sh = hjCaja(), { sales, mv, yape } = hjDia(H.k);
+  // s = del turno, man = de la mañana, mia = de esta caja (en la tarde, desde que abrió), otra = del turno en otra caja; de eso, E = en efectivo e Y = con Yape.
+  const cero = () => ({ n: 0, y: 0, s: 0, man: 0, mia: 0, otra: 0, E: { s: 0, man: 0, mia: 0, otra: 0 }, Y: { s: 0, man: 0, mia: 0, otra: 0 } }), ya = { T: cero(), N: cero() };
+  const pon = (x, a, ef, yp, q) => {
+    if (!a || x.hoja) return; const d = new Date(x.t), m = d.getHours() * 60 + d.getMinutes(), o = ya[m >= corte || m < 300 ? "N" : "T"], su = (f) => { o[f] = r2(o[f] + a); o.E[f] = r2(o.E[f] + ef); o.Y[f] = r2(o.Y[f] + yp); };
+    if (x.shift === sh.id) su("mia");
+    if (m >= 300 && m < 720) return su("man"); // la mañana va aparte: puede estar o no en el total de la tarde
+    o[q]++; su("s"); if (x.shift !== sh.id) su("otra");
+  };
+  const pag = (s, f) => r2(paysOf(s).reduce((x, p) => x + (f(p.m) ? p.amt : 0), 0));
+  sales.forEach((s) => pon(s, pag(s, (m) => m !== "credito" && m !== "puntos"), pag(s, (m) => m === "efectivo"), pag(s, (m) => m === "yape"), "n"));
+  mv.forEach((m) => { if (m.type === "yape") pon(m, m.amount, 0, m.amount, "y"); }); // «Anotar Yapes» también es venta del turno (Codex, 23 dic 2026)
+  return (H._b = { key, sh, lin: cuentaCaja(sh), exp: shiftSummary(sh).expected, yape, ya, sales, sm: DB.sm.filter((x) => x.date === H.k && x.type !== "deuda"), mv });
+}
+// Ventas de un turno: lo escrito, lo que ya tiene la caja y cuánto se va a sumar. Si la caja ya tiene ventas de ese turno hay que
+// decir si la hoja es el total (se suma solo lo que falta) o son ventas aparte (se suma todo): nunca se decide solo. Si hubo ventas
+// en la mañana o en otra caja, también se pregunta qué incluye ese total (`ops`: [clave, texto, lo que ya está]) (Codex, 23 dic 2026).
+function hjTurnoCalc(w) {
+  const H = ui.hj, B = hjBase(), rows = H.rows.v.filter((x) => hjMonto(x) > 0 && hjTurno(x) === w), hoja = r2(rows.reduce((a, x) => a + hjMonto(x), 0)), ya = B.ya[w];
+  const E = ya.E, Y = ya.Y, ops = []; // [clave, texto, lo que ya está, de eso en efectivo, de eso con Yape]
+  if (ya.s > 0) ops.push(["falta", `El total de la ${w === "T" ? "tarde" : "noche"}`, ya.s, E.s, Y.s]); if (ya.man > 0) ops.push(["dia", "El total desde la mañana", r2(ya.s + ya.man), r2(E.s + E.man), r2(Y.s + Y.man)]);
+  if (ya.mia > 0 && !ops.some((o) => o[2] === ya.mia && o[3] === E.mia && o[4] === Y.mia)) ops.push(["mia", `El total de la caja de ${B.sh.un}`, ya.mia, E.mia, Y.mia]);
+  const de = (q) => r2(rows.filter((x) => x.m === q).reduce((a, x) => a + hjMonto(x), 0)), hE = de("efectivo"), hY = de("yape"), dos = hE > 0 && hY > 0, m = H.vmm[w] || "efectivo", pos = (n) => Math.max(0, r2(n));
+  // Lo que falta sumar. Si la hoja separa efectivo y Yape, cada uno por su lado (la tarjeta no está en la hoja: no se cuenta); si es
+  // un solo total, todo con el medio que se elija. Si la caja ya tiene más que la hoja en un medio, eso se descuenta del otro,
+  // para que el turno quede en lo que dice la hoja, y se avisa: casi siempre es una venta con el medio equivocado.
+  const resta = (o) => {
+    if (!dos) { const f = pos(hoja - o[2]); return { ef: m === "efectivo" ? f : 0, yp: m === "yape" ? f : 0, mas: pos(o[2] - hoja), en: "" }; }
+    const xE = pos(o[3] - hE), xY = pos(o[4] - hY), en = xE ? "en efectivo" : xY ? "con Yape" : "";
+    return { ef: pos(hE - o[3] - xY), yp: pos(hY - o[4] - xE), mas: xE && xY ? r2(xE + xY) : xE || xY, en: xE && xY ? "" : en };
+  };
+  const v = H.vm[w] || "", op = ops.find((o) => o[0] === v), duda = hoja > 0 && ops.length > 0, modo = duda ? (op ? "falta" : v === "todo" ? "todo" : "") : "todo";
+  const S = modo === "falta" ? resta(op) : modo === "todo" ? { ef: hE, yp: hY } : { ef: 0, yp: 0 };
+  const mas = modo === "falta" && S.mas > 0.05 ? `En la ${w === "T" ? "tarde" : "noche"} la caja ya tiene ${money(S.mas)} más${S.en ? " " + S.en : ""} que la hoja${S.en ? ": puede ser una venta con el medio de pago equivocado" : ""}` : "";
+  return { w, rows, hoja, ya, ops, v: modo ? v : "", duda, modo, dos, resta, falta: modo === "falta" ? r2(S.ef + S.yp) : 0, m, ef: S.ef, yp: S.yp, mas };
+}
+function hjCalc() {
+  const H = ui.hj, B = hjBase(), T = hjTurnoCalc("T"), N = hjTurnoCalc("N");
+  const tot = (s, f) => r2(H.rows[s].reduce((a, x) => a + (f && !f(x) ? 0 : hjMonto(x)), 0));
+  const ve = r2(T.ef + N.ef), vy = r2(T.yp + N.yp), pr = tot("p", (x) => x.m === "efectivo"), re = tot("r");
+  const exp = r2(B.exp + ve - pr - re), conT = String(H.cont).trim() !== "", cont = conT ? r2(num(H.cont)) : null, yaT = String(H.yape).trim() !== "";
+  const ys = r2(B.yape + vy);
+  return { B, T, N, ve, vy, pr, re, exp, cont, diff: conT ? r2(cont - exp) : null, ys, yd: yaT ? r2(num(H.yape) - ys) : null, tot: { v: r2(T.hoja + N.hoja), r: re, p: tot("p"), f: tot("f") } };
+}
+// Lo que falta o parece repetido en cada fila: {e: error que no deja registrar, w: aviso}.
+function hjRevisa(s, x) {
+  if (hjVacia(x)) return null;
+  const a = hjMonto(x), B = hjBase(), H = ui.hj;
+  if (x.h && hjHora(x.h, s) == null) return { e: "La hora no se entiende. Ej: 3:30", f: "h" };
+  if (!(a > 0)) return { e: "Falta el monto", f: "a" };
+  if ((s === "p" || s === "f") && !x.n.trim()) return { e: s === "p" ? "Falta el proveedor" : "Falta el cliente", f: "n" };
+  const igual = (n) => Math.abs(n - a) < 0.005;
+  if (s === "p" && x.id) { const l = B.sm.filter((y) => y.sid === x.id), r = l.find((y) => igual(l.reduce((q, z) => q + (z.t === y.t ? z.amt : 0), 0))); if (r) return { w: `Ya está en la caja: ${money(a)} a las ${hhmm(r.t)}` }; }
+  if (s === "r") { const r = B.mv.find((m) => (m.type === "retiro" || m.type === "gasto") && igual(m.amount)); if (r) return { w: `Hay un ${r.type} igual a las ${hhmm(r.t)}` }; }
+  if (s === "f" && x.id) { const r = B.sales.find((v) => v.client === x.id && igual(v.total) && paysOf(v).some((p) => p.m === "credito")); if (r) return { w: `Ya está fiado en la caja a las ${hhmm(r.t)}` }; }
+  if (s !== "v" && H.rows[s].some((y) => y !== x && !hjVacia(y) && igual(hjMonto(y)) && norm(y.n + y.d) === norm(x.n + x.d) && y.h === x.h)) return { w: "Está dos veces en la hoja" };
+  return null;
+}
+function hjEstado() {
+  const H = ui.hj; let n = 0; const err = [], av = [];
+  HJ_ORD.forEach((s) => H.rows[s].forEach((x, i) => { if (hjVacia(x)) return; n++; const r = hjRevisa(s, x); if (r) (r.e ? err : av).push({ s, i, f: r.f, t: r.e || r.w }); }));
+  ["T", "N"].forEach((w) => { const c = hjTurnoCalc(w); if (c.duda && !c.modo) err.push({ s: "v", w, t: `Responde lo de la ${w === "T" ? "tarde" : "noche"}` }); if (c.mas) av.push({ s: "v", w, mas: 1, t: c.mas }); });
+  return { n, err, av };
+}
+
+/* ---------- pistas: por qué no cuadra ---------- */
+// Lo primero que se revisa en las cajas de EE. UU. cuando un cajón no cuadra: contar otra vez, y buscar ventas con el medio de pago
+// equivocado, pagos sin anotar, el sencillo y números volteados (54 por 45). Aquí la caja lo busca sola en lo del día.
+// `diff` = contado − debe haber; `yd` = Yape del celular − Yape de la caja (o null); `rows` = filas de la hoja (opcional).
+function cajaPistas({ diff, yd, k, sh, rows }) {
+  const F = Math.abs(diff), P = []; if (!(F >= 0.05)) return P;
+  const casi = (a) => Math.abs(a - F) <= 0.1, sales = DB.sales.filter((s) => s.date === k && !s.void && (!sh || s.shift === sh.id));
+  const una = (m) => sales.filter((s) => { const p = paysOf(s); return p.length === 1 && p[0].m === m && Math.abs(s.total - F) < 0.005; });
+  if (diff < 0) {
+    if (yd != null && yd > 0.05) P.push(casi(yd) ? { s: 1, t: `En Yape hay ${money(yd)} de más: justo lo que falta en el cajón. Lo más probable: ventas con Yape marcadas como Efectivo.` } : { s: 1, t: `En Yape hay ${money(yd)} de más. Ventas con Yape marcadas como Efectivo explican ${yd >= F ? "todo" : "una parte"}.` });
+    const v = una("efectivo"); if (v.length) P.push({ t: `La venta de ${money(F)} de las ${hhmm(v[v.length - 1].t)} está en Efectivo. ¿Fue con Yape?`, id: v[v.length - 1].id });
+    const y = DB.moves.find((m) => m.date === k && m.type === "proveedor" && m.m && m.m !== "efectivo" && Math.abs(m.amount - F) < 0.005);
+    if (y) P.push({ t: `El pago de ${money(F)} a ${esc(y.note || "un proveedor")} está con ${METHODS[y.m]}. ¿Salió del cajón?` });
+  } else {
+    if (sh && !(sh.open > 0)) P.push({ s: 1, t: "La caja abrió con S/ 0.00. Si había sencillo en el cajón, anótalo y vuelve a mirar." });
+    if (yd != null && yd < -0.05) P.push({ s: casi(-yd) ? 1 : 0, t: `En Yape faltan ${money(-yd)}. Ventas en efectivo se marcaron como Yape.` });
+    const v = una("yape"); if (v.length) P.push({ t: `La venta de ${money(F)} de las ${hhmm(v[v.length - 1].t)} está en Yape. ¿Pagó en efectivo?`, id: v[v.length - 1].id });
+    const g = DB.moves.filter((m) => m.date === k && cashEffect(m) < 0 && Math.abs(m.amount - F) < 0.005 && (!sh || m.shift === sh.id));
+    if (g.length > 1) P.push({ s: 1, t: `Hay ${g.length} salidas de ${money(F)} (${hhmm(g[0].t)} y ${hhmm(g[1].t)}). Una puede estar repetida.` });
+  }
+  // Una fila de la hoja de justo ese monto, con el medio de pago equivocado.
+  const ig = (rows || []).find((x) => Math.abs(x.a - F) < 0.005 && x.sg === (diff < 0 ? 1 : -1));
+  if (ig) P.push({ t: diff < 0 ? `En la hoja hay una venta de ${money(F)} en efectivo. ¿Fue con Yape?` : `En la hoja, ${money(F)} de ${esc(ig.n)} salió en efectivo. ¿Se pagó con Yape?` });
+  // Dos cifras volteadas al escribir: la diferencia es justo lo que cambia (S/ 54 por S/ 45 = 9).
+  const lista = (rows || []).concat(rows ? [] : DB.moves.filter((m) => m.date === k && cashEffect(m) && (!sh || m.shift === sh.id)).map((m) => ({ a: m.amount, n: m.note || (MOVE[m.type] || [""])[0], sg: cashEffect(m) < 0 ? -1 : 1 })));
+  for (const x of lista) {
+    const c = String(Math.round(x.a * 100)); let ok = null;
+    for (let i = 0; i < c.length - 1 && ok == null; i++) { if (c[i] === c[i + 1]) continue; const b = +(c.slice(0, i) + c[i + 1] + c[i] + c.slice(i + 2)) / 100; if (b > 0 && Math.abs(r2((b - x.a) * x.sg) - diff) < 0.005) ok = b; }
+    if (ok != null) { P.push({ t: `¿${money(x.a)}${x.n ? ` de ${esc(x.n)}` : ""} no era ${money(ok)}? Con esas dos cifras al revés, cuadra.` }); break; }
+  }
+  if (P.length < 3) P.push({ t: diff < 0 ? `Cuenta otra vez. Si sigue faltando, busca un pago o retiro de ${money(F)} sin anotar.` : `Cuenta otra vez. Si sigue sobrando, busca una venta de ${money(F)} sin registrar.` });
+  return P.slice(0, 4);
+}
+const pistasHtml = (P) => P.map((p) => `<li class="${p.s ? "s" : ""}">${p.t}${p.id ? ` <button class="hjl" data-a="hjventa" data-id="${p.id}">Ver venta</button>` : ""}</li>`).join("");
+
+/* ---------- pantalla ---------- */
+const hjId = (s, i, f) => `hj-${s}-${i}-${f}`;
+// Al toque (sin esperar): si se escribe rápido, el siguiente número ya cae en la casilla nueva.
+function hjFoco(s, i, f) { const e = document.getElementById(hjId(s, i, f)); if (e) { e.focus(); if (e.select && e.value) e.select(); } }
+const hjCirc = (s, i, f, ops, val) => `<span class="hjo" id="${hjId(s, i, f)}" tabindex="0" role="radiogroup" aria-label="${f === "m" ? "Con qué pagó" : "Turno"}">${ops.map(([v, l, n]) => `<button type="button" tabindex="-1" role="radio" aria-checked="${v === val}" class="${v === val ? "on" : ""} o-${v}" data-a="hjcirc" data-s="${s}" data-i="${i}" data-f="${f}" data-v="${v}" title="${n}" aria-label="${n}">${l}</button>`).join("")}</span>`;
+function hjFilaHtml(s, i) {
+  const x = ui.hj.rows[s][i], inp = (f, ph, cls = "", mode = "") => `<input class="hji ${cls}" id="${hjId(s, i, f)}" data-s="${s}" data-i="${i}" data-f="${f}" value="${esc(x[f])}" placeholder="${ph}" autocomplete="off" enterkeyhint="next" maxlength="${f === "a" ? 9 : 50}"${mode ? ` inputmode="${mode}"` : ""} aria-label="${{ h: "Hora", a: "Monto", n: s === "p" ? "Proveedor" : "Cliente", d: s === "r" ? "Motivo" : s === "p" ? "Qué entregó o número de factura" : "Qué se llevó", q: "Quién lo sacó" }[f]}">`;
+  const nom = () => `<span class="hjn">${inp("n", s === "p" ? "Proveedor" : "Cliente")}</span>`;
+  const c = s === "v" ? [inp("h", "3:30", "h"), hjCirc(s, i, "t", [["T", "T", "Tarde"], ["N", "N", "Noche"]], hjTurno(x)), inp("a", "0.00", "a", "decimal"), hjCirc(s, i, "m", HJ_MED.v, x.m)]
+    : s === "r" ? [inp("h", "3:30", "h"), inp("d", "Motivo"), inp("q", "Quién"), inp("a", "0.00", "a", "decimal")]
+    : s === "p" ? [inp("h", "3:30", "h"), nom(), inp("d", DESK() ? "o N° factura" : "Qué entregó o N° factura"), inp("a", "0.00", "a", "decimal"), hjCirc(s, i, "m", HJ_MED.p, x.m)]
+    : [inp("h", "3:30", "h"), nom(), inp("d", "Qué se llevó"), inp("a", "0.00", "a", "decimal")];
+  return `<div class="hjr s-${s}" data-i="${i}"><span class="hjno num">${i + 1}</span>${c.join("")}<button class="hjdel" data-a="hjdel" data-s="${s}" data-i="${i}" tabindex="-1" aria-label="Quitar la fila ${i + 1}">✕</button>${s === "p" || s === "f" ? `<span class="hjx" id="${hjId(s, i, "x")}">${hjChip(s, x)}</span>` : ""}<small class="hjav" id="${hjId(s, i, "av")}"></small></div>`;
+}
+// Debajo de la fila: si es nuevo, o si le debes (para decir que el pago es a cuenta de esa deuda y no una boleta de hoy).
+function hjChip(s, x) {
+  if (!x.n.trim()) return "";
+  if (!x.id) return `<i class="nv">${s === "p" ? "Proveedor nuevo" : "Cliente nuevo"}: se crea al registrar</i>`;
+  if (s === "p") { const su = supp(x.id), b = su ? suppBal(su) : 0; return b > 0 ? `<i>Le debes ${money(b)}.</i> <button type="button" tabindex="-1" class="ab ${x.ab ? "on" : ""}" aria-pressed="${!!x.ab}" data-a="hjabono">${x.ab ? "✓ " : ""}Es a cuenta de esa deuda</button>` : ""; }
+  return "";
+}
+const HJ_CAB = { v: ["", "Hora", "Turno", "Monto S/", "Pagó con", ""], r: ["", "Hora", "Motivo", "Quién", "Monto S/", ""], p: ["", "Hora", "Proveedor", "Qué entregó", "Monto S/", "Pagó con", ""], f: ["", "Hora", "Cliente", "Qué se llevó", "Monto S/", ""] };
+function hjTabla() {
+  const H = ui.hj, s = H.sec, el = $("#hjtb"); if (!el) return;
+  el.innerHTML = `<div class="hjcab s-${s}">${HJ_CAB[s].map((t) => `<span>${t}</span>`).join("")}</div><div class="hjfs">${H.rows[s].map((x, i) => hjFilaHtml(s, i)).join("")}</div>${s === "v" ? `<div class="hjq" id="hjq"></div>` : ""}`;
+  hjUpd();
+}
+function hjTabs() {
+  const H = ui.hj, C = hjCalc();
+  return HJ_ORD.map((s) => { const n = H.rows[s].filter((x) => !hjVacia(x)).length; return `<button class="hjtab ${H.sec === s ? "on" : ""} ${n ? "ya" : ""}" data-a="hjsec" data-s="${s}" aria-pressed="${H.sec === s}"><i class="num">${HJ_SEC[s][0]}</i><span>${HJ_SEC[s][1]}</span><b class="num">${money(C.tot[s])}</b><small>${n === 0 ? "sin anotar" : n === 1 ? "1 anotada" : n + " anotadas"}</small></button>`; }).join("");
+}
+function hjPregunta(c) {
+  if (!c.duda) return "";
+  const nom = c.w === "T" ? "tarde" : "noche", Y = c.ya, b = (v, t, sub) => `<button data-a="hjmodo" data-w="${c.w}" data-v="${v}" class="${c.v === v ? "on" : ""}" aria-pressed="${c.v === v}"><b>${t}</b><small>${sub}</small></button>`;
+  const cu = [Y.n ? (Y.n === 1 ? "1 venta" : Y.n + " ventas") : "", Y.y ? (Y.y === 1 ? "1 Yape anotado" : Y.y + " Yapes anotados") : ""].filter(Boolean).join(" y ");
+  const ya = Y.s > 0 ? `<b>La caja ya tiene ${money(Y.s)} de la ${nom}</b> en ${cu}${Y.otra ? ` (${money(Y.otra)} en otra caja)` : ""}${Y.man ? `, y ${money(Y.man)} de la mañana` : ""}` : `<b>La caja ya tiene ${money(Y.man || Y.mia)} de la mañana</b>`;
+  return `<div class="hjqq ${c.modo ? "" : "duda"}"><p>${ya}. La hoja dice ${money(c.hoja)}. ¿Qué es lo de la hoja?</p><div class="hjqb">${c.ops.map((o) => { const R = c.resta(o), f = r2(R.ef + R.yp); return b(o[0], esc(o[1]), !f ? "Ya está todo: no se suma nada" : `Sumar solo lo que falta: ${c.dos ? [R.ef ? money(R.ef) + " en efectivo" : "", R.yp ? money(R.yp) + " con Yape" : ""].filter(Boolean).join(" y ") : money(f)}`); }).join("")}${b("todo", "Ventas aparte", `Sumar todo: ${money(c.hoja)}`)}</div>
+    ${c.modo === "falta" && c.falta > 0 && !c.dos ? `<p class="hjqm">Esos ${money(c.falta)} entraron con <button class="${c.m === "efectivo" ? "on" : ""}" data-a="hjfm" data-w="${c.w}" data-v="efectivo">Efectivo</button><button class="${c.m === "yape" ? "on" : ""}" data-a="hjfm" data-w="${c.w}" data-v="yape">Yape</button></p>` : ""}${c.mas ? `<p class="hjqm">${c.mas}.</p>` : ""}</div>`;
+}
+// Pone al día todo lo que se calcula, sin tocar los campos donde se escribe.
+function hjUpd() {
+  const H = ui.hj; if (!H || H.ok || !$("#hjt")) return;
+  const C = hjCalc(), E = hjEstado(), put = (id, h) => { const e = $(id); if (e && e._h !== h) { e._h = h; e.innerHTML = h; } };
+  put("#hjt", hjTabs());
+  if (H.sec === "v") put("#hjq", hjPregunta(C.T) + hjPregunta(C.N) + (H.rows.v.some((x) => !hjVacia(x)) ? `<p class="hjcorte">La noche empieza a las ${hjHoraTxt(hjNoche() * 60)} <button class="hjl" data-a="hjcorte">Cambiar</button></p>` : ""));
+  H.rows[H.sec].forEach((x, i) => { const e = document.getElementById(hjId(H.sec, i, "av")), r = hjRevisa(H.sec, x); if (!e) return; const act = document.activeElement, enFila = act && act.dataset && +act.dataset.i === i && act.dataset.s === H.sec; const t = r ? (r.e ? (enFila ? "" : r.e) : r.w) : ""; if (e.textContent !== t) e.textContent = t; e.classList.toggle("e", !!(r && r.e)); });
+  const ln = (t, a) => `<div class="hjk${a ? "" : " cero"}"><span>${t}</span><b class="num">${money(a)}</b></div>`;
+  put("#hjk", ln("Lo que ya tiene la caja", C.B.exp) + ln("+ Ventas en efectivo", C.ve) + ln("− Proveedores en efectivo", C.pr) + ln("− Retiros", C.re));
+  put("#hjexp", `<span>Debe haber</span><b class="num">${money(C.exp)}</b>`);
+  const res = (d, ok, en = "") => (d == null ? "" : `<div class="hjv ${Math.abs(d) < 0.005 ? "ok" : d < 0 ? "short" : "over"}"><span>${Math.abs(d) < 0.005 ? ok : (d < 0 ? "Falta" : "Sobra") + en}</span><b class="num">${Math.abs(d) < 0.005 ? "✓" : money(Math.abs(d))}</b></div>`);
+  put("#hjres", res(C.diff, "La caja cuadra"));
+  put("#hjyr", res(C.yd, "Yape cuadra", " en Yape")); put("#hjys", `Caja: ${money(C.ys)}`);
+  const filas = [["v", 1], ["r", -1], ["p", -1]].flatMap(([s, sg]) => H.rows[s].filter((x) => hjMonto(x) > 0 && (s === "r" || x.m === "efectivo")).map((x) => ({ a: hjMonto(x), n: x.n || x.d || (s === "v" ? "ventas de la hoja" : "retiro"), sg })));
+  const P = C.diff != null && Math.abs(C.diff) >= 0.05 ? cajaPistas({ diff: C.diff, yd: C.yd, k: H.k, sh: C.B.sh, rows: filas }) : [];
+  put("#hjp", P.length ? `<h3>Pistas para encontrarlo</h3><ul>${pistasHtml(P)}</ul>` : "");
+  const b = $("#hjok");
+  if (b) { b.disabled = !E.n; b.classList.toggle("falta", !!E.err.length); put("#hjok", !E.n ? "Anota algo de la hoja" : E.err.length ? `Falta completar ${E.err.length}<small>${esc(E.err[0].t)}</small>` : `Registrar la hoja<small>${E.n === 1 ? "1 anotación" : E.n + " anotaciones"}${E.av.length ? ` · ${E.av.length} ${E.av.length === 1 ? "parece repetida" : "parecen repetidas"}` : ""}</small>`); }
+  hjGuarda();
+}
+function hojaView(v) {
+  const H = ui.hj; if (H.ok) return hojaLista(v);
+  const l = hjCajas(H.k), sh = hjCaja(); if (!sh) { ui.hj = null; return VIEWS.caja(v); }
+  const nom = (s) => `${s.un} · ${hhmm(s.t0)}${s.t1 ? " a " + hhmm(s.t1) + " (cerrada)" : " (abierta)"}`;
+  v.innerHTML = `<section class="cj hj" id="hjroot">
+    <header class="cjh"><button class="cjb" data-a="hjback">‹ Caja</button><h1>Hoja del día</h1><span class="hjd">${esc(fmtDate(H.k))} · ${dmy(H.k)}</span>${l.length > 1 ? `<label class="hjsel"><span>Va a la caja de</span><select id="hjsh">${l.map((s) => `<option value="${s.id}" ${s.id === H.sh ? "selected" : ""}>${esc(nom(s))}</option>`).join("")}</select></label>` : `<span class="hjd">Caja de ${esc(nom(sh))}</span>`}</header>
+    <div class="hjg"><div class="hjm"><nav class="hjt" id="hjt" aria-label="Partes de la hoja"></nav><div class="hjtb" id="hjtb"></div>
+      <p class="hjay"><kbd>Enter</kbd> pasa a la siguiente casilla y, en una fila vacía, a la siguiente parte. En el monto, <kbd>E</kbd> <kbd>Y</kbd> <kbd>T</kbd> cambian con qué se pagó.</p></div>
+      <aside class="hjc"><h2>Cuadre en vivo</h2><div class="hjcs"><div id="hjk"></div><div class="hjexp" id="hjexp"></div>
+        <label class="hjin"><span>${sh.t1 ? "Contado al cerrar" : "Efectivo que contaste"}</span><input id="hjcont" class="num" inputmode="decimal" autocomplete="off" placeholder="0.00" maxlength="10" value="${esc(sh.t1 ? sh.counted.toFixed(2) : H.cont)}" ${sh.t1 ? "readonly" : ""}></label><div id="hjres" aria-live="polite"></div>
+        <label class="hjin"><span>Yape de tu celular<small id="hjys"></small></span><input id="hjyape" class="num" inputmode="decimal" autocomplete="off" placeholder="Opcional" maxlength="10" value="${esc(H.yape)}"></label><div id="hjyr"></div></div><div class="hjfin"><button class="cjb go" id="hjok" data-a="hjok"></button></div></aside><div class="hjp" id="hjp" aria-live="polite"></div></div></section>`;
+  if (sh.t1) H.cont = sh.counted.toFixed(2);
+  hjTabla(); hjEventos($("#hjroot"));
+}
+// Lista de nombres mientras se escribe (proveedor o cliente): los que coinciden y, al final, «Crear».
+function hjSug(el) {
+  hjSugCierra(); const s = el.dataset.s, x = ui.hj.rows[s][+el.dataset.i], q = x.n.trim(); if (!q || x.id) return;
+  const fu = (s === "p" ? DB.supp : DB.clients), l = fu.filter((o) => nameHit(o.name, q)).sort((a, b) => (norm(b.name) === norm(q)) - (norm(a.name) === norm(q)) || cmpEs(a.name, b.name)).slice(0, 5), exacto = l.some((o) => norm(o.name) === norm(q));
+  const d = document.createElement("div"); d.className = "hjsug"; d.id = "hjsug"; d.setAttribute("role", "listbox");
+  d.innerHTML = l.map((o, i) => `<button type="button" tabindex="-1" role="option" data-id="${o.id}" class="${i === 0 ? "on" : ""}">${esc(o.name)}${s === "p" && suppBal(o) > 0 ? `<small class="num">le debes ${money(suppBal(o))}</small>` : ""}</button>`).join("") + (exacto ? "" : `<button type="button" tabindex="-1" role="option" data-id="" class="${l.length ? "" : "on"} cr">Crear «${esc(q)}»</button>`);
+  d.addEventListener("pointerdown", (e) => { const b = e.target.closest("button"); if (!b) return; e.preventDefault(); hjElige(el, b); hjSigue(el); });
+  el.parentNode.appendChild(d);
+}
+const hjSugCierra = () => { const d = $("#hjsug"); if (d) d.remove(); };
+function hjElige(el, b) {
+  const s = el.dataset.s, i = +el.dataset.i, x = ui.hj.rows[s][i], o = b && b.dataset.id ? (s === "p" ? supp(b.dataset.id) : cli(b.dataset.id)) : null;
+  x.id = o ? o.id : ""; if (o) { x.n = o.name; el.value = o.name; } x.ab = false; hjSugCierra(); hjPinta(s, i); hjUpd();
+}
+const hjPinta = (s, i) => { const c = document.getElementById(hjId(s, i, "x")); if (c) c.innerHTML = hjChip(s, ui.hj.rows[s][i]); };
+// Enter: siguiente casilla; en la última, siguiente fila; en una fila vacía, siguiente parte de la hoja y al final a contar.
+function hjSigue(el) {
+  const s = el.dataset.s || ui.hj.sec, i = +(el.dataset.i != null ? el.dataset.i : el.id.split("-")[2]), f = el.dataset.f || el.id.split("-")[3], H = ui.hj, x = H.rows[s][i], cs = HJ_CAMPOS[s];
+  if (hjVacia(x)) { const n = HJ_ORD[HJ_ORD.indexOf(s) + 1]; if (n) { H.sec = n; hjTabla(); return hjFoco(n, H.rows[n].length - 1, "h"); } const c = $("#hjcont"); if (c) { c.focus(); c.select(); } return; }
+  const j = cs.indexOf(f); if (j < cs.length - 1) return hjFoco(s, i, cs[j + 1]);
+  hjOtra(s, i); hjUpd(); hjFoco(s, i + 1, "h");
+}
+// Siempre queda una fila vacía al final (en el celular no hace falta Enter para seguir).
+function hjOtra(s, i) { const l = ui.hj.rows[s]; if (i !== l.length - 1 || hjVacia(l[i])) return; l.push(hjFila(s)); const d = document.createElement("div"); d.innerHTML = hjFilaHtml(s, i + 1); $("#hjtb .hjfs").appendChild(d.firstChild); }
+function hjMedio(s, i, f, v) {
+  const x = ui.hj.rows[s][i]; x[f] = v; const g = document.getElementById(hjId(s, i, f));
+  if (g) g.querySelectorAll("button").forEach((b) => { const on = b.dataset.v === v; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
+  hjUpd();
+}
+function hjEventos(root) {
+  root.addEventListener("input", (e) => {
+    const t = e.target, H = ui.hj; e.stopPropagation();
+    if (t.id === "hjcont") { H.cont = t.value; return hjUpd(); }
+    if (t.id === "hjyape") { H.yape = t.value; return hjUpd(); }
+    if (!t.dataset.f) return;
+    const s = t.dataset.s, i = +t.dataset.i, x = H.rows[s][i], f = t.dataset.f; x[f] = t.value; hjOtra(s, i);
+    if (f === "n") { x.id = ""; x.ab = false; hjPinta(s, i); hjSug(t); }
+    if (f === "h" && s === "v" && !x.t) { const g = document.getElementById(hjId(s, i, "t")), w = hjTurno(x); if (g) g.querySelectorAll("button").forEach((b) => { b.classList.toggle("on", b.dataset.v === w); b.setAttribute("aria-checked", b.dataset.v === w); }); }
+    hjUpd();
+  });
+  root.addEventListener("change", (e) => { if (e.target.id === "hjsh") { e.stopPropagation(); const H = ui.hj; H.sh = e.target.value; if (!hjCaja().t1) H.cont = ""; hjGuarda(); render(); } });
+  root.addEventListener("focusout", (e) => {
+    const t = e.target, f = t.dataset && t.dataset.f, H = ui.hj; if (!H || !f || H.ok) return; const x = H.rows[t.dataset.s] && H.rows[t.dataset.s][+t.dataset.i]; if (!x) return;
+    if (f === "h" && x.h) { const m = hjHora(x.h, t.dataset.s); if (m != null) { x.h = t.value = hjHoraTxt(m); } }
+    if (f === "a" && x.a) { const a = hjMonto(x); if (a > 0) x.a = t.value = a.toFixed(2); }
+    if (f === "n") { const q = norm(x.n), o = !x.id && q ? (t.dataset.s === "p" ? DB.supp : DB.clients).find((y) => norm(y.name) === q) : null; if (o) { x.id = o.id; x.n = t.value = o.name; hjPinta(t.dataset.s, +t.dataset.i); } hjSugCierra(); }
+    setTimeout(hjUpd, 0);
+  });
+  root.addEventListener("keydown", (e) => {
+    const t = e.target, H = ui.hj; if (!H || H.ok || e.ctrlKey || e.altKey || e.metaKey) return;
+    const sug = $("#hjsug"), fin = () => { e.preventDefault(); e.stopPropagation(); };
+    if (sug && (e.key === "ArrowDown" || e.key === "ArrowUp")) { fin(); const b = [...sug.children], n = b.findIndex((y) => y.classList.contains("on")); b[n].classList.remove("on"); b[(n + (e.key === "ArrowDown" ? 1 : b.length - 1)) % b.length].classList.add("on"); return; }
+    if (sug && e.key === "Escape") { fin(); return hjSugCierra(); }
+    if (t.id === "hjcont" || t.id === "hjyape") { if (e.key === "Enter") { fin(); const n = t.id === "hjcont" ? $("#hjyape") : $("#hjok"); if (n) n.focus(); } return; }
+    if (t.classList.contains("hjo")) {
+      const [, s, i, f] = t.id.split("-"), ops = f === "t" ? [["T", "T"], ["N", "N"]] : HJ_MED[s], v = ops.find((o) => o[1].toLowerCase() === e.key.toLowerCase());
+      if (v) { fin(); return hjMedio(s, +i, f, v[0]); }
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") { fin(); const c = ops.findIndex((o) => o[0] === (f === "t" ? hjTurno(H.rows[s][+i]) : H.rows[s][+i][f])); return hjMedio(s, +i, f, ops[(c + (e.key === "ArrowRight" ? 1 : ops.length - 1)) % ops.length][0]); }
+      if (e.key === "Enter") { fin(); return hjSigue(t); }
+    }
+    const f = t.dataset && t.dataset.f; if (!f && !t.classList.contains("hjo")) return;
+    const s = f ? t.dataset.s : t.id.split("-")[1], i = +(f ? t.dataset.i : t.id.split("-")[2]);
+    if (f === "a" && HJ_MED[s] && /^[eyt]$/i.test(e.key)) { const m = HJ_MED[s].find((o) => o[1].toLowerCase() === e.key.toLowerCase()); fin(); if (m) hjMedio(s, i, "m", m[0]); return; }
+    if (e.key === "Enter" && f) { fin(); if (f === "n" && sug) hjElige(t, $(".on", sug)); return hjSigue(t); }
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") { const j = i + (e.key === "ArrowUp" ? -1 : 1); if (H.rows[s][j]) { fin(); hjFoco(s, j, f || t.id.split("-")[3]); } }
+  });
+}
+
+/* ---------- registrar ---------- */
+// Una venta por monto con la fecha y la hora de la hoja: la misma ficha que guarda `finalizeSale` con «Monto suelto».
+function hjVenta({ k, t, sh, a, m, nom, c, hoja }) {
+  const ser = DB.cfg.series.NV; ser.n++;
+  const rate = DB.cfg.igvOn ? (+DB.cfg.igv || 0) / 100 : 0, grav = rate ? r2(a / (1 + rate)) : 0;
+  const s = {
+    id: ++DB.seq, doc: { type: "NV", s: ser.s, n: ser.n }, t, date: k, user: sh.u, uname: sh.un, shift: sh.id,
+    client: c ? c.id : "", cname: c ? c.name : "", cdt: c ? c.dt : "", cdoc: c ? c.doc : "", caddr: c ? c.addr || "" : "",
+    items: [{ id: "", pres: "", name: nom, price: a, cost: 0, qty: 1, unit: "u", f: 1, quick: true, igv: true }], sub: a, disc: 0, red: 0, total: a, gravada: grav, igv: rate ? r2(a - grav) : 0, exo: 0,
+    pays: [{ m, amt: a }], recv: m === "efectivo" ? a : 0, change: 0, ref: "", mesa: 0, prev: 0, returns: [], hoja
+  };
+  if (DB.cfg.pts.on && c) { s.ptsUsed = 0; s.ptsEarn = Math.floor(a * (+DB.cfg.pts.per || 0)); }
+  DB.sales.push(s); return s;
+}
+function hjRegistra() {
+  const H = ui.hj, k = H.k, sh = hjCaja(), u = me(), C = hjCalc(), z = DB.closes.find((x) => x.date === k), hoja = Date.now(), trasZ = !!z && sh.t0 > z.t, tope = z && !trasZ ? z.t - 1000 : hoja, d0 = pk(k).getTime(); let i = 0;
+  // Sin hora: ahora (o las 10 p. m. si es de otro día). Nunca después del cierre del día, para que el Z la cuente; pero si esa caja se
+  // abrió después del Z, tampoco antes de abrirla: el Z no la incluye (Codex, 23 dic 2026).
+  const cuando = (x, s) => { const m = hjHora(x && x.h, s), base = m == null ? (k === dkey() ? hoja : d0 + 22 * 3600e3) : d0 + (m < 300 ? 1440 + m : m) * 60e3; return Math.min(trasZ ? Math.max(base, sh.t0) : base, tope) + i++; };
+  const nuevos = { p: 0, f: 0 }, quien = (s, x) => {
+    const fu = s === "p" ? DB.supp : DB.clients; let o = x.id ? fu.find((y) => y.id === x.id) : fu.find((y) => norm(y.name) === norm(x.n));
+    if (!o) { const name = x.n.trim(); o = s === "p" ? { id: uid(), name, phone: "", note: "", t: Date.now() } : { id: uid(), name, dt: "", doc: "", phone: "", email: "", addr: "", limit: 0, days: 0, note: "", t: Date.now() }; fu.push(o); nuevos[s]++; log(s === "p" ? "Proveedor creado" : "Cliente creado", name + " (hoja del día)"); }
+    return o;
+  };
+  let n = 0;
+  [C.T, C.N].forEach((c) => {
+    const nom = `Venta de la ${c.w === "T" ? "tarde" : "noche"} (hoja)`;
+    if (c.modo === "falta") [["efectivo", c.ef], ["yape", c.yp]].forEach(([m, a]) => { if (a > 0) { hjVenta({ k, t: cuando(c.rows[c.rows.length - 1]), sh, a, m, nom, hoja }); n++; } });
+    else c.rows.forEach((x) => { hjVenta({ k, t: cuando(x), sh, a: hjMonto(x), m: x.m, nom, hoja }); n++; });
+  });
+  H.rows.r.forEach((x) => { const a = hjMonto(x); if (!(a > 0)) return; addMove("retiro", a, [x.d.trim(), x.q.trim()].filter(Boolean).join(" · "), { date: k, t: cuando(x), shift: sh.id, hoja }); n++; });
+  H.rows.p.forEach((x) => {
+    const a = hjMonto(x); if (!(a > 0)) return; const s = quien("p", x), t = cuando(x, "p"), note = x.d.trim();
+    // Igual que «Llegó un proveedor»: boleta pagada = compra al contado; a cuenta de la deuda = pago. Lo que pase de la deuda es compra.
+    const deuda = x.ab ? Math.min(a, suppBal(s)) : 0;
+    [["pago", deuda], ["compra", r2(a - deuda)]].forEach(([type, amt]) => {
+      if (!(amt > 0)) return;
+      const mv = addMove("proveedor", amt, `${s.name}${note ? " · " + note : ""}`, { m: x.m, sup: s.id, date: k, t, shift: sh.id, hoja });
+      DB.sm.push({ id: uid(), sid: s.id, t, date: k, type, amt, note, m: x.m, u: u ? u.id : "", un: u ? u.name : "", mv: mv.id, hoja });
+    }); n++;
+  });
+  H.rows.f.forEach((x) => { const a = hjMonto(x); if (!(a > 0)) return; hjVenta({ k, t: cuando(x), sh, a, m: "credito", nom: x.d.trim() || "Fiado (hoja)", c: quien("f", x), hoja }); n++; });
+  // Si esa caja ya estaba cerrada, se vuelve a calcular lo que debía haber y el cierre del día (mismo número de Z).
+  if (sh.t1) { const S = shiftSummary(sh); sh.expected = S.expected; sh.diff = r2((+sh.counted || 0) - S.expected); sh.sum = S; }
+  if (z) z.sum = zSummary(k, z.t);
+  log("Hoja del día pasada", `${dmy(k)}: ${n} ${n === 1 ? "anotación" : "anotaciones"} · ventas ${money(r2(C.ve + C.vy))} · proveedores ${money(C.tot.p)} · retiros ${money(C.re)} · fiados ${money(C.tot.f)}`);
+  save(k, sh.d0); if (typeof soldReset === "function") soldReset(); hjPon(k, null);
+  ui.hj = { k, sh: sh.id, ok: { n, ve: C.ve, vy: C.vy, p: C.tot.p, r: C.re, f: C.tot.f, nuevos }, cont: H.cont, yape: H.yape };
+  render(); mkTop();
+}
+function hojaLista(v) {
+  const H = ui.hj, o = H.ok, sh = hjCaja(), S = shiftSummary(sh), exp = S.expected, conT = String(H.cont || "").trim() !== "", diff = sh.t1 ? sh.diff : conT ? r2(num(H.cont) - exp) : null;
+  const yd = String(H.yape || "").trim() !== "" ? r2(num(H.yape) - hjDia(H.k).yape) : null, P = diff != null && Math.abs(diff) >= 0.05 ? cajaPistas({ diff, yd, k: H.k, sh }) : [];
+  const ln = (t, a) => (a ? `<div class="hjk"><span>${t}</span><b class="num">${money(a)}</b></div>` : "");
+  v.innerHTML = `<section class="cj hj"><header class="cjh"><button class="cjb" data-a="hjback">‹ Caja</button><h1>Hoja del día</h1><span class="hjd">${esc(fmtDate(H.k))} · ${dmy(H.k)}</span></header>
+    <div class="hjokv"><div class="hjoki"><i>✓</i><div><h2>Hoja registrada</h2><p>${o.n === 1 ? "1 anotación" : `${o.n} anotaciones`} en la caja de ${esc(sh.un)}${o.nuevos.p ? ` · ${o.nuevos.p} ${o.nuevos.p === 1 ? "proveedor nuevo" : "proveedores nuevos"}` : ""}${o.nuevos.f ? ` · ${o.nuevos.f} ${o.nuevos.f === 1 ? "cliente nuevo" : "clientes nuevos"}` : ""}</p></div></div>
+      ${ln("Ventas en efectivo", o.ve)}${ln("Ventas con Yape", o.vy)}${ln("Pagos a proveedores", o.p)}${ln("Retiros", o.r)}${ln("Fiados", o.f)}
+      ${o.ve + o.vy + o.f ? `<p class="cjv">Lo vendido en la hoja no baja el stock ni tiene costo, porque no dice qué productos fueron.</p>` : ""}
+      <div class="hjexp"><span>Debe haber en el cajón</span><b class="num">${money(exp)}</b></div>
+      ${diff == null ? "" : `<div class="hjv ${diff === 0 ? "ok" : diff < 0 ? "short" : "over"}"><span>${diff === 0 ? "La caja cuadra" : diff < 0 ? "Falta" : "Sobra"}</span><b class="num">${diff === 0 ? "✓" : money(Math.abs(diff))}</b></div>`}
+      ${P.length ? `<div class="hjp"><h3>Pistas para encontrarlo</h3><ul>${pistasHtml(P)}</ul></div>` : ""}
+      <div class="hjbs"><button class="cjb" data-a="hjback">Volver a Caja</button>${sh.t1 ? "" : `<button class="cjb go" data-a="hjcerrar" data-enter autofocus>Contar y cerrar la caja</button>`}</div></div></section>`;
+  const b = $(".hjbs .go"); if (b && DESK()) b.focus();
+}
+act({
+  hoja: () => need("cierre", hojaAbrir, "Pasar la hoja del día"),
+  hjback: () => { hjSugCierra(); hjGuarda(); ui.hj = null; render(); mkTop(); },
+  hjsec: (el) => { const H = ui.hj; if (!H) return; H.sec = el.dataset.s; hjTabla(); if (DESK()) hjFoco(H.sec, H.rows[H.sec].length - 1, "h"); },
+  hjcirc: (el) => { if (ui.hj) hjMedio(el.dataset.s, +el.dataset.i, el.dataset.f, el.dataset.v); },
+  hjabono: (el) => { const r = el.closest(".hjr"), i = +r.dataset.i, x = ui.hj.rows.p[i]; x.ab = !x.ab; hjPinta("p", i); hjUpd(); },
+  hjdel: (el) => { const H = ui.hj, l = H.rows[el.dataset.s]; l.splice(+el.dataset.i, 1); if (!l.length || !hjVacia(l[l.length - 1])) l.push(hjFila(el.dataset.s)); hjTabla(); },
+  hjmodo: (el) => { ui.hj.vm[el.dataset.w] = el.dataset.v; hjUpd(); },
+  hjfm: (el) => { ui.hj.vmm[el.dataset.w] = el.dataset.v; hjUpd(); },
+  hjcorte: () => promptBox({ title: "¿Desde qué hora es noche?", text: "Así se separan las ventas de la tarde y de la noche de la hoja.", label: "Hora (ej: 7)", num: true, value: String(hjNoche() - 12), ph: "7", ok: "Guardar" }, (v) => { const m = hjHora(v), h = m == null ? 0 : Math.floor(m / 60); if (h < 15 || h > 23) return toast("Escribe una hora entre 3 y 11 de la noche"); DB.cfg.hojaN = h; save(); render(); }),
+  hjventa: (el) => { const s = saleById(+el.dataset.id) || saleById(el.dataset.id); if (s) showReceipt(s); },
+  hjok: () => {
+    const H = ui.hj; if (!H || H.ok) return; if (hjArchivado(H.k)) return toast(HJ_ARCH, true); const E = hjEstado(); if (!E.n) return;
+    if (E.err.length) { const e = E.err[0]; H.sec = e.s; hjTabla(); toast(e.t); if (e.i != null) hjFoco(e.s, e.i, e.f || "a"); return; }
+    const va = () => { if (ui.hj === H) hjRegistra(); }, ya = hojaInfo(H.k);
+    if (ya || E.av.length) return confirmBox(ya ? "Hoy ya pasaste una hoja".replace("Hoy", H.k === dkey() ? "Hoy" : "Ese día") : E.av.every((a) => a.mas) ? "La caja tiene más que la hoja" : "Hay anotaciones que parecen repetidas", "Registrar igual", va, false, ya ? `A las ${hhmm(ya.t)} ${ya.n === 1 ? "se registró 1 anotación" : `se registraron ${ya.n} anotaciones`}. Si es la misma hoja, se contaría dos veces.${E.av.length ? "<br>" + E.av.slice(0, 3).map((a) => esc(a.t)).join("<br>") : ""}` : E.av.slice(0, 4).map((a) => esc(a.t)).join("<br>"));
+    va();
+  },
+  // Pasa lo contado al arqueo de siempre.
+  hjcerrar: () => {
+    const H = ui.hj, sh = H && hjCaja(); if (!sh || sh.t1) return; const c = String(H.cont || "").trim(), mia = curShift(); ui.hj = null; ui.date = sh.d0 === dkey() ? dkey() : H.k; render();
+    if (mia && mia.id === sh.id && sh.d0 === dkey()) A.cerrardia(); else A.shcount({ dataset: { id: sh.id } });
+    if (c && ui.cnt && ui.cnt.id === sh.id) { ui.cnt.direct = r2(num(c)).toFixed(2); closeShiftUI(sh.id); }
+  },
+  // Pistas de una caja ya cerrada que no cuadró.
+  cjpis: (el) => {
+    const sh = DB.shifts.find((s) => s.id === el.dataset.id); if (!sh || !sh.t1) return;
+    openModal(`<h2>${sh.diff < 0 ? "Faltan" : "Sobran"} ${money(Math.abs(sh.diff))} en la caja de ${esc(sh.un)}</h2><p class="muted" style="margin-bottom:8px">Debía haber ${money(sh.expected)} y se contaron ${money(sh.counted)}.</p><div class="hjp"><ul>${pistasHtml(cajaPistas({ diff: sh.diff, yd: null, k: sh.d0, sh }))}</ul></div><div class="btns h"><button class="btn" data-a="close" data-enter>Entendido</button></div>`);
+  }
+});
+
+/* ===================== 62 · QR DE YAPE: el QR de la tienda, grande y nítido en el cobro ===================== */
+// David, 22 dic 2026: de 3 opciones para el cobro con Yape en la NCR eligió «QR grande (como Walmart)» «pero mejóralo más».
+// El dueño sube una foto o captura de su QR (Ajustes › Cobros y puntos). La caja lo LEE y guarda solo el texto que lleva
+// (DB.cfg.yapeQr); al cobrar lo vuelve a dibujar con cuadritos perfectos, así se lee aunque la pantalla sea vieja o la foto
+// haya salido torcida. Ese QR no lleva el monto: lo escribe el cliente, por eso el monto sale en grande encima.
+const QR_E = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26]; // corrección «M» por bloque
+const QR_B = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16]; // bloques por versión
+const qrRaw = (v) => { let n = (16 * v + 128) * v + 64; if (v >= 2) { const a = Math.floor(v / 7) + 2; n -= (25 * a - 10) * a - 55; if (v >= 7) n -= 36; } return n; };
+const qrCap = (v) => Math.floor(qrRaw(v) / 8) - QR_E[v] * QR_B[v];
+const qrMul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z; };
+// Devuelve la matriz (filas de true/false) o null si el texto no entra (más de 666 letras).
+function qrMake(text) {
+  const data = [...new TextEncoder().encode(text)];
+  let v = 1; while (v <= 20 && data.length + (v < 10 ? 2 : 3) > qrCap(v)) v++;
+  if (v > 20 || !data.length) return null;
+  const bits = [], put = (x, n) => { for (let i = n - 1; i >= 0; i--) bits.push((x >>> i) & 1); };
+  put(4, 4); put(data.length, v < 10 ? 8 : 16); data.forEach((b) => put(b, 8));
+  const cap = qrCap(v) * 8; put(0, Math.min(4, cap - bits.length)); put(0, (8 - (bits.length % 8)) % 8);
+  for (let p = 0xEC; bits.length < cap; p ^= 0xEC ^ 0x11) put(p, 8);
+  const cw = []; for (let i = 0; i < bits.length; i += 8) cw.push(parseInt(bits.slice(i, i + 8).join(""), 2));
+  // corrección de errores (Reed-Solomon) y bloques intercalados
+  const nb = QR_B[v], el = QR_E[v], raw = Math.floor(qrRaw(v) / 8), short = nb - (raw % nb), sl = Math.floor(raw / nb);
+  const gen = new Array(el).fill(0); gen[el - 1] = 1; let root = 1;
+  for (let i = 0; i < el; i++) { for (let j = 0; j < el; j++) { gen[j] = qrMul(gen[j], root); if (j + 1 < el) gen[j] ^= gen[j + 1]; } root = qrMul(root, 2); }
+  const blocks = [];
+  for (let i = 0, k = 0; i < nb; i++) {
+    const d = cw.slice(k, k + sl - el + (i < short ? 0 : 1)); k += d.length;
+    const r = new Array(el).fill(0); d.forEach((b) => { const f = b ^ r.shift(); r.push(0); gen.forEach((g, j) => { r[j] ^= qrMul(g, f); }); });
+    if (i < short) d.push(null); blocks.push(d.concat(r));
+  }
+  const all = []; for (let i = 0; i < blocks[0].length; i++) blocks.forEach((b) => { if (b[i] !== null) all.push(b[i]); });
+  // dibujo: esquinas, alineación, líneas de tiempo, versión y formato
+  const n = v * 4 + 17, m = Array.from({ length: n }, () => new Array(n).fill(false)), fx = m.map((r) => r.slice());
+  const set = (x, y, on) => { m[y][x] = !!on; fx[y][x] = true; };
+  for (let i = 0; i < n; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+  [[3, 3], [n - 4, 3], [3, n - 4]].forEach(([cx, cy]) => { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const x = cx + dx, y = cy + dy, d = Math.max(Math.abs(dx), Math.abs(dy)); if (x >= 0 && x < n && y >= 0 && y < n) set(x, y, d !== 2 && d !== 4); } });
+  if (v > 1) {
+    const k = Math.floor(v / 7) + 2, st = Math.floor((v * 8 + k * 3 + 5) / (k * 4 - 4)) * 2, al = [6]; for (let p = n - 7; al.length < k; p -= st) al.splice(1, 0, p);
+    al.forEach((cx, i) => al.forEach((cy, j) => { if ((i === 0 && j === 0) || (i === 0 && j === k - 1) || (i === k - 1 && j === 0)) return; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(cx + dx, cy + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); }));
+  }
+  const fmt = (mask) => {
+    let r = mask; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537); // «M» = 00
+    const b = ((mask << 10) | r) ^ 0x5412, g = (i) => (b >>> i) & 1;
+    for (let i = 0; i <= 5; i++) set(8, i, g(i)); set(8, 7, g(6)); set(8, 8, g(7)); set(7, 8, g(8)); for (let i = 9; i < 15; i++) set(14 - i, 8, g(i));
+    for (let i = 0; i < 8; i++) set(n - 1 - i, 8, g(i)); for (let i = 8; i < 15; i++) set(8, n - 15 + i, g(i)); set(8, n - 8, 1);
+  };
+  fmt(0);
+  if (v >= 7) { let r = v; for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1F25); const b = (v << 12) | r; for (let i = 0; i < 18; i++) { const o = (b >>> i) & 1, a = n - 11 + (i % 3), c = Math.floor(i / 3); set(a, c, o); set(c, a, o); } }
+  let i = 0;
+  for (let R = n - 1; R >= 1; R -= 2) { if (R === 6) R = 5; for (let q = 0; q < n; q++) for (let j = 0; j < 2; j++) { const x = R - j, y = ((R + 1) & 2) === 0 ? n - 1 - q : q; if (!fx[y][x] && i < all.length * 8) { m[y][x] = ((all[i >>> 3] >>> (7 - (i & 7))) & 1) === 1; i++; } } }
+  // máscara: se prueban las 8 y queda la más fácil de leer
+  const MK = [(x, y) => (x + y) % 2, (x, y) => y % 2, (x) => x % 3, (x, y) => (x + y) % 3, (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2, (x, y) => ((x * y) % 2) + ((x * y) % 3), (x, y) => (((x * y) % 2) + ((x * y) % 3)) % 2, (x, y) => (((x + y) % 2) + ((x * y) % 3)) % 2];
+  const flip = (f) => { for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!fx[y][x] && f(x, y) === 0) m[y][x] = !m[y][x]; };
+  const pena = () => {
+    let p = 0, dark = 0;
+    for (let a = 0; a < 2; a++) for (let y = 0; y < n; y++) { let s = "", run = 1; for (let x = 0; x < n; x++) s += (a ? m[x][y] : m[y][x]) ? "1" : "0"; for (let x = 1; x <= n; x++) { if (x < n && s[x] === s[x - 1]) run++; else { if (run >= 5) p += run - 2; run = 1; } } for (let x = 0; x + 11 <= n; x++) { const t = s.substr(x, 11); if (t === "10111010000" || t === "00001011101") p += 40; } }
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { if (m[y][x]) dark++; if (y && x && m[y][x] === m[y - 1][x] && m[y][x] === m[y][x - 1] && m[y][x] === m[y - 1][x - 1]) p += 3; }
+    return p + Math.floor(Math.abs(dark * 20 - n * n * 10) / (n * n)) * 10;
+  };
+  let best = 0, bp = Infinity;
+  MK.forEach((f, k) => { flip(f); fmt(k); const p = pena(); if (p < bp) { bp = p; best = k; } flip(f); });
+  flip(MK[best]); fmt(best);
+  return m;
+}
+// Dibujo en SVG con su margen blanco de 4 cuadritos (sin ese margen los celulares no lo encuentran). Se recuerda el último.
+let qrMemo = ["", ""];
+function qrSvg(text) {
+  if (qrMemo[0] === text) return qrMemo[1];
+  const m = text ? qrMake(text) : null; let h = "";
+  if (m) {
+    const n = m.length; let d = "";
+    m.forEach((r, y) => { for (let x = 0; x < n; x++) if (r[x]) { let w = 1; while (r[x + w]) w++; d += `M${x + 4} ${y + 4}h${w}v1h-${w}z`; x += w; } });
+    h = `<svg class="qrs" viewBox="0 0 ${n + 8} ${n + 8}" shape-rendering="crispEdges" role="img" aria-label="QR de Yape de la tienda"><path stroke="none" fill="#fff" d="M0 0h${n + 8}v${n + 8}H0z"/><path stroke="none" fill="#000" d="${d}"/></svg>`;
+  }
+  qrMemo = [text, h]; return h;
+}
+// Lee el QR de una foto o captura: primero con el lector del navegador (si tiene) y si no con escaner.js, probando varios
+// tamaños y recortes porque una captura muy grande o con mucho borde a veces no se lee a la primera.
+async function qrRead(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("img")); i.src = url; });
+    const W = im.naturalWidth, H = im.naturalHeight, sq = Math.min(W, H);
+    const cut = (x, y, w, h, side, pad) => { const k = Math.min(1, side / Math.max(w, h)), c = document.createElement("canvas"), cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k)); c.width = cw + pad * 2; c.height = ch + pad * 2; const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, x, y, w, h, pad, pad, cw, ch); return c; };
+    const tries = [[0, 0, W, H, 1000, 40], [0, 0, W, H, 600, 30], [0, 0, W, H, 1600, 40], [(W - sq) / 2, (H - sq) / 2, sq, sq, 800, 30], [W * .1, H * .15, W * .8, H * .6, 900, 30], [0, 0, W, H, 420, 20]];
+    if ("BarcodeDetector" in window) { try { const det = new BarcodeDetector({ formats: ["qr_code"] }); for (const t of tries) { const r = await det.detect(cut(...t)); if (r[0] && r[0].rawValue) return r[0].rawValue; } } catch (e) { /* sigue con escaner.js */ } }
+    const L = await loadScanLib(), box = document.createElement("div"); box.id = "qrtmp"; box.style.cssText = "position:fixed;left:-9999px;top:0;width:300px;height:300px"; document.body.appendChild(box);
+    try {
+      const lib = new L.Html5Qrcode("qrtmp", { verbose: false, formatsToSupport: [L.Html5QrcodeSupportedFormats.QR_CODE] });
+      for (const t of tries) { const b = await new Promise((ok) => cut(...t).toBlob(ok, "image/png")); try { const r = await lib.scanFile(new File([b], "qr.png", { type: "image/png" }), false); if (r) return r; } catch (e) { /* otro tamaño */ } }
+    } finally { box.remove(); }
+    return "";
+  } finally { URL.revokeObjectURL(url); }
+}
+// Los QR de pago (los de Yape y Plin) empiezan con 000201 y terminan con su suma de control; si no calza, se avisa.
+const qrEsPago = (t) => /^000201/.test(t);
+async function yqFile(file) {
+  const st = $("#yqst"); if (st) st.textContent = "Leyendo tu QR…";
+  let t = ""; try { t = await qrRead(file); } catch (e) { t = ""; }
+  if (!t || !qrMake(t)) { if (st) st.textContent = ""; return toast("No pude leer el QR de esa foto. Prueba con una captura de pantalla de «Mi QR» en tu Yape, completa y derecha.", true); }
+  const old = DB.cfg.yapeQr; DB.cfg.yapeQr = t; log("QR de Yape", old && old !== t ? "Cambiado" : "Guardado"); save(); render();
+  toast(qrEsPago(t) ? "QR guardado. Escanéalo con un celular y mira que salga tu nombre." : "Se guardó, pero no parece un QR de pago. Escanéalo con un celular antes de usarlo.", !qrEsPago(t));
+}
+// Tarjeta de Ajustes › Cobros y puntos
+function yqCard() {
+  const q = DB.cfg.yapeQr, h = q ? qrSvg(q) : "";
+  return `<div class="card"><h2>Tu QR de Yape</h2><p class="muted" style="margin-bottom:12px">Sale grande en el cobro para que el cliente lo escanee de la pantalla.</p>
+    <div class="yqset">${h ? `<div class="yqp">${h}</div>` : ""}<div>${h ? `<p><b>Pruébalo antes de usarlo:</b> escanéalo con otro celular y mira que salga tu nombre.</p>` : `<p>En tu Yape toca <b>Mi QR</b>, hazle una captura de pantalla y súbela aquí.</p>`}
+    <div class="row wrap"><label class="btn ${h ? "sec" : ""}">${h ? "Cambiar mi QR" : "Subir mi QR"}<input type="file" accept="image/*" data-in="yqfile" hidden></label>${h ? `<button class="btn sec" data-a="yqdel">Quitar</button>` : ""}</div><p class="muted sm" id="yqst" aria-live="polite"></p></div></div></div>`;
+}
+// Lo que ve el cliente en el cobro. Tocar el QR lo pone en toda la pantalla (para el que está lejos); tocar otra vez, vuelve.
+function yqPay(due) {
+  const h = DB.cfg.yapeQr ? qrSvg(DB.cfg.yapeQr) : "", n = DB.cfg.yapeNum;
+  if (!h) return payTo("yape");
+  return `<div class="yq"><div class="yqm"><span>Escanea y paga con Yape</span><b class="num" style="--L:${money(due).length}">${money(due)}</b></div><button class="yqc" data-a="yqbig" tabindex="-1" aria-label="Ver el QR en toda la pantalla">${h}</button>
+    ${n ? `<div class="yqn"><span>o yapea al</span><b class="num">${fmtPhone(n)}</b>${DB.cfg.payName ? `<small>${esc(DB.cfg.payName)}</small>` : ""}</div>` : ""}</div>`;
+}
+// Se deja dibujado en un rato libre, para que el primer Yape del día abra igual de rápido que los demás.
+setTimeout(() => { const f = () => { if (typeof DB !== "undefined" && DB && DB.cfg && DB.cfg.yapeQr) qrSvg(DB.cfg.yapeQr); }; if (window.requestIdleCallback) requestIdleCallback(f); else f(); }, 5000);
+act({
+  // suelta el foco del QR: así Enter sigue cobrando (si no, Enter volvía a tocar el QR)
+  yqbig: () => { const e = $("#modal .yq"); if (e) { e.classList.toggle("big"); if (document.activeElement) document.activeElement.blur(); } },
+  yqdel: () => confirmBox("¿Quitar tu QR de Yape?", "Quitar", () => { DB.cfg.yapeQr = ""; log("QR de Yape", "Quitado"); save(); render(); }),
 });
 
 /* ===================== 64 · PERSONAL: sueldos y adelantos ===================== */
@@ -3942,14 +4596,14 @@ VIEWS.pers = function viewPers(v) {
   const row = (w) => {
     const p = stPend(w), sub = [w.role ? esc(w.role) : "", stSueldo(w), stPagado(stLast(w))].filter(Boolean).join(" · ");
     return `<div class="card pvrow strow" data-n="${esc(norm(w.name + " " + (w.role || "") + " " + (w.phone || "")))}">
-      <button class="pvopen" data-a="stopen" data-id="${w.id}" aria-label="Ver a ${esc(w.name)}"><span class="pvav" style="background:${pvCol(w.name)}">${esc(pvIni(w.name))}</span><span class="pvnm"><b>${esc(w.name)}</b><small>${sub}</small></span></button>
+      <button class="pvopen" data-a="stopen" data-id="${w.id}" aria-label="Ver a ${esc(w.name)}"><span class="pvav" style="background:${pvCol(w.name)}">${esc(pvIni(w.name))}</span><span class="pvnm"><b>${esc(w.name)}</b><small>${sub}</small></span></button>${mkC("car", w.role ? esc(w.role) : "—")}${mkC("sue", stSueldo(w) || "—")}
       <div class="pvsal"><b class="num ${p > 0 ? "debe" : "cero"}">${p > 0 ? money(p) : "—"}</b><small>${p > 0 ? "adelantos" : "sin adelantos"}</small></div>
       <div class="pvacts"><button class="pvb abo" data-a="stadv" data-id="${w.id}">${pvI("abono")}Adelanto</button><button class="pvb pay" data-a="stpay" data-id="${w.id}">${pvI("pay")}Pagar</button></div></div>`;
   };
   v.innerHTML = `<div class="ph"><h1>Personal</h1><button class="btn sm" data-a="stnew">${svg("plus", "bi")}Nuevo trabajador</button></div>
     ${list.length ? `<div class="pvsum stsum"><div class="card pvs"><small>Trabajadores</small><b class="num">${list.length}</b></div><div class="card pvs"><small>Pagado este mes</small><b class="num">${money(pagado)}</b></div><div class="card pvs ${pend > 0 ? "big" : ""}"><small>Adelantos por descontar</small><b class="num">${money(pend)}</b></div></div>
     <div class="pvtools"><label class="pvq">${pvI("srch")}<input type="search" id="stq" placeholder="Buscar trabajador…" value="${esc(ui.stq || "")}" autocomplete="off" aria-label="Buscar trabajador"></label></div>
-    <div id="stlist" class="stlist">${list.map(row).join("")}<p class="muted pvnone" id="stnone" hidden>No hay trabajadores así.</p></div>`
+    ${mkHead("mk-pers", ["Trabajador", "Cargo", "Sueldo", "Adelantos S/", ""])}<div id="stlist" class="stlist">${list.map(row).join("")}<p class="muted pvnone" id="stnone" hidden>No hay trabajadores así.</p></div>`
       : `<div class="empty"><h2>Aún no tienes personal</h2><p>Agrega a quienes trabajan contigo para anotar sus adelantos y lo que les pagas. Lo que pagues con la plata de la caja baja el efectivo que debe haber.</p><button class="btn" data-a="stnew">Agregar trabajador</button></div>`}`;
   const q = $("#stq"); if (q) { q.oninput = () => { ui.stq = q.value; stFilter(); }; stFilter(); }
 };
@@ -4020,7 +4674,7 @@ function stUpd() {
 }
 act({
   stback: () => { ui.st = null; render(); },
-  stopen: (el) => { ui.st = el.dataset.id; render(); window.scrollTo(0, 0); },
+  stopen: (el) => { ui.st = el.dataset.id; render(); mkTop(); },
   stnew: () => staffForm(""),
   stedit: (el) => staffForm(el.dataset.id),
   stsave: (el) => {
@@ -4091,14 +4745,14 @@ VIEWS.prov = function viewProv(v) {
   const row = (s) => {
     const b = suppBal(s), last = suppLast(s), sub = [s.phone ? esc(s.phone) : "", s.note ? esc(s.note) : "", last ? "últ. mov. " + dmy(dkeyOf(last)) : ""].filter(Boolean).join(" · ");
     return `<div class="card pvrow" data-n="${esc(norm(s.name + " " + (s.phone || "") + " " + (s.note || "")))}" data-b="${b > 0 ? 1 : 0}">
-      <button class="pvopen" data-a="psopen" data-id="${s.id}" aria-label="Ver a ${esc(s.name)}"><span class="pvav" style="background:${pvCol(s.name)}">${esc(pvIni(s.name))}</span><span class="pvnm"><b>${esc(s.name)}</b><small>${sub || "Sin movimientos"}</small></span></button>
+      <button class="pvopen" data-a="psopen" data-id="${s.id}" aria-label="Ver a ${esc(s.name)}"><span class="pvav" style="background:${pvCol(s.name)}">${esc(pvIni(s.name))}</span><span class="pvnm"><b>${esc(s.name)}</b><small>${sub || "Sin movimientos"}</small></span></button>${mkC("tel num", s.phone ? esc(fmtPhone(s.phone)) : "—")}${mkC("ult num", last ? dmy(dkeyOf(last)) : "—")}
       <div class="pvsal"><b class="num ${b > 0 ? "debe" : "cero"}">${b > 0 ? money(b) : "Sin deuda"}</b><small>${b > 0 ? "le debes" : ""}</small></div>
       <div class="pvacts">${b > 0 ? `<button class="pvb pay" data-a="pspayall" data-id="${s.id}">${pvI("pay")}Pagar</button><button class="pvb abo" data-a="pspay" data-id="${s.id}">${pvI("abono")}Abonar</button>` : `<button class="pvb fio" data-a="pspay" data-id="${s.id}">${pvI("pay")}Pagar</button>`}</div></div>`;
   };
   v.innerHTML = `<div class="ph"><h1>Proveedores</h1><button class="btn sm" data-a="psnew">${svg("plus", "bi")}Nuevo proveedor</button></div>
     ${list.length ? `${pvTabs()}<button class="pvllego" data-a="llego">${pvI("truck")}<span>Llegó un proveedor</span><small>anota lo que dejó y lo que le pagas, de una</small></button><div class="pvsum"><div class="card pvs ${debt > 0 ? "big" : ""}"><small>Debes en total${owing ? ` · ${owing} ${owing === 1 ? "proveedor" : "proveedores"}` : ""}</small><b class="num">${money(debt)}</b></div><div class="card pvs pvgo" data-a="pvtab" data-t="pagos" data-r="hoy" role="button" tabindex="0" title="Ver los pagos de hoy"><small>Pagado hoy <i>Ver ›</i></small><b class="num">${money(hoy)}</b></div><div class="card pvs"><small>Te fiaron este mes</small><b class="num">${money(fiado)}</b></div></div>
     <div class="pvtools"><label class="pvq">${pvI("srch")}<input type="search" id="psq" placeholder="Buscar proveedor…" value="${esc(ui.psq || "")}" autocomplete="off" aria-label="Buscar proveedor"></label><div class="pvfl" role="group" aria-label="Mostrar">${[["all", "Todos"], ["debo", "Les debo"], ["cero", "Sin deuda"]].map(([k, t]) => `<button class="${f === k ? "on" : ""}" data-a="pvf" data-f="${k}" aria-pressed="${f === k}">${t}</button>`).join("")}</div></div>
-    <div id="pvlist">${list.map(row).join("")}<p class="muted pvnone" id="pvnone" hidden>No hay proveedores así.</p></div>`
+    ${mkHead("mk-prov", ["Proveedor", "Celular", "Últ. movimiento", "Le debes S/", ""])}<div id="pvlist">${list.map(row).join("")}<p class="muted pvnone" id="pvnone" hidden>No hay proveedores así.</p></div>`
       : `<div class="empty"><h2>Aún no tienes proveedores</h2><p>Agrega a quien te surte para anotar lo que le debes y lo que le vas pagando.</p><button class="btn" data-a="psnew">Agregar proveedor</button></div>`}`;
   const q = $("#psq"); if (q) { q.oninput = () => { ui.psq = q.value; pvFilter(); }; pvFilter(); }
 };
@@ -4316,10 +4970,10 @@ function spUpd() {
 }
 act({
   psback: () => { ui.ps = null; render(); },
-  pvtab: (el) => { ui.pvTab = el.dataset.t || ""; if (el.dataset.r) { ui.pvpR = el.dataset.r; ui.pvpD = ""; } render(); window.scrollTo(0, 0); },
+  pvtab: (el) => { ui.pvTab = el.dataset.t || ""; if (el.dataset.r) { ui.pvpR = el.dataset.r; ui.pvpD = ""; } render(); mkTop(); },
   pvpr: (el) => { ui.pvpR = el.dataset.r; ui.pvpD = ""; render(); },
   pvpprint: () => printHtml(pvpPrint(), "rep"),
-  psopen: (el) => { ui.ps = el.dataset.id; render(); window.scrollTo(0, 0); },
+  psopen: (el) => { ui.ps = el.dataset.id; render(); mkTop(); },
   pvall: (el) => { ui.pvAll = el.dataset.id; render(); },
   psnew: () => suppForm(""),
   psedit: (el) => suppForm(el.dataset.id),
@@ -6974,12 +7628,14 @@ const HELP_KB = [
   { k: ["cambiar medio", "medio de pago", "era yape", "era plin", "pulse efectivo", "puse efectivo", "me equivoque de pago", "cambiar pago"], t: "Cambiar el medio de pago de una venta", go: "ventas", s: ["Entra a Ventas y toca la venta (o, recién cobrada, toca «¿Te equivocaste? Cambiar medio de pago»).", "Toca «Cambiar medio de pago» y elige con qué pagó de verdad (Efectivo, Yape, Plin, BCP o Tarjeta).", "La caja se acomoda sola y queda en la Bitácora. Solo se puede mientras la caja de esa venta siga abierta."] },
   { k: ["anular", "devol", "me equivoque", "cancelar venta", "error en la venta"], t: "Anular o devolver una venta", go: "ventas", s: ["Entra a Ventas.", "Abre la venta equivocada.", "Elige anular o devolver. Necesitas permiso para hacerlo."] },
   { k: ["abrir caja", "cerrar caja", "cierro mi caja", "arqueo", "cierre", "cerrar dia", "contar"], t: "Abrir y cerrar la caja", go: "caja", s: ["En Caja toca «Abrir caja» y pon el sencillo inicial.", "En la noche toca «Cerrar caja del día»: cuenta los billetes y monedas con − y + (o escribe el total) y te dice si cuadra; «Ver lo que contaste» muestra el detalle.", "Al cerrar se guarda el cierre del día (Z). Si quieres papel, toca «Imprimir caja» o «Imprimir Z»."] },
+  { k: ["hoja", "hoja del dia", "pasar la hoja", "hoja de papel", "anotaron en papel", "cuaderno", "anotaciones"], t: "Pasar la hoja del día", go: "caja", s: ["En Caja, paso 2, toca «Pasar la hoja». Tiene las 4 partes de la hoja: ventas, retiros, proveedores y fiados.", "Escribe y pasa con Enter: «330» es 3:30 p. m.; en el monto, E, Y o T dicen con qué se pagó. Si la caja ya tiene ventas de ese turno te pregunta si la hoja es el total o ventas aparte.", "Al costado sale cuánto debe haber. Escribe lo que contaste y toca «Registrar la hoja». Si no terminas, queda guardada en este equipo."] },
+  { k: ["no cuadra", "falta plata", "falta dinero", "sobra dinero", "sobra plata", "pistas", "por que no cuadra", "descuadre"], t: "La caja no cuadra", go: "caja", s: ["Primero cuenta otra vez.", "Al contar, toca «¿Por qué no cuadra?»: la caja busca ventas o pagos de ese monto, Yapes marcados como efectivo y números al revés.", "En una caja ya cerrada, toca «Pistas» en «Cajas del día»."] },
   { k: ["turno", "cambio de turno", "cambiar turno", "turno de la tarde", "turno de la noche", "pasar la caja", "otro cajero"], t: "Cambiar turno", go: "caja", s: ["En Caja toca «Cambiar turno».", "Escribe cuánto hay en el cajón y toca «Cerrar y pasar la caja».", "El que sigue abre la caja: ya sale lo que se contó como sencillo."] },
-  { k: ["flechas", "teclado", "sin mouse", "sin el mouse", "moverme"], t: "Usar la caja con las flechas", s: ["Fuera de Vender, las flechas ↑ ↓ ← → mueven el borde verde al botón de al lado, también al botón «MENÚ» de arriba (o al menú de la izquierda en tema oscuro). F12 abre el menú.", "Enter aprieta lo marcado; Esc cierra la ventana o vuelve atrás.", "En Vender las flechas siguen igual: tickets, líneas del ticket, resultados y cobro."] },
+  { k: ["flechas", "teclado", "sin mouse", "sin el mouse", "moverme"], t: "Usar la caja con las flechas", s: ["Fuera de Vender, las flechas ↑ ↓ ← → mueven el borde marcado al botón de al lado, también al botón «MENÚ» de arriba (o al menú de la izquierda en tema oscuro). F12 abre el menú.", "Enter aprieta lo marcado; Esc cierra la ventana o vuelve atrás.", "En Vender las flechas siguen igual: tickets, líneas del ticket, resultados y cobro."] },
   { k: ["gasto", "retiro", "ingreso de dinero", "sale dinero", "saque plata"], t: "Anotar un gasto, ingreso o retiro", go: "caja", s: ["Entra a Caja.", "Toca Gasto, Ingreso de dinero o Retiro de dinero.", "Escribe el monto y el motivo, y guarda."] },
   { k: ["mis numeros", "en rojo", "en azul", "ganancia del mes", "utilidad", "utilidades", "estoy ganando", "estoy perdiendo", "gastos fijos"], t: "Mis números: ¿estás en azul o en rojo?", go: "rep", s: ["Abre el MENÚ y toca «Mis números» (también está en Reportes, o entra desde el celular a la dirección de tu caja agregando numeros/ al final). Entra con la misma cuenta de Google de tu caja.", "Arriba a la izquierda sale lo que vas ganando en el mes, con EN AZUL si vas ganando o EN ROJO si vas perdiendo; a la derecha «La cuenta del mes»: Vendiste − lo que te costó la mercadería − gastos de la caja − personal − gastos fijos = Ganaste.", "Debajo, en pestañas: Cómo te pagaron, Plata que entró y salió, Gastos fijos y Últimos meses.", "En la pestaña «Gastos fijos» anotas el alquiler, la luz, el agua, internet o los impuestos de cada mes; el mes siguiente puedes usar los del mes pasado con un toque."] },
   { k: ["personal", "trabajador", "sueldo", "adelanto", "vale", "pagar al personal", "planilla", "empleado"], t: "Pagar al personal y dar adelantos", go: "pers", s: ["Abre el MENÚ y entra a Personal. Si es la primera vez, toca «Nuevo trabajador» y escribe su nombre, cargo y sueldo (por día, semana, quincena o mes; es solo para tenerlo a la mano).", "Para un adelanto (vale): toca «Adelanto» en su fila, escribe el monto y elige de dónde sale la plata (Efectivo de esta caja o Caja central si sale de otra caja o de tu bolsillo). Queda guardado para descontarlo del sueldo.", "Para pagar: toca «Pagar». Ya sale su sueldo y abajo los adelantos que se le descuentan; «Le pagas» es lo que le das. Puedes cambiar los montos. Elige de dónde sale la plata y toca «Registrar pago».", "Si sale de esta caja, baja el efectivo que debe haber y aparece en Caja como «Pago al personal». Necesita el permiso «Ver y pagar al personal» (los cajeros no lo tienen)."] },
-  { k: ["proveedor", "me fiaron", "llego", "debo a", "pago a", "pagar a", "abonar"], t: "Pagar a un proveedor", go: "prov", s: ["Entra a Proveedores y toca «Llegó un proveedor» (arriba).", "Elige al proveedor y escribe de cuánto es la boleta. Ya sale marcado «La boleta» (le pagas eso); si te fió toca «Nada, me fió», o «Una parte (abono)».", "Elige con qué pagas (Efectivo, Yape, Plin, BCP o Caja central si la plata no sale de la caja donde vendes), mira abajo cuánto le quedas debiendo y toca «Guardar». Si solo viene a cobrar, deja la boleta vacía y toca «Todo lo que le debes» o «Una parte».", "Rápido desde Vender: escribe el monto, un asterisco y el proveedor en el buscador (por ejemplo 200*Dario) y Enter. Salen los proveedores que coinciden: con las flechas ↑ ↓ eliges uno y Enter abre «Pagar» con el monto puesto; revisa y toca «Registrar pago». Hace falta el permiso de caja."] },
+  { k: ["proveedor", "me fiaron", "llego", "debo a", "pago a", "pagar a", "abonar"], t: "Pagar a un proveedor", go: "prov", s: ["Entra a Proveedores y toca «Llegó proveedor» (en la computadora está abajo, tecla F5; en el celular, arriba).", "Elige al proveedor y escribe de cuánto es la boleta. Ya sale marcado «La boleta» (le pagas eso); si te fió toca «Nada, me fió», o «Una parte (abono)».", "Elige con qué pagas (Efectivo, Yape, Plin, BCP o Caja central si la plata no sale de la caja donde vendes), mira abajo cuánto le quedas debiendo y toca «Guardar». Si solo viene a cobrar, deja la boleta vacía y toca «Todo lo que le debes» o «Una parte».", "Rápido desde Vender: escribe el monto, un asterisco y el proveedor en el buscador (por ejemplo 200*Dario) y Enter. Salen los proveedores que coinciden: con las flechas ↑ ↓ eliges uno y Enter abre «Pagar» con el monto puesto; revisa y toca «Registrar pago». Hace falta el permiso de caja."] },
   { k: ["report", "ganancia", "cuanto vendi", "resumen", "utilidad", "por hora", "hora mas fuerte", "mas vendido", "por categoria", "por cajero", "igv"], t: "Ver ventas y ganancia", go: "rep", s: ["Entra a Reportes y elige el periodo arriba (Hoy, Ayer, 7 días, Este mes…).", "La franja muestra ventas netas, tickets, ticket promedio y ganancia. Debajo, las pestañas: Resumen, Por hora (la hora más fuerte sale en rojo), Por producto, Por categoría, Por cajero y Comprobantes e IGV.", "Si tienes la voz activa, también puedes escribirme: «cuánto vendí hoy»."] },
   { k: ["balanza", "kilo", "peso", "gramos", "fruta", "verdura"], t: "Vender por peso", go: "venta", s: ["Pon el producto como «por kilo» en Productos.", "En Vender, si escribes su código (por ejemplo «1») entra 1 kg directo; cámbialo con − / + o escribe «0.5*1» para medio kilo. Si buscas por nombre, escribe el peso o usa la balanza.", "Configura la balanza en Ajustes › Balanza."] },
   { k: ["usuario", "pin", "cajero", "permiso", "clave"], t: "Cajeros y PIN", go: "aj.usuarios", s: ["Entra a Ajustes › Usuarios y permisos.", "Crea al cajero y elige qué puede hacer.", "Cada uno entra con su PIN. No compartas tu PIN."] },
@@ -6988,12 +7644,13 @@ const HELP_KB = [
   { k: ["voz", "micro", "hablar", "dictar", "dicta"], t: "Usar la voz", go: "venta", s: ["Toca el micrófono y di, por ejemplo, «anota dos leches».", "Aparece la tarjeta «Entendí». Si está bien, toca Aceptar.", "Si algo no está en tus productos, di el precio («anota un audífono de 14.50») y se anota como venta libre, sin crear el producto (solo con permiso).", "Es un extra: si no ves el micrófono, pídelo a tu proveedor."] },
   { k: ["instalar", "aplicacion", "programa", "escritorio", "icono"], t: "Instalar Caja Fácil", go: "aj.negocio", s: ["Entra a Ajustes › Negocio.", "Toca «Instalar Caja Fácil»."] },
   { k: ["licencia", "suspend", "bloquead", "activar", "vencio mi"], t: "Caja bloqueada o sin activar", go: "aj.nube", s: ["Entra con tu cuenta de Google en la pantalla de activación.", "Si dice suspendida, habla con el proveedor.", "Si pasaron 15 días sin internet, conéctate un momento para revisar la licencia."] },
+  { k: ["qr", "qr de yape", "mi qr", "codigo qr", "escanear yape"], t: "Poner tu QR de Yape en el cobro", go: "aj.cobros", s: ["En tu celular abre Yape, toca «Mi QR» y hazle una captura de pantalla.", "En la caja entra a Ajustes › Cobros y puntos › «Subir mi QR» y elige esa foto.", "Escanéalo con otro celular y mira que salga tu nombre.", "Desde ahí sale grande al cobrar con Yape (F10). Si el cliente está lejos, toca el QR y ocupa toda la pantalla."] },
   { k: ["fichas", "fotos", "pantalla de venta", "minimarket", "modo escaner"], t: "Cambiar la pantalla de venta", go: "aj.venta", s: ["Entra a Ajustes › Pantalla de venta.", "Elige «Escáner (minimarket)» o «Fichas con fotos»."] },
   { k: ["anular", "f4", "quitar", "sacar", "restar", "menos"], t: "Anular algo del ticket (F4)", go: "venta", s: ["En Vender aprieta F4: el buscador se pone rojo.", "Escribe cantidad*código, por ejemplo 2.5*200, y Enter: quita 2.5 del producto 200 del ticket.", "Solo el código quita 1 unidad (si es por kilo, toda la línea). Esc cancela.", "También puedes escribir primero 2.5*200 y luego apretar F4."] },
   { k: ["helada", "heladas", "fria", "gaseosa helada", "20 centimos", "sin helar"], t: "Gaseosa helada (+S/ 0.20)", go: "venta", s: ["Al pasar una gaseosa, agua, refresco o rehidratante sale «¿Helada o sin helar?».", "Enter = helada: se agrega «Bebidas heladas» con la misma cantidad. Esc = sin helar.", "Si pasas el siguiente producto sin responder, se toma como sin helar. Se apaga en Ajustes › Pantalla de venta."] },
   { k: ["fiar", "fiado", "credito", "cuenta", "cliente rapido", "asterisco"], t: "Fiar rápido a un cliente (*Maria)", go: "venta", s: ["Con los productos ya en el ticket, escribe *Maria en el buscador y Enter: la venta se anota sola a la cuenta de Maria (fiado).", "Si no existe, te pregunta y con Enter la crea solo con el nombre y le fía la venta.", "Con el ticket vacío, *Maria solo pone a Maria como cliente de la venta."] },
-  { k: ["atajo", "tecla", "teclado", "f1", "f2"], t: "Teclas rápidas", go: "venta", s: ["F1 cliente · F3 buscar · F4 anular · F5 en espera · F6 cantidad.", "F9 (o F2) efectivo · F10 (o F8) Yape · En el cobro, flechas ↑ ↓ bajan por Efectivo, Yape, Tarjeta y Crédito, → va al botón de cobrar y a los billetes, ← vuelve a los medios; Enter cobra con el marcado (en Crédito sin cliente abre «Elegir cliente») · F7 dividir pago.", "Supr quita la línea elegida."] },
-  { k: ["donde esta luis", "boton de luis", "luis", "barra de abajo", "teclas de abajo", "cliente cantidad anular"], t: "Teclas de la caja y Luis en Vender", go: "venta", s: ["En la computadora, debajo de la vitrina hay 4 teclas grandes: Cliente (F1), Cantidad (F6), Anular (F4) y Más (Ctrl K).", "Abajo de todo va la barra de la caja: cajero, número de ticket, caja abierta o cerrada, internet y las teclas rápidas.", "En Vender, Luis está en esa barra de abajo, a la derecha: tócalo para pedirle ayuda. En las demás pantallas sigue en su botón redondo."] },
+  { k: ["atajo", "tecla", "teclado", "f1", "f2"], t: "Teclas rápidas", go: "venta", s: ["F1 cliente · F3 buscar · F4 anular · F5 en espera · F6 cantidad.", "F9 (o F2) efectivo · F10 (o F8) Yape · En el cobro, flechas ↑ ↓ bajan por Efectivo, Yape, Tarjeta y Crédito, → va al botón de cobrar y a los billetes, ← vuelve a los medios; Enter cobra con el marcado (en Crédito sin cliente abre «Elegir cliente») · F7 dividir pago.", "Supr quita la línea elegida.", "En las demás pantallas, las teclas están abajo y siempre en el mismo sitio: F2 Vender · F3 Buscar (o Esc para volver) · F5 lo principal de esa pantalla (nuevo producto, llegó proveedor, gasto…) · F8 imprimir, exportar o más opciones · F12 Menú."] },
+  { k: ["donde esta luis", "boton de luis", "luis", "barra de abajo", "teclas de abajo", "cliente cantidad anular"], t: "Teclas de la caja y Luis en Vender", go: "venta", s: ["En la computadora, debajo de la vitrina hay 4 teclas grandes: Cliente (F1), Cantidad (F6), Anular (F4) y Más (Ctrl K).", "Abajo de todo va la barra de la caja: cajero, número de ticket, caja abierta o cerrada, internet y las teclas rápidas.", "En Vender, Luis está en esa barra de abajo, a la derecha: tócalo para pedirle ayuda. En la computadora está ahí en todas las pantallas; en el celular es el botón redondo."] },
   { k: ["preventa", "en espera", "guardar venta", "dejar pendiente"], t: "Dejar una venta en espera", go: "venta", s: ["En Vender toca «En espera» (F5) para guardar el ticket y atender a otro.", "O usa «Guardar preventa» y luego «Cobrar preventa»."] },
   { k: ["donde esta el menu", "boton menu", "f12", "ocultar menu", "esconder menu", "quitar menu", "menu de la izquierda", "mas espacio", "mostrar menu", "volver a poner el menu"], t: "Dónde está el menú", s: ["En la computadora, el menú está en el botón «MENÚ» de arriba a la izquierda (o con la tecla F12): abre Vender, Ventas, Productos, Clientes, Proveedores, Caja, Reportes y Ajustes, y abajo Pantalla completa, Tema oscuro y Salir.", "En tema oscuro el menú sigue a la izquierda: abajo toca «Ocultar» y queda una pestaña verde para volver a mostrarlo.", "En el celular el menú va abajo."] },
   { k: ["manejar otra caja", "cambiar desde mi laptop", "cambiar a distancia", "otra caja", "desde otra computadora", "remoto", "cambios a distancia"], t: "Manejar otra caja desde aquí", s: ["Ve a Ajustes › Nube › «Manejar otra caja» y toca «Elegir caja».", "Elige la caja y toca «Manejar». Arriba sale la barra «Manejando: …».", "Cambia productos, precios, stock, clientes, proveedores, usuarios, ajustes, la vitrina o la Caja (gastos, Yapes, turnos y cierre del día) como siempre: se envía solo.", "Su caja lo aplica en un minuto si está prendida y con internet. En «Ver» sale si ya lo aplicó.", "Para terminar toca «Salir»: vuelves a tus datos de este equipo, que no se tocaron."] },
@@ -7742,6 +8399,7 @@ VIEWS.aj = function viewSettings(v) {
   else if (t === "cobros") body = `<div class="card"><h2>Yape y Plin</h2><p class="muted" style="margin-bottom:10px">Tu número aparece en la pantalla de cobro para que el cliente pague sin preguntar.</p>
       <div class="two">${fld("Número de Yape", inp("cfg.yapeNum", C.yapeNum, { ph: "987 654 321", max: 15 }))}${fld("Número de Plin", inp("cfg.plinNum", C.plinNum, { ph: "Opcional", max: 15 }))}</div>
       ${fld("Nombre que le aparece al cliente", inp("cfg.payName", C.payName, { ph: "Ej: Minimarket Los Andes", max: 40 }))}</div>
+      ${yqCard()}
       <div class="card"><h2>Redondeo</h2>${tog("cfg.redAuto", C.redAuto !== false, "Redondear el total solo", "A los 10 céntimos más cercanos: S/ 1.92 → S/ 1.90 y S/ 1.95 → S/ 2.00. Sale en el comprobante como «Redondeo».")}</div>
       <div class="card"><h2>Programa de puntos</h2>${tog("cfg.pts.on", C.pts.on, "Dar puntos a clientes registrados", "Acumulan al comprar y los canjean como descuento")}
       ${C.pts.on ? `<div class="two">${fld("Puntos por cada S/ 1", inp("cfg.pts.per", C.pts.per, { num: true }))}${fld("Valor de 1 punto (S/)", inp("cfg.pts.val", C.pts.val, { num: true }), `100 puntos = ${money(100 * C.pts.val)}`)}</div>${fld("Puntos mínimos para canjear", inp("cfg.pts.min", C.pts.min, { num: true }))}` : ""}</div>`;
@@ -7971,6 +8629,7 @@ document.addEventListener("change", (e) => { const t = e.target; setTimeout(() =
 function onChange(t) {
   const k = t.dataset.in;
   if (t.dataset.set) return applySetting(t);
+  if (k === "yqfile") { const f = t.files[0]; t.value = ""; if (f) yqFile(f); return; }
   if (k === "vitfile") { ui.vrepl = !!t.dataset.repl; vitLoad(t.files[0]); t.value = ""; return; }
   if ((t.id && t.id.slice(0, 3) === "vt-") || t.dataset.vtx) { save(); return; }
   if (t.dataset.perm) { const [r, p] = t.dataset.perm.split(":"), L = DB.roles[r]; if (t.checked) { if (!L.includes(p)) L.push(p); } else DB.roles[r] = L.filter((x) => x !== p); log("Permisos", `${ROLE_LABEL[r]}: ${t.checked ? "puede" : "no puede"} ${PERMS.find((x) => x[0] === p)[1]}`); save(); toast("Permiso guardado"); return; }
@@ -8043,7 +8702,7 @@ const GN_SEL = 'button, a[href], input:not([type=hidden]), select, textarea, sum
 function gnScope() {
   if (modalOpen()) return [$("#modal")];
   const h = $(".help-chat:not([hidden])"); if (h && h.contains(document.activeElement)) return [h];
-  return [$("#view"), $("aside.side"), $("#tabNav"), $("#topbar")].filter(Boolean); // #topbar: el botón «MENÚ»
+  return [$("#view"), $("aside.side"), $("#tabNav"), $("#topbar"), $("#fkbar")].filter(Boolean); // #topbar: el botón «MENÚ»; #fkbar: las teclas de abajo
 }
 const gnVis = (el) => { if (el.disabled || el.closest("[hidden],[inert],[aria-hidden=true]")) return false; const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false; const cs = getComputedStyle(el); return cs.visibility !== "hidden" && cs.display !== "none" && !(el.matches("input,select") && +cs.opacity === 0); };
 function gnItems() {
@@ -8124,7 +8783,7 @@ document.addEventListener("keydown", (e) => {
   if (ui.locked) { if (/^\d$/.test(e.key)) pinKey(e.key); else if (e.key === "Backspace") pinKey("del"); else if (e.key === "Escape" && !$("#lockCancel").hidden) $("#lockCancel").click(); return; }
   const open = modalOpen(), field = /INPUT|TEXTAREA|SELECT/.test(e.target.tagName), inQ = e.target.id === "q";
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && ui.tab === "venta") { e.preventDefault(); if (!open) A.tools(); else if ($("#modal .fgrid")) closeModal(); return; }
-  if (e.key === "Escape" && open) { e.preventDefault(); if (ui.mk === "lost") return; if (ui.mk === "cam" && cam.mode === "codigo") return A.camback(); return closeModal(); }
+  if (e.key === "Escape" && open) { e.preventDefault(); if (ui.mk === "lost") return; if (ui.mk === "cam" && cam.mode === "codigo") return A.camback(); if ($("#modal .yq.big")) return A.yqbig(); return closeModal(); }
   if (e.key === "Escape" && !open && ui.tab === "venta" && ui.done) { e.preventDefault(); return A.newsale(); }
   // Cobro: las flechas se mueven entre los medios de pago (al pasar por uno, queda elegido) y los billetes; Enter cobra con el marcado.
   if (open && ui.mk === "pay" && ui.pay && !ui.pay.split && /^Arrow(Left|Right|Up|Down)$/.test(e.key) && !(field && e.target.value) && !e.shiftKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); payNav(e.key); return; }
@@ -8132,6 +8791,8 @@ document.addEventListener("keydown", (e) => {
     e.preventDefault(); ui.pay.other = true; ui.pay.recv = e.key; paintPay();
     const i = $("#recv"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } return;
   }
+  // Fuera de Vender, las teclas F son las de la barra de abajo de cada pantalla (12-marco; solo donde se ve: PC con tema claro).
+  if (!open && ui.tab !== "venta" && FK_CASILLAS.includes(e.key) && fkVisible()) { e.preventDefault(); fkRun(e.key); return; }
   const FM = { F2: "efectivo", F8: "yape", F9: "efectivo", F10: "yape" }; // F9 efectivo y F10 Yape (pedido de David, 3 dic 2026; F2 y F8 siguen igual)
   if (FM[e.key]) {
     e.preventDefault();

@@ -54,6 +54,7 @@ document.addEventListener("change", (e) => { const t = e.target; setTimeout(() =
 function onChange(t) {
   const k = t.dataset.in;
   if (t.dataset.set) return applySetting(t);
+  if (k === "yqfile") { const f = t.files[0]; t.value = ""; if (f) yqFile(f); return; }
   if (k === "vitfile") { ui.vrepl = !!t.dataset.repl; vitLoad(t.files[0]); t.value = ""; return; }
   if ((t.id && t.id.slice(0, 3) === "vt-") || t.dataset.vtx) { save(); return; }
   if (t.dataset.perm) { const [r, p] = t.dataset.perm.split(":"), L = DB.roles[r]; if (t.checked) { if (!L.includes(p)) L.push(p); } else DB.roles[r] = L.filter((x) => x !== p); log("Permisos", `${ROLE_LABEL[r]}: ${t.checked ? "puede" : "no puede"} ${PERMS.find((x) => x[0] === p)[1]}`); save(); toast("Permiso guardado"); return; }
@@ -126,7 +127,7 @@ const GN_SEL = 'button, a[href], input:not([type=hidden]), select, textarea, sum
 function gnScope() {
   if (modalOpen()) return [$("#modal")];
   const h = $(".help-chat:not([hidden])"); if (h && h.contains(document.activeElement)) return [h];
-  return [$("#view"), $("aside.side"), $("#tabNav"), $("#topbar")].filter(Boolean); // #topbar: el botón «MENÚ»
+  return [$("#view"), $("aside.side"), $("#tabNav"), $("#topbar"), $("#fkbar")].filter(Boolean); // #topbar: el botón «MENÚ»; #fkbar: las teclas de abajo
 }
 const gnVis = (el) => { if (el.disabled || el.closest("[hidden],[inert],[aria-hidden=true]")) return false; const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false; const cs = getComputedStyle(el); return cs.visibility !== "hidden" && cs.display !== "none" && !(el.matches("input,select") && +cs.opacity === 0); };
 function gnItems() {
@@ -207,7 +208,7 @@ document.addEventListener("keydown", (e) => {
   if (ui.locked) { if (/^\d$/.test(e.key)) pinKey(e.key); else if (e.key === "Backspace") pinKey("del"); else if (e.key === "Escape" && !$("#lockCancel").hidden) $("#lockCancel").click(); return; }
   const open = modalOpen(), field = /INPUT|TEXTAREA|SELECT/.test(e.target.tagName), inQ = e.target.id === "q";
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && ui.tab === "venta") { e.preventDefault(); if (!open) A.tools(); else if ($("#modal .fgrid")) closeModal(); return; }
-  if (e.key === "Escape" && open) { e.preventDefault(); if (ui.mk === "lost") return; if (ui.mk === "cam" && cam.mode === "codigo") return A.camback(); return closeModal(); }
+  if (e.key === "Escape" && open) { e.preventDefault(); if (ui.mk === "lost") return; if (ui.mk === "cam" && cam.mode === "codigo") return A.camback(); if ($("#modal .yq.big")) return A.yqbig(); return closeModal(); }
   if (e.key === "Escape" && !open && ui.tab === "venta" && ui.done) { e.preventDefault(); return A.newsale(); }
   // Cobro: las flechas se mueven entre los medios de pago (al pasar por uno, queda elegido) y los billetes; Enter cobra con el marcado.
   if (open && ui.mk === "pay" && ui.pay && !ui.pay.split && /^Arrow(Left|Right|Up|Down)$/.test(e.key) && !(field && e.target.value) && !e.shiftKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); payNav(e.key); return; }
@@ -215,6 +216,8 @@ document.addEventListener("keydown", (e) => {
     e.preventDefault(); ui.pay.other = true; ui.pay.recv = e.key; paintPay();
     const i = $("#recv"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } return;
   }
+  // Fuera de Vender, las teclas F son las de la barra de abajo de cada pantalla (12-marco; solo donde se ve: PC con tema claro).
+  if (!open && ui.tab !== "venta" && FK_CASILLAS.includes(e.key) && fkVisible()) { e.preventDefault(); fkRun(e.key); return; }
   const FM = { F2: "efectivo", F8: "yape", F9: "efectivo", F10: "yape" }; // F9 efectivo y F10 Yape (pedido de David, 3 dic 2026; F2 y F8 siguen igual)
   if (FM[e.key]) {
     e.preventDefault();

@@ -39,8 +39,8 @@ VIEWS.prod = function viewProducts(v) {
   if (ui.ptab === "exp") return paintExp();
   if (ui.ptab === "idle") return paintIdle();
   $("#pbody").innerHTML = `<div class="sumrow">${prodSum(low)}</div>
-    <input class="inp" id="pq" type="search" placeholder="Buscar por nombre, categoría o código (↑ ↓ y Enter)" style="margin-bottom:12px" value="${esc(ui.pq)}">
-    <div class="list" id="plist"></div>`;
+    <label class="mksr"><input class="inp" id="pq" type="search" placeholder="Buscar por nombre, categoría o código (↑ ↓ y Enter)" style="margin-bottom:12px" value="${esc(ui.pq)}"></label>
+    ${mkHead("mk-prod", ["Código", "Producto", "Categoría", "Stock", "Precio S/"])}<div class="list" id="plist"></div>`;
   paintPList();
 };
 let valMemo = { v: -1, x: 0 };
@@ -53,8 +53,10 @@ function prodSum(low) {
 // Una fila de la lista de Productos (también se usa para cambiar solo esa fila al guardar).
 function pRow(p) {
   const kgp = p.unit === "kg", tag = (p.stock == null ? "" : p.stock <= 0 ? `<span class="tag out">Agotado</span>` : p.stock <= (p.min || 0) ? `<span class="tag low">Stock bajo</span>` : "") + (p.exp && (p.stock == null || p.stock > 0) && daysTo(p.exp) <= 7 ? ` <span class="tag ${daysTo(p.exp) < 0 ? "out" : "low"}">${expTxt(p)}</span>` : "");
+  // Columnas de la tabla (12-marco): solo se ven en PC con tema claro; en celular y oscuro sigue el nombre con su detalle debajo.
+  const cols = mkC("cod num", esc(p.code || "—")) + mkC("cat", esc(p.cat || "Sin categoría")) + mkC("stk num" + (p.stock != null && p.stock <= 0 ? " bad" : p.stock != null && p.stock <= (p.min || 0) ? " low" : ""), p.stock == null ? "—" : fmtQ(p.stock) + (kgp ? " kg" : "")) + mkC("pre num", money(p.price).replace("S/ ", "") + (kgp ? "<i>/kg</i>" : ""));
   const extra = [p.cat || "Sin categoría", p.code ? "Cód. " + p.code : "", p.on === false ? "Oculto en venta" : ""].filter(Boolean).join(" · ");
-  return `<button class="it" data-a="pedit" data-id="${p.id}"><span class="iti" style="--tint:${tintOf(p)}">${pimg(p, "lim")}</span><div class="t"><b>${esc(p.name)}${p.fav ? " ★" : ""}</b><small>${esc(extra)}</small> ${tag}</div><div class="v num">${money(p.price)}${kgp ? " /kg" : ""}<small>${p.stock == null ? "Sin control" : fmtQ(p.stock) + (kgp ? " kg" : " und.")}</small></div></button>`;
+  return `<button class="it" data-a="pedit" data-id="${p.id}"><span class="iti" style="--tint:${tintOf(p)}">${pimg(p, "lim")}</span><div class="t"><b>${esc(p.name)}${p.fav ? " ★" : ""}</b><small>${esc(extra)}</small> ${tag}</div><div class="v num">${money(p.price)}${kgp ? " /kg" : ""}<small>${p.stock == null ? "Sin control" : fmtQ(p.stock) + (kgp ? " kg" : " und.")}</small></div>${cols}</button>`;
 }
 function paintPList() {
   const el = $("#plist"); if (!el) return;
@@ -213,7 +215,8 @@ function saveProduct() {
       // Solo cambia lo que cambió: la foto se queda tal cual (si se vuelve a crear, parpadea un instante).
       const t = document.createElement("template"); t.innerHTML = pRow(p); const nw = t.content.firstElementChild;
       const oi = $(".iti", row), ni = $(".iti", nw);
-      if (oi && ni && oi.outerHTML === ni.outerHTML) { ["t", "v"].forEach((c) => { const a = $("." + c, row), b = $("." + c, nw); if (a && b && a.innerHTML !== b.innerHTML) a.innerHTML = b.innerHTML; }); }
+      if (oi && ni && oi.outerHTML === ni.outerHTML) { ["t", "v"].forEach((c) => { const a = $("." + c, row), b = $("." + c, nw); if (a && b && a.innerHTML !== b.innerHTML) a.innerHTML = b.innerHTML; });
+        const nc = $$(".mkc", nw); $$(".mkc", row).forEach((a, i) => { const b = nc[i]; if (b && a.outerHTML !== b.outerHTML) a.replaceWith(b); }); }
       else row.replaceWith(nw);
       if (sum) sum.innerHTML = prodSum(); pselMark();
       const q = $("#pq"); if (q && DESK()) { q.focus(); if (q.value) q.select(); }
