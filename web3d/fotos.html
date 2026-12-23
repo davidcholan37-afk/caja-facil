@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><style>@font-face{font-family:Geist;src:url(/web/fonts/geist.woff2);font-weight:300 700}@font-face{font-family:"Caja Mono";src:url(/web/fonts/cajamono.woff2);font-weight:700}</style><canvas id="c"></canvas><script>SOLO_FOTO=1</script><script src="/web/tresd.js"></script><script src="/web/caja3d.js"></script><script src="/web/escena3d.js"></script>
+<script>
+const im=async s=>{const i=new Image();i.src=s;await i.decode();return i};
+async function foto(cual,w,h,N){await Promise.all(["700 20px Geist","600 20px Geist","700 20px 'Caja Mono'"].map(f=>document.fonts.load(f)));const D=Escenas3D[cual.split(':')[0]],cv=document.getElementById('c'),E=T3.crea(cv,{guarda:true,sombra:2048,luzR:(D||{luz:7}).luz}),C=C3(E);E.mide(w,h);
+if(cual==='celulares'){const a=C.celular([-1.05,2.05,0],[-.16,.42,.07]),b=C.celular([1.0,1.85,.75],[-.16,.3,.05]);for(const [q,f] of [[a,'/web/img/cel-ventas-780.webp'],[b,'/web/img/cel-precio-780.webp']])q.pantalla.t=E.tex(await im(f));E.luzC=[0,1.4,0];E.luzR=6;E.cam.f=26;E.orbita([0,1.72,.2],.0,.12,10.6)}
+else{const P=D.arma(E,C);if(P.pantalla)P.pantalla.t=E.tex(await im('/web/video/venta-poster.webp'));if(P.celular)P.celular.t=E.tex(await im('/web/img/cel-vender-600.webp'));let v=D.vista;const k=cual.split(':')[1];if(k&&k!=='cel'){const a=D.vistas[k];v={t:a.slice(0,3),y:a[3],p:a[4],d:a[5],f:27};E.luzC=[a[0],1.2,a[2]]}if(k==='cel')v={...D.vista,d:D.vista.d*D.cel};Escenas3D.pon(E,v)}
+E.suma(0,N,N);E.sale();return cv.toDataURL('image/png')}
+</script>
