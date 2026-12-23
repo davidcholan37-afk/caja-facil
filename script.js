@@ -729,7 +729,7 @@ function paintNav() {
 }
 function go(tab) {
   if (!tabOk(tab)) { if (REM) return remNo(); toast("Tu usuario no tiene acceso a esa sección"); tab = "venta"; }
-  ui.tab = tab; document.body.classList.remove("cart-open"); render(); window.scrollTo(0, 0);
+  ui.hj = null; ui.tab = tab; document.body.classList.remove("cart-open"); render(); window.scrollTo(0, 0); // la hoja a medias queda guardada en este equipo
 }
 const VIEWS = {};
 function render() {
@@ -3735,11 +3735,11 @@ function closeShiftUI(id) {
   const dig = (S.by.yape || 0) + (S.by.plin || 0) + (S.by.bcp || 0) + (S.by.culqi || 0) + (S.by.tarjeta || 0) + (S.by.transferencia || 0);
   openModal(`<div class="arqv"><h2>${tit}</h2><p class="muted">${esc(sh.un)} · abierta ${fmtDT(sh.t0)} · ${S.n === 1 ? "1 venta" : S.n + " ventas"}</p>
     <div class="cols2"><div>
-      ${ln("Caja inicial", sh.open)}${ln("+ Ventas en efectivo", S.by.efectivo || 0)}${S.abonosCash ? ln("+ Cobros de deudas", S.abonosCash) : ""}${S.ingresos ? ln("+ Otros ingresos", S.ingresos) : ""}${S.prov ? ln("− Proveedores", S.prov) : ""}${S.pers ? ln("− Personal", S.pers) : ""}${S.gastos ? ln("− Gastos", S.gastos) : ""}${S.retiros ? ln("− Retiros", S.retiros) : ""}${S.devol || S.anul ? ln("− Devoluciones y anulaciones", S.devol + S.anul) : ""}
+      ${cuentaCaja(sh).map(([t, a, sg, k], i) => ln(i ? `${sg < 0 ? "−" : "+"} ${t}` : "Caja inicial", a)).join("")}
       ${ln("Debe haber", S.expected, "strong")}${ln("Yape / Plin / BCP / tarjeta", dig)}${S.by.credito ? ln("Ventas al crédito", S.by.credito) : ""}
       <div class="arqsum"><span>Contaste</span><b class="num" id="arqtot">S/ 0.00</b></div>
       <div class="verdict" id="arqres" aria-live="polite"></div>
-      <button class="link arqver" data-a="arqver" id="arqverb">Ver lo que contaste</button>
+      <button class="link arqver" data-a="arqver" id="arqverb">Ver lo que contaste</button><button class="link arqver" data-a="arqpis" id="arqpib" hidden>¿Por qué no cuadra?</button>
       <div class="arqlist" id="arqlist" hidden></div>
     </div><div>
       <p class="muted sm" style="margin-bottom:4px">Cuenta billetes y monedas (o escribe el total abajo):</p>
@@ -3748,7 +3748,7 @@ function closeShiftUI(id) {
     </div></div>
     <label class="fld"><span>Observación (opcional)</span><input class="inp" id="cntn" maxlength="60"></label></div>
     <div class="btns h"><button class="btn sec" data-a="cntcancel">Cancelar</button><button class="btn" id="arqok" data-a="shclose" data-id="${sh.id}" data-enter disabled>${ok}</button></div>`, "wide");
-  ui.mk = "count"; ui.cnt.exp = S.expected; ui.cnt.ver = false; arqUpd();
+  ui.mk = "count"; ui.cnt.exp = S.expected; ui.cnt.ver = ui.cnt.pis = false; arqUpd();
 }
 // Pone al día lo contado, el resultado y la lista sin volver a dibujar la ventana (así no se pierde lo que se escribe).
 function arqUpd() {
@@ -3758,10 +3758,13 @@ function arqUpd() {
   const t = $("#arqtot"); if (t) t.textContent = money(any ? counted : 0);
   r.hidden = !any; r.className = "verdict " + (diff === 0 ? "ok" : diff < 0 ? "short" : "over");
   r.innerHTML = `<span>${diff === 0 ? "La caja cuadra" : diff < 0 ? "Falta dinero" : "Sobra dinero"}</span><b class="num">${diff === 0 ? "✓" : money(Math.abs(diff))}</b>`;
-  const L = $("#arqlist"), vb = $("#arqverb");
+  const L = $("#arqlist"), vb = $("#arqverb"), pb = $("#arqpib"), noc = any && Math.abs(diff) >= 0.05;
+  if (!noc) c.pis = false; if (pb) { pb.hidden = !noc; pb.textContent = c.pis ? "Ocultar pistas" : "¿Por qué no cuadra?"; }
   if (vb) vb.textContent = c.ver ? "Ocultar lo que contaste" : "Ver lo que contaste";
   if (L) {
-    L.hidden = !c.ver;
+    L.hidden = !c.ver && !c.pis; L.classList.toggle("hjp", !!c.pis);
+    if (c.pis) { const sh = DB.shifts.find((x) => x.id === c.id); L.innerHTML = `<ul>${pistasHtml(cajaPistas({ diff, yd: null, k: sh.d0, sh }).map((p) => ({ s: p.s, t: p.t })))}</ul>`; // sin «Ver venta»: abriría otra ventana y se perdería lo contado
+      if (b) b.disabled = !any; L.scrollIntoView({ block: "nearest" }); return; }
     const rows = DENOMS.filter((d) => c.q[d] > 0).map((d) => `<div><span>${c.q[d]} × ${denLbl(d)}</span><b class="num">${money(d * c.q[d])}</b></div>`).join("");
     L.innerHTML = rows || dir ? `${rows}${dir && rows && r2(countTotal(c.q)) !== counted ? `<div class="muted"><span>Escribiste el total a mano</span><b class="num">${money(counted)}</b></div>` : ""}${!rows && dir ? `<div><span>Escribiste el total</span><b class="num">${money(counted)}</b></div>` : ""}<div class="tot"><span>Total contado</span><b class="num">${money(counted)}</b></div>` : `<p class="muted sm">Todavía no contaste nada.</p>`;
   }
@@ -3799,41 +3802,69 @@ function zHtml(z) {
 }
 
 /* ---------- pantalla de caja ---------- */
-// «Ventas del día»: total grande, barra con lo que entró por cada medio y cada medio con su logo o ícono.
-function cajaDia(T) {
+// David, 22 dic 2026: «investiga cómo se ven los de los supermercados de Estados Unidos y cópiate, muy innovador y muy sistemático».
+// De Toast: el cierre es una lista de pasos y cada uno se marca con ✓ al terminar. De Oracle Xstore: la tabla con lo que debe haber,
+// lo contado y la diferencia de cada caja. De arriba a abajo: 4 números · los pasos del cierre y la cuenta del cajón · ventas por
+// medio y cajas del día · movimientos · cómo cuadró la semana. Las acciones son las mismas de siempre.
+const cjDif = (d) => (d === 0 ? `<i class="cjt ok">cuadra</i>` : `<i class="cjt ${d < 0 ? "short" : "over"}">${d < 0 ? "falta" : "sobra"} ${money(Math.abs(d))}</i>`);
+function cajaMedios(T, sales) {
+  const n = {}; sales.forEach((s) => paysOf(s).forEach((p) => { n[p.m] = (n[p.m] || 0) + 1; }));
   const rows = ["efectivo", "yape", "plin", "bcp", "culqi", "tarjeta", "transferencia", "credito", "puntos"]
-    .filter((m) => T.by[m] || ["efectivo", "yape", "plin"].includes(m))
-    .map((m) => ({ m, amt: (m === "yape" ? T.yapeAll : T.by[m]) || 0 }));
-  const sum = rows.reduce((a, r) => a + r.amt, 0);
-  const pct = (a) => (sum > 0 ? Math.round((a / sum) * 100) : 0);
-  return `<div class="vdtop"><h2>Ventas del día</h2><div class="vdtot"><b class="num">${money(T.sales)}</b><span>${T.n === 1 ? "1 venta" : `${T.n} ventas`}</span></div></div>
-    ${sum > 0 ? `<div class="vdbar" role="img" aria-label="${rows.filter((r) => r.amt > 0).map((r) => `${METHODS[r.m]} ${pct(r.amt)}%`).join(", ")}">${rows.filter((r) => r.amt > 0).map((r) => `<i class="m-${r.m}" style="width:${((r.amt / sum) * 100).toFixed(2)}%"></i>`).join("")}</div>` : ""}
-    <div class="vdrows">${rows.map((r) => `<div class="vdr${r.amt ? "" : " cero"}"><i class="pmi m-${r.m}" aria-hidden="true"></i><span class="vdn">${METHODS[r.m]}${r.m === "yape" && T.yapeMan ? `<small>${money(T.yapeMan)} anotados a mano</small>` : ""}</span>${sum > 0 && r.amt ? `<span class="vdp">${pct(r.amt)}%</span>` : ""}<b class="num">${money(r.amt)}</b></div>`).join("")}</div>`;
+    .map((m) => ({ m, n: n[m] || 0, amt: (m === "yape" ? T.yapeAll : T.by[m]) || 0 })).filter((r) => r.amt || r.m === "efectivo" || r.m === "yape");
+  const sum = rows.reduce((a, r) => a + r.amt, 0), pct = (a) => (sum > 0 ? Math.round((a / sum) * 100) : 0);
+  return `<div class="cjtb md"><div class="hd"><span>Medio</span><span>Ventas</span><span>%</span><span>Monto</span></div>${rows.map((r) => `<div class="tr${r.amt ? "" : " cero"}"><span class="cjm"><i class="pmi m-${r.m}" aria-hidden="true"></i><b>${METHODS[r.m]}${r.m === "yape" && T.yapeMan ? `<small>${money(T.yapeMan)} anotados a mano</small>` : ""}</b></span><span class="num">${r.n}</span><span class="cjp"><i class="m-${r.m}" style="width:${pct(r.amt)}%"${r.amt ? "" : " hidden"}></i><em class="num">${pct(r.amt)}%</em></span><b class="num">${money(r.amt)}</b></div>`).join("")}
+    <div class="tr tt"><span>Total</span><span class="num">${T.n}</span><span></span><b class="num">${money(T.sales)}</b></div></div>
+    ${[[T.abonos, "Cobros de deudas", money(T.abonos)], [T.ret, "Devoluciones", "− " + money(T.ret)], [T.voids, "Ventas anuladas", T.voids]].filter((x) => x[0]).map((x) => `<div class="hjk"><span>${x[1]}</span><b class="num">${x[2]}</b></div>`).join("")}`;
 }
-
+// Los pasos del cierre: qué ya está, qué toca ahora y qué falta.
+function cajaPasos({ k, today, mine, shifts, z, T }) {
+  const ab = shifts.filter((s) => !s.t1), ce = shifts.filter((s) => s.t1), hay = shifts.length > 0, hi = REM ? null : hojaInfo(k), bo = REM || !can("cierre") ? null : hjBorrador(k), P = [];
+  const p1 = mine || ab[0] || shifts[0];
+  P.push({ ok: hay, now: !hay && today, t: hay ? (mine ? (REM ? `Caja abierta · ${esc(mine.un)}` : "Tu caja está abierta") : ab.length ? "Caja abierta" : "Se abrió la caja") : REM ? "Su caja está cerrada" : "Abrir la caja",
+    d: hay ? `${hhmm(p1.t0)} · ${esc(p1.un)} · sencillo ${money(p1.open)}${mine ? ` <button class="hjl" data-a="shopenedit" data-id="${mine.id}">${mine.open ? "Cambiar" : "Anotar sencillo"}</button>` : ""}` : today ? (REM ? "Se abre sola con su primera venta, o ábrela aquí con el sencillo del cajón." : "Pon el sencillo del cajón y empieza a cobrar.") : "Nadie abrió caja este día.",
+    b: today && !mine ? `<button class="cjb ${hay ? "" : "go"}" data-a="shopen">Abrir caja</button>` : "" });
+  if (!REM && can("cierre")) P.push({ ok: !!hi && !bo, op: 1, now: !!bo, t: "Pasar la hoja del día", d: bo ? `Te falta terminar: ${bo.n === 1 ? "1 anotación escrita" : `${bo.n} anotaciones escritas`}, sin registrar.` : hi ? `${hi.n === 1 ? "1 anotación" : hi.n + " anotaciones"} a las ${hhmm(hi.t)}` : "Solo si alguien anotó en papel: ventas, pagos, retiros y fiados.",
+    b: hay && !isLocked(k) ? `<button class="cjb ${bo ? "go" : ""}" data-a="hoja">${bo ? "Seguir" : hi ? "Pasar otra" : "Pasar la hoja"}</button>` : "" });
+  const mio = !!mine, difs = r2(ce.reduce((a, s) => a + (s.diff || 0), 0));
+  P.push({ ok: hay && !ab.length, now: !!ab.length && !bo, t: hay && !ab.length ? "Caja contada" : "Contar y cerrar", d: hay && !ab.length ? `Contaron ${money(r2(ce.reduce((a, s) => a + (s.counted || 0), 0)))} · ${cjDif(difs)}` : mio ? "Cuenta los billetes y monedas: la caja te dice si cuadra." : ab.length ? `Falta cerrar la caja de ${ab.map((s) => esc(s.un)).join(", ")}.` : "Se cuenta el efectivo en la noche.",
+    b: mio ? `<button class="cjb go" data-a="cerrardia">${svg("lock", "bi")}Cerrar caja del día</button><button class="cjb" data-a="shturno" data-id="${mine.id}">${svg("swap", "bi")}Cambiar turno</button>` : ab.length && can("cierre") ? ab.slice(0, 2).map((s) => `<button class="cjb go" data-a="shcount" data-id="${s.id}">Contar la caja de ${esc(s.un)}</button>`).join("") : "" });
+  const lista = !z && !ab.length && (hay || (!today && T.n > 0));
+  if (can("cierre") || z || lista) P.push({ ok: !!z, now: lista && !bo, t: z ? "Día cerrado" : "Cierre del día (Z)", d: z ? `Z N° ${pad(z.z, 4)} · ${esc(z.un)} · ${hhmm(z.t)}` : lista ? "Todas las cajas están contadas." : "Se hace solo al cerrar la última caja.",
+    b: z ? `<button class="cjb" data-a="zprint" data-id="${z.id}">${svg("print", "bi")}Imprimir Z</button>` : lista && (today || can("cierre")) ? `<button class="cjb go" data-a="${today ? "cerrardia" : "zclose"}">${svg("lock", "bi")}Cerrar caja del día</button>` : "" });
+  return `<ol class="cjps">${P.map((p, i) => `<li class="${p.ok ? "ok" : p.now ? "now" : ""}${p.b.split("<button").length > 2 ? " b2" : ""}"><i class="num" aria-hidden="true">${p.ok ? "✓" : i + 1}</i><div><b>${p.t}${p.op && !p.ok && !p.now ? `<em>opcional</em>` : ""}</b><span>${p.d}</span></div>${p.b ? `<div class="cjbs">${p.b}</div>` : ""}</li>`).join("")}</ol>`;
+}
+// Cómo cuadró cada día, como el registro de «over/short» de las cajas de EE. UU.: la barra sale del centro, a la izquierda lo que
+// faltó y a la derecha lo que sobró. Así se ve de un vistazo si se repite.
+function cajaSemana(k) {
+  const D = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"], hoy = dkey(), ult = addD(k, 3) > hoy ? hoy : addD(k, 3);
+  const L = Array.from({ length: 7 }, (_, i) => addD(ult, i - 6)).map((d) => { const c = DB.shifts.filter((s) => s.d0 === d), ce = c.filter((s) => s.t1), df = r2(ce.reduce((a, s) => a + (s.diff || 0), 0)); return { d, df, st: !c.length ? "no" : !ce.length ? "ab" : df === 0 ? "ok" : df < 0 ? "short" : "over" }; });
+  const max = Math.max(20, ...L.map((x) => Math.abs(x.df))), con = L.filter((x) => x.st !== "no" && x.st !== "ab"), tot = r2(con.reduce((a, x) => a + x.df, 0));
+  return `<div class="cjsm">${L.map((x) => `<button class="${x.st}${x.d === k ? " on" : ""}" data-a="cjdia" data-k="${x.d}" aria-label="${dmy(x.d)}"${x.d === k ? ` aria-current="date"` : ""}><span>${x.d === hoy ? "hoy" : D[pk(x.d).getDay()]} ${+x.d.slice(8)}</span><i><em style="width:${x.st === "short" || x.st === "over" ? Math.max(3, Math.round((Math.abs(x.df) / max) * 50)) : 0}%"></em></i><b class="num">${x.st === "no" ? "sin caja" : x.st === "ab" ? "abierta" : x.st === "ok" ? "✓ cuadra" : (x.df < 0 ? "falta " : "sobra ") + money(Math.abs(x.df))}</b></button>`).join("")}</div>${con.length > 1 ? `<p class="cjv">En ${con.length} días cerrados ${tot === 0 ? "la caja cuadra" : `${tot < 0 ? "faltan" : "sobran"} ${money(Math.abs(tot))} en total`}.</p>` : ""}`;
+}
+const CJ_MAX = 8;
 VIEWS.caja = function viewCash(v) {
+  if (ui.hj) return hojaView(v);
   // A distancia la caja abierta es la del cajero de la tienda (no la de este equipo).
   const k = ui.date, T = dayTotals(k), mine = REM ? openShifts().sort((a, b) => a.t0 - b.t0)[0] || null : curShift(), today = k === dkey();
-  const shifts = DB.shifts.filter((s) => s.d0 === k || (!s.t1 && today)).filter((s, i, a) => a.indexOf(s) === i).sort((a, b) => a.t0 - b.t0);
-  const moves = DB.moves.filter((m) => m.date === k).sort((a, b) => b.t - a.t);
-  const z = DB.closes.find((x) => x.date === k), others = shifts.filter((s) => !s.t1 && (REM ? s !== mine : s.u !== ui.user));
-  const MS = mine ? shiftSummary(mine) : null;
-  v.innerHTML = `<div class="ph"><h1>Caja</h1>${can("caja") ? `<div class="row wrap"><button class="btn sec sm" data-a="mv" data-t="gasto">Gasto</button><button class="btn sec sm" data-a="mv" data-t="yape">Anotar Yapes</button><button class="btn sec sm" data-a="cajamas">Más</button></div>` : ""}</div>
-    <div class="datebar"><button data-a="dstep" data-d="-1" aria-label="Día anterior">‹</button><label><span>${esc(fmtDate(k))}${!today ? ` · ${dmy(k)}` : ""}</span><input type="date" value="${k}" max="${dkey()}" data-in="date" aria-label="Elegir fecha"></label><button data-a="dstep" data-d="1" aria-label="Día siguiente" ${today ? "disabled" : ""}>›</button></div>
-    ${today && can("caja") ? `<div class="card shiftcard ${mine ? "open" : ""}">${mine ? `<div class="row sp wrap"><div><h2>${REM ? `Caja abierta · ${esc(mine.un)}` : "Tu caja está abierta"}</h2><p class="muted">Desde ${hhmm(mine.t0)} · ${REM ? "empezó" : "empezaste"} con ${money(mine.open)} <button class="link xs" data-a="shopenedit" data-id="${mine.id}">${mine.open ? "Cambiar" : "Anotar sencillo"}</button> · ${MS.n} ventas</p></div><div class="bigcash"><span>Efectivo que debe haber</span><b class="num">${money(MS.expected)}</b></div></div>
-      <div class="row wrap cjacts3" style="margin-top:12px"><button class="btn sec" data-a="shturno" data-id="${mine.id}">${svg("swap", "bi")}Cambiar turno</button><button class="btn" data-a="cerrardia">${svg("lock", "bi")}Cerrar caja del día</button></div>`
-      : `<div class="row sp wrap"><div><h2>${REM ? "Su caja está cerrada" : "Tu caja está cerrada"}</h2><p class="muted">${REM ? "Se abre sola con su primera venta, o ábrela aquí con el sencillo del cajón." : "Ábrela con el sencillo del cajón para empezar a cobrar."}</p></div><div class="row wrap cjacts3">${!z && shifts.length ? `<button class="btn sec" data-a="cerrardia">${svg("lock", "bi")}Cerrar caja del día</button>` : ""}<button class="btn" data-a="shopen">Abrir caja</button></div></div>`}${REM ? `<p class="muted sm" style="margin-top:10px">Ves la última copia que subió su caja. Lo que hagas aquí le llega en un minuto y allá se calcula con todas sus ventas.</p>` : ""}</div>` : ""}
-    <div class="cols stack"><div class="stack">
-      <div class="card vdia">${cajaDia(T)}
-        ${T.abonos ? `<div class="kv"><span>Cobros de deudas</span><span class="num">${money(T.abonos)}</span></div>` : ""}${T.ret ? `<div class="kv"><span>Devoluciones</span><span class="num">− ${money(T.ret)}</span></div>` : ""}${T.voids ? `<div class="kv"><span>Ventas anuladas</span><span class="num">${T.voids}</span></div>` : ""}</div>
-      <div class="card"><h2>Movimientos</h2>${moves.length ? moves.map((m) => `<div class="kv"><span>${hhmm(m.t)} · ${MOVE[m.type] ? MOVE[m.type][0] : m.type}${m.m && m.m !== "efectivo" ? ` (${METHODS[m.m]})` : ""}${m.note ? " · " + esc(m.note) : ""}<small class="muted"> · ${esc(m.u || "")}</small></span><span class="num">${(MOVE[m.type] || [0, 0])[1] < 0 ? "−" : "+"} ${money(m.amount)}${can("cierre") && !["abono", "devolucion", "anulacion"].includes(m.type) && !isLocked(m.date) ? ` <button class="link xs" data-a="mvdel" data-id="${m.id}" aria-label="Borrar movimiento">✕</button>` : ""}</span></div>`).join("") : `<p class="muted">Sin gastos, pagos ni ingresos anotados.</p>`}</div>
-    </div><div class="stack">
-      <div class="card"><h2>Cajas del día</h2>${shifts.length ? shifts.map((s) => { const S = s.t1 ? null : shiftSummary(s); return `<div class="kv click" data-a="liq" data-id="${s.id}"><span><b>${esc(s.un)}</b><small class="muted"> · ${hhmm(s.t0)}${s.t1 ? "–" + hhmm(s.t1) : " · abierta"}</small></span><span class="num">${s.t1 ? `${money(s.counted)} <span class="tag ${s.diff === 0 ? "" : s.diff < 0 ? "out" : "low"}">${s.diff === 0 ? "cuadra" : (s.diff < 0 ? "falta " : "sobra ") + money(Math.abs(s.diff))}</span>` : `${money(S.expected)} <span class="tag">abierta</span>`}</span></div>`; }).join("") : `<p class="muted">Nadie abrió caja este día.</p>`}
-        ${others.length && can("cierre") ? `<p class="muted sm" style="margin-top:8px">Como supervisor puedes cerrar una caja ajena tocándola.</p>` : ""}</div>
-      ${can("cierre") ? `<div class="card"><h2>Cerrar el día</h2>${z ? `<p>Cerrado por ${esc(z.un)} a las ${hhmm(z.t)} · Z N° ${pad(z.z, 4)}</p><div class="row wrap" style="margin-top:10px"><button class="btn sec" data-a="zprint" data-id="${z.id}">${svg("print", "bi")}Imprimir Z</button></div>`
-        : `<p class="muted" style="margin-bottom:10px">Resume ventas, comprobantes y cajas del día. ${shifts.some((s) => !s.t1) ? "<b>Primero cierren las cajas abiertas.</b>" : ""}</p><button class="btn" data-a="zclose" ${shifts.some((s) => !s.t1) || (!T.n && !shifts.length) ? "disabled" : ""}>Hacer cierre del día</button>`}</div>
-      <details class="card dtl"><summary>Cerrar el mes</summary><p class="muted" style="margin:10px 0">Al cerrar un mes, sus ventas ya no se pueden anular ni devolver.</p>${DB.periods.slice(-4).reverse().map((p) => `<div class="kv"><span>${esc(p.label)}</span><span class="num">${money(p.total)} <small class="muted">· ${p.n} ventas</small></span></div>`).join("")}<button class="btn sec sm" data-a="period" style="margin-top:8px">Cerrar un mes</button></details>` : ""}
-    </div></div>`;
+  const shifts = DB.shifts.filter((s) => s.d0 === k || (!s.t1 && today)).sort((a, b) => a.t0 - b.t0);
+  const moves = DB.moves.filter((m) => m.date === k).sort((a, b) => b.t - a.t), sales = DB.sales.filter((s) => s.date === k && !s.void);
+  const z = DB.closes.find((x) => x.date === k);
+  const foco = (today && mine) || shifts.filter((s) => !s.t1)[0] || shifts[shifts.length - 1] || null, exp = foco ? (foco.t1 ? foco.expected : shiftSummary(foco).expected) : 0;
+  // Una caja vieja con sus ventas ya archivadas: solo el total que se guardó al cerrarla.
+  const lin0 = foco ? cuentaCaja(foco) : [], lin = Math.abs(lin0.reduce((a, l) => a + l[1] * l[2], 0) - exp) < 0.005 ? lin0 : [];
+  const salio = r2(moves.reduce((a, m) => a - Math.min(0, cashEffect(m)), 0)), ver = ui.cjTodo ? moves : moves.slice(0, CJ_MAX);
+  const f1 = foco && foco.t1 ? `<div class="cjn ${foco.diff === 0 ? "ok" : foco.diff < 0 ? "short" : "over"}"><span>${foco.diff === 0 ? "La caja cuadró" : foco.diff < 0 ? "Faltó en la caja" : "Sobró en la caja"}</span><b class="num">${foco.diff === 0 ? money(foco.counted) : money(Math.abs(foco.diff))}</b></div>` : `<div class="cjn main"><span>${foco ? "Debe haber en el cajón" : "Caja cerrada"}</span><b class="num">${money(exp)}</b></div>`;
+  v.innerHTML = `<section class="cj"><header class="cjh"><h1>Caja</h1>
+      <div class="cjdt"><button data-a="dstep" data-d="-1" aria-label="Día anterior">‹</button><label><span>${esc(fmtDate(k))}${!today ? ` · ${dmy(k)}` : ""}</span><input type="date" value="${k}" max="${dkey()}" data-in="date" aria-label="Elegir fecha"></label><button data-a="dstep" data-d="1" aria-label="Día siguiente" ${today ? "disabled" : ""}>›</button></div>
+      ${can("caja") ? `<div class="cjac"><button class="cjb" data-a="mv" data-t="gasto">Gasto</button><button class="cjb" data-a="mv" data-t="retiro">Retiro</button><button class="cjb" data-a="mv" data-t="yape">Anotar Yapes</button><button class="cjb" data-a="cajamas">Más</button><button class="cjb cjlu" data-a="stluis"><i aria-hidden="true">L</i>Luis</button></div>` : ""}</header>
+    <div class="cjns">${f1}<div class="cjn"><span>Vendiste</span><b class="num">${money(T.sales)}</b><small>${T.n === 1 ? "1 venta" : T.n + " ventas"}</small></div><div class="cjn"><span>Yape</span><b class="num">${money(T.yapeAll)}</b></div><div class="cjn"><span>Salió del cajón</span><b class="num">${money(salio)}</b></div></div>
+    <div class="cjg"><div class="cjco"><section class="cjc"><h2>Cierre del día</h2>${can("caja") ? cajaPasos({ k, today, mine: today ? mine : null, shifts, z, T }) : `<p class="cjv">Tu usuario solo puede ver la caja.</p>`}${REM ? `<p class="cjv">Ves la última copia que subió su caja. Lo que hagas aquí le llega en un minuto y allá se calcula con todas sus ventas.</p>` : ""}</section>
+      <section class="cjc"><h2>Ventas por medio de pago</h2>${cajaMedios(T, sales)}</section>
+      <section class="cjc"><h2>Movimientos${moves.length ? `<small>${moves.length}</small>` : ""}</h2>${moves.length ? `<div class="cjtb mv"><div class="hd"><span>Hora</span><span>Movimiento</span><span>Medio</span><span>Monto</span><span></span></div>${ver.map((m) => { const sg = (MOVE[m.type] || [0, 0])[1] < 0, d = esc(m.note || ""); return `<div class="tr ${sg ? "sale" : ""}"><span class="num">${hhmm(m.t)}</span><span><b>${MOVE[m.type] ? MOVE[m.type][0] : esc(m.type)}${m.hoja ? `<i class="cjt">hoja</i>` : ""}</b>${d ? `<small>${d}</small>` : ""}</span><span>${METHODS[m.m || "efectivo"]}${m.u ? `<small>${esc(m.u)}</small>` : ""}</span><b class="num">${sg ? "−" : "+"} ${money(m.amount)}</b><span>${can("cierre") && !["abono", "devolucion", "anulacion"].includes(m.type) && !isLocked(m.date) ? `<button class="hjdel" data-a="mvdel" data-id="${m.id}" aria-label="Borrar movimiento">✕</button>` : ""}</span></div>`; }).join("")}</div>${moves.length > CJ_MAX ? `<button class="hjl cjmas" data-a="cjtodo">${ui.cjTodo ? "Ver menos" : `Ver los ${moves.length} movimientos`}</button>` : ""}` : `<p class="cjv">Sin gastos, pagos ni ingresos anotados.</p>`}</section></div>
+      <div class="cjco"><section class="cjc"><h2>La cuenta del cajón${foco && shifts.length > 1 ? `<small>${esc(foco.un)} · ${hhmm(foco.t0)}</small>` : ""}</h2>${foco ? `${lin.map(([t, a, sg, c]) => `<div class="hjk"><span>${sg < 0 ? "−" : c === "open" ? "" : "+"} ${t}</span><b class="num">${money(a)}</b></div>`).join("")}<div class="hjexp"><span>Debe haber</span><b class="num">${money(exp)}</b></div>${foco.t1 ? `<div class="hjk"><span>Contaron</span><b class="num">${money(foco.counted)}</b></div>` : ""}` : `<p class="cjv">Aún no hay caja este día.</p>`}</section>
+      <section class="cjc"><h2>Cajas del día</h2>${shifts.length ? `<div class="cjtb cs"><div class="hd"><span>Cajero</span><span>Debe haber</span><span>Contado</span><span>Diferencia</span></div>${shifts.map((s) => `<div class="tr click" data-a="liq" data-id="${s.id}" tabindex="0" role="button"><span><b>${esc(s.un)}</b><small><span>${hhmm(s.t0)}</span>${s.t1 ? ` <span>a ${hhmm(s.t1)}</span>` : ""}</small></span><span class="num">${money(s.t1 ? s.expected : shiftSummary(s).expected)}</span><span class="num">${s.t1 ? money(s.counted) : "—"}</span><span>${s.t1 ? cjDif(s.diff) + (s.diff && can("cierre") ? `<button class="hjl" data-a="cjpis" data-id="${s.id}">Pistas</button>` : "") : `<i class="cjt">abierta</i>`}</span></div>`).join("")}</div>` : `<p class="cjv">Nadie abrió caja este día.</p>`}
+        </section>
+      ${can("cierre") ? `<section class="cjc"><h2>Cómo cuadró la semana</h2>${cajaSemana(k)}</section>` : ""}</div></div></section>`;
 };
 function openMove(type) {
   const T = { yape: ["Anotar Yapes", "Yapes que recibiste y no registraste como venta. Escribe los montos separados por espacio. Ej: 5 10 7.50"], proveedor: ["Pago a proveedor", "Sale del efectivo de la caja."], gasto: ["Gasto", "Sale del efectivo de la caja. Ej: pasaje, bolsas, luz."], ingreso: ["Otro ingreso", "Entra dinero a la caja que no es venta. Ej: sencillo que trajiste."], retiro: ["Retiro de efectivo", "Dinero que sacas de la caja para guardarlo o depositarlo."] }[type];
@@ -3850,7 +3881,7 @@ function closePeriodUI() {
     <div class="btns h"><button class="btn sec" data-a="close">Cancelar</button><button class="btn" data-a="periodok">Cerrar mes</button></div>`);
 }
 act({
-  dstep: (el) => { const k = addD(ui.date, +el.dataset.d); if (k <= dkey()) { ui.date = k; render(); } },
+  dstep: (el) => { const k = addD(ui.date, +el.dataset.d); if (k <= dkey()) { ui.date = k; ui.cjTodo = false; render(); } },
   shopen: () => openShift(),
   shopenedit: (el) => {
     const sh = DB.shifts.find((x) => x.id === el.dataset.id); if (!sh || sh.t1) return;
@@ -3873,7 +3904,10 @@ act({
     const c = ui.cnt; if (!c) return; const d = el.dataset.d; c.q[d] = Math.max(0, (c.q[d] || 0) + +el.dataset.v); c.direct = "";
     const n = $(`[data-dq="${d}"]`); if (n) n.textContent = c.q[d]; const i = $("#cntd"); if (i) i.value = Object.values(c.q).some((x) => x > 0) ? countTotal(c.q).toFixed(2) : ""; arqUpd();
   },
-  arqver: () => { if (ui.cnt) { ui.cnt.ver = !ui.cnt.ver; arqUpd(); } },
+  arqver: () => { if (ui.cnt) { ui.cnt.ver = !ui.cnt.ver; ui.cnt.pis = false; arqUpd(); } },
+  arqpis: () => { if (ui.cnt) { ui.cnt.pis = !ui.cnt.pis; ui.cnt.ver = false; arqUpd(); } },
+  cjdia: (el) => { if (el.dataset.k > dkey()) return; ui.date = el.dataset.k; ui.cjTodo = false; render(); },
+  cjtodo: () => { ui.cjTodo = !ui.cjTodo; render(); },
   cntcancel: () => { ui.cnt = null; ui.turno = ui.dia = false; closeModal(); },
   shclose: (el) => {
     const sh = DB.shifts.find((s) => s.id === el.dataset.id), c = ui.cnt; if (!sh || !c) return;
@@ -3891,7 +3925,7 @@ act({
     DB.closes.push(z); log("Cierre del día", `Z ${z.z} · ${dmy(k)}`); save(k); render(); cajaListo(ui.lastSh, z); ui.lastSh = null;
   }, "Cierre del día"),
   zprint: (el) => { const z = DB.closes.find((x) => x.id === el.dataset.id); if (z) printHtml(zHtml(z)); },
-  cajamas: () => openModal(`<h2>Más movimientos de caja</h2><div class="fgrid" style="margin:12px 0"><button class="fb" data-a="tab" data-t="prov">Proveedores</button><button class="fb" data-a="mv" data-t="ingreso">Ingreso de dinero</button><button class="fb" data-a="mv" data-t="retiro">Retiro de dinero</button></div><div class="btns h"><button class="btn sec" data-a="close">Cerrar</button></div>`),
+  cajamas: () => openModal(`<h2>Más movimientos de caja</h2><div class="fgrid" style="margin:12px 0"><button class="fb" data-a="tab" data-t="prov">Proveedores</button><button class="fb" data-a="mv" data-t="ingreso">Ingreso de dinero</button><button class="fb" data-a="mv" data-t="retiro">Retiro de dinero</button>${can("cierre") ? `<button class="fb" data-a="period">Cerrar un mes</button>` : ""}</div>${can("cierre") && DB.periods.length ? `<h3>Meses cerrados</h3>${DB.periods.slice(-4).reverse().map((p) => `<div class="kv"><span>${esc(p.label)}</span><span class="num">${money(p.total)} <small class="muted">· ${p.n} ventas</small></span></div>`).join("")}` : ""}<div class="btns h"><button class="btn sec" data-a="close">Cerrar</button></div>`),
   mv: (el) => need("caja", () => openMove(el.dataset.t)),
   mvsave: (el) => {
     const type = el.dataset.t;
@@ -3912,6 +3946,398 @@ act({
     const sales = DB.sales.filter((s) => s.date >= from && s.date <= to && !s.void);
     const p = { id: uid(), m, from, to: m === mOf() ? dkey() : to, label: monthName(m), t: Date.now(), un: me().name, n: sales.length, total: r2(sales.reduce((a, s) => a + s.total, 0)), igv: r2(sales.reduce((a, s) => a + (s.igv || 0), 0)) };
     DB.periods.push(p); log("Cierre de período", p.label); save(); closeModal(); toast(`${p.label} cerrado`); render();
+  }
+});
+
+/* ===================== 61 · HOJA DEL DÍA: pasar la hoja de papel a la caja, con el cuadre en vivo y pistas ===================== */
+// David, 22 dic 2026: algunos cajeros todavía anotan en una hoja (ventas, retiros, pagos a proveedores, fiados) y él la pasa en la
+// noche. Antes eran 4 pantallas distintas; aquí es una sola con las mismas 4 casillas, en el mismo orden y con el mismo número que
+// la hoja. Se escribe todo con Enter, al costado se ve al toque cuánto debe haber en el cajón y nada se guarda hasta «Registrar».
+// Mientras tanto queda en este equipo (localStorage `cf-hoja`), así no se pierde si se cierra la caja a media hoja.
+const HJ_KEY = "cf-hoja";
+const HJ_SEC = { v: ["1", "Ventas", "Venta total de la hoja"], r: ["2", "Retiros", "Lo que salió de la caja"], p: ["3", "Proveedores", "Pagos a proveedores"], f: ["4", "Fiados", "Se llevaron sin pagar"] };
+const HJ_ORD = ["v", "r", "p", "f"];
+const HJ_CAMPOS = { v: ["h", "a", "m"], r: ["h", "d", "q", "a"], p: ["h", "n", "d", "a", "m"], f: ["h", "n", "d", "a"] };
+const HJ_MED = { v: [["efectivo", "E", "Efectivo"], ["yape", "Y", "Yape"]], p: [["efectivo", "E", "Efectivo"], ["yape", "Y", "Yape"], ["transferencia", "T", "Transferencia"]] };
+const hjFila = (s) => ({ h: "", n: "", id: "", d: "", q: "", a: "", m: s === "v" || s === "p" ? "efectivo" : "", t: "", ab: false });
+const hjVacia = (x) => !x.h && !x.n && !x.d && !x.q && !x.a;
+const hjNoche = () => { const n = +DB.cfg.hojaN; return n >= 15 && n <= 23 ? n : 19; }; // desde qué hora es «noche»
+// «330» = 3:30 p. m., «1530», «8» = 8 p. m., «9a» = 9 a. m. Sin a/p se toma la tarde o la noche, menos los proveedores de 6 a 11, que
+// vienen en la mañana (`s` = "p"). Devuelve minutos del día o null.
+function hjHora(txt, s) {
+  const m = String(txt || "").trim().toLowerCase().match(/^(\d{1,2}?)(?:[:.\s]?(\d{2}))?\s*(?:([ap])\.?\s*m?\.?)?$/); if (!m) return null;
+  let h = +m[1]; const mi = +(m[2] || 0); if (h > 23 || mi > 59) return null;
+  if (m[3] === "a") h = h === 12 ? 0 : h; else if (m[3] === "p") h = h < 12 ? h + 12 : h; else if (h >= 1 && h <= 11 && !(s === "p" && h >= 6)) h += 12;
+  return h * 60 + mi;
+}
+const hjHoraTxt = (min) => { const h = Math.floor(min / 60), m = min % 60; return `${h % 12 || 12}:${pad(m)} ${h < 12 ? "a. m." : "p. m."}`; };
+const hjTurno = (x) => { if (x.t) return x.t; const m = hjHora(x.h); return m == null ? "T" : m > hjNoche() * 60 + 30 || m < 300 ? "N" : "T"; }; // media hora de más: el total de la tarde se anota al cambiar de turno
+const hjMonto = (x) => Math.max(0, r2(num(x.a)));
+
+/* ---------- caja a la que va la hoja ---------- */
+const hjCajas = (k) => DB.shifts.filter((s) => s.d0 === k || (!s.t1 && k === dkey())).sort((a, b) => a.t0 - b.t0);
+function hjCajaDef(k) { const l = hjCajas(k), mia = curShift(); return (mia && l.includes(mia) ? mia : l.find((s) => !s.t1) || l[l.length - 1] || {}).id || ""; }
+// Solo lo que entra o sale del cajón en efectivo, por tipo (en `shiftSummary` proveedores, gastos… van con todos los medios).
+function cashBy(sh) {
+  const o = { ventas: 0, abono: 0, ingreso: 0, proveedor: 0, personal: 0, gasto: 0, retiro: 0, devolucion: 0, anulacion: 0 };
+  shiftSales(sh).forEach((s) => paysOf(s).forEach((p) => { if (p.m === "efectivo") o.ventas += p.amt; }));
+  DB.moves.forEach((m) => { if (m.shift === sh.id && m.type in o && cashEffect(m)) o[m.type] += m.amount; });
+  Object.keys(o).forEach((k) => { o[k] = r2(o[k]); }); return o;
+}
+// Las líneas de «Debe haber», ya con su signo. Suman justo `shiftSummary(sh).expected`.
+function cuentaCaja(sh) {
+  const C = cashBy(sh), L = [["Sencillo inicial", r2(sh.open || 0), 1, "open"], ["Ventas en efectivo", C.ventas, 1, "ventas"]];
+  [["abono", "Cobros de deudas", 1], ["ingreso", "Otros ingresos", 1], ["proveedor", "Proveedores", -1], ["personal", "Personal", -1], ["gasto", "Gastos", -1], ["retiro", "Retiros", -1]].forEach(([k, t, s]) => { if (C[k]) L.push([t, C[k], s, k]); });
+  if (C.devolucion || C.anulacion) L.push(["Devoluciones y anuladas", r2(C.devolucion + C.anulacion), -1, "devolucion"]);
+  return L;
+}
+
+/* ---------- borrador en este equipo ---------- */
+// Uno por día y por tienda: {sid, d: {"2026-12-22": {sh, sec, rows, cont, yape, vm, vmm}}}. Lo vacío no se guarda.
+function hjLee() { let o = null; try { o = JSON.parse(localStorage.getItem(HJ_KEY) || "null"); } catch (e) {} return o && o.sid === DB.biz.sid && o.d ? o : { sid: DB.biz.sid, d: {} }; }
+function hjPon(k, v) {
+  const o = hjLee(); if (v) o.d[k] = v; else if (!o.d[k]) return; else delete o.d[k];
+  Object.keys(o.d).sort().slice(0, -10).forEach((x) => { delete o.d[x]; });
+  try { localStorage.setItem(HJ_KEY, JSON.stringify(o)); } catch (e) {}
+}
+const hjCuantas = (rows) => HJ_ORD.reduce((a, s) => a + (rows[s] || []).filter((x) => !hjVacia(x)).length, 0);
+function hjGuarda() { const H = ui.hj; if (!H || H.ok) return; hjPon(H.k, hjCuantas(H.rows) ? { sh: H.sh, sec: H.sec, rows: H.rows, cont: H.cont, yape: H.yape, vm: H.vm, vmm: H.vmm } : null); }
+function hjBorrador(k) { const o = hjLee().d[k], n = o && o.rows ? hjCuantas(o.rows) : 0; return n ? Object.assign(o, { n }) : null; }
+// Lo que ya se pasó ese día: cuántas anotaciones y a qué hora (cada registro lleva `hoja` = hora en que se pasó).
+function hojaInfo(k) {
+  let n = 0, t = 0; const ve = (x) => { if (x.hoja && x.date === k) { n++; if (x.hoja > t) t = x.hoja; } };
+  DB.sales.forEach((s) => { if (!s.void) ve(s); }); DB.sm.forEach(ve); DB.moves.forEach((m) => { if (!m.sup) ve(m); });
+  return n ? { n, t } : null;
+}
+function hojaAbrir() {
+  if (REM) return toast("La hoja se pasa en la caja de la tienda, porque registra ventas", true);
+  // Pasada la medianoche con la caja de ayer abierta, la hoja es de ayer.
+  const ay = ui.date === dkey() && !DB.shifts.some((s) => s.d0 === ui.date) && openShifts().sort((a, b) => b.t0 - a.t0)[0]; if (ay) ui.date = ay.d0;
+  const k = ui.date;
+  if (isLocked(k)) return toast("Ese mes ya está cerrado: no se puede pasar la hoja", true);
+  if (!hjCajas(k).length) { if (k !== dkey()) return toast("Ese día nadie abrió caja. Elige otro día.", true); if (!curShift()) autoShift(); }
+  const b = hjBorrador(k);
+  ui.hj = b ? { k, sh: hjCajas(k).some((s) => s.id === b.sh) ? b.sh : hjCajaDef(k), sec: b.sec || "v", rows: b.rows, cont: b.cont || "", yape: b.yape || "", vm: b.vm || {}, vmm: b.vmm || {} }
+    : { k, sh: hjCajaDef(k), sec: "v", rows: { v: [], r: [], p: [], f: [] }, cont: "", yape: "", vm: {}, vmm: {} };
+  HJ_ORD.forEach((s) => { const l = ui.hj.rows[s] || (ui.hj.rows[s] = []); if (!l.length || !hjVacia(l[l.length - 1])) l.push(hjFila(s)); });
+  render(); window.scrollTo(0, 0);
+  if (DESK()) hjFoco(ui.hj.sec, ui.hj.rows[ui.hj.sec].length - 1, "h");
+}
+
+/* ---------- cuentas ---------- */
+const hjCaja = () => DB.shifts.find((s) => s.id === ui.hj.sh);
+// Lo que ya tiene la caja ese día (no cambia mientras se escribe): se recuerda por `DBV`.
+function hjBase() {
+  const H = ui.hj, key = DBV + "|" + H.k + "|" + H.sh; if (H._b && H._b.key === key) return H._b;
+  const sh = hjCaja(), T = dayTotals(H.k), ya = { T: { n: 0, s: 0 }, N: { n: 0, s: 0 } }, corte = hjNoche() * 60, sales = DB.sales.filter((s) => s.date === H.k && !s.void);
+  sales.forEach((s) => {
+    const d = new Date(s.t), m = d.getHours() * 60 + d.getMinutes(), w = m >= corte || m < 300 ? "N" : m >= 720 ? "T" : ""; if (!w || s.hoja) return;
+    const a = r2(paysOf(s).filter((p) => p.m !== "credito").reduce((x, p) => x + p.amt, 0)); if (a) { ya[w].n++; ya[w].s = r2(ya[w].s + a); }
+  });
+  return (H._b = { key, sh, lin: cuentaCaja(sh), exp: shiftSummary(sh).expected, yape: T.yapeAll, ya, sales, sm: DB.sm.filter((x) => x.date === H.k && x.type !== "deuda"), mv: DB.moves.filter((m) => m.date === H.k) });
+}
+// Ventas de un turno: lo escrito, lo que ya tiene la caja y cuánto se va a sumar. Si la caja ya tiene ventas de ese turno hay que
+// decir si la hoja es el total (se suma solo lo que falta) o son ventas aparte (se suma todo): nunca se decide solo.
+function hjTurnoCalc(w) {
+  const H = ui.hj, B = hjBase(), rows = H.rows.v.filter((x) => hjMonto(x) > 0 && hjTurno(x) === w), hoja = r2(rows.reduce((a, x) => a + hjMonto(x), 0)), ya = B.ya[w];
+  const duda = hoja > 0 && ya.s > 0, modo = duda ? H.vm[w] || "" : "todo", falta = Math.max(0, r2(hoja - ya.s)), m = H.vmm[w] || "efectivo";
+  const suma = (q) => (modo === "falta" ? (m === q ? falta : 0) : modo === "todo" ? r2(rows.filter((x) => x.m === q).reduce((a, x) => a + hjMonto(x), 0)) : 0);
+  return { w, rows, hoja, ya, duda, modo, falta, m, ef: suma("efectivo"), yp: suma("yape") };
+}
+function hjCalc() {
+  const H = ui.hj, B = hjBase(), T = hjTurnoCalc("T"), N = hjTurnoCalc("N");
+  const tot = (s, f) => r2(H.rows[s].reduce((a, x) => a + (f && !f(x) ? 0 : hjMonto(x)), 0));
+  const ve = r2(T.ef + N.ef), vy = r2(T.yp + N.yp), pr = tot("p", (x) => x.m === "efectivo"), re = tot("r");
+  const exp = r2(B.exp + ve - pr - re), conT = String(H.cont).trim() !== "", cont = conT ? r2(num(H.cont)) : null, yaT = String(H.yape).trim() !== "";
+  const ys = r2(B.yape + vy);
+  return { B, T, N, ve, vy, pr, re, exp, cont, diff: conT ? r2(cont - exp) : null, ys, yd: yaT ? r2(num(H.yape) - ys) : null, tot: { v: r2(T.hoja + N.hoja), r: re, p: tot("p"), f: tot("f") } };
+}
+// Lo que falta o parece repetido en cada fila: {e: error que no deja registrar, w: aviso}.
+function hjRevisa(s, x) {
+  if (hjVacia(x)) return null;
+  const a = hjMonto(x), B = hjBase(), H = ui.hj;
+  if (x.h && hjHora(x.h, s) == null) return { e: "La hora no se entiende. Ej: 3:30", f: "h" };
+  if (!(a > 0)) return { e: "Falta el monto", f: "a" };
+  if ((s === "p" || s === "f") && !x.n.trim()) return { e: s === "p" ? "Falta el proveedor" : "Falta el cliente", f: "n" };
+  const igual = (n) => Math.abs(n - a) < 0.005;
+  if (s === "p" && x.id) { const l = B.sm.filter((y) => y.sid === x.id), r = l.find((y) => igual(l.reduce((q, z) => q + (z.t === y.t ? z.amt : 0), 0))); if (r) return { w: `Ya está en la caja: ${money(a)} a las ${hhmm(r.t)}` }; }
+  if (s === "r") { const r = B.mv.find((m) => (m.type === "retiro" || m.type === "gasto") && igual(m.amount)); if (r) return { w: `Hay un ${r.type} igual a las ${hhmm(r.t)}` }; }
+  if (s === "f" && x.id) { const r = B.sales.find((v) => v.client === x.id && igual(v.total) && paysOf(v).some((p) => p.m === "credito")); if (r) return { w: `Ya está fiado en la caja a las ${hhmm(r.t)}` }; }
+  if (s !== "v" && H.rows[s].some((y) => y !== x && !hjVacia(y) && igual(hjMonto(y)) && norm(y.n + y.d) === norm(x.n + x.d) && y.h === x.h)) return { w: "Está dos veces en la hoja" };
+  return null;
+}
+function hjEstado() {
+  const H = ui.hj; let n = 0; const err = [], av = [];
+  HJ_ORD.forEach((s) => H.rows[s].forEach((x, i) => { if (hjVacia(x)) return; n++; const r = hjRevisa(s, x); if (r) (r.e ? err : av).push({ s, i, f: r.f, t: r.e || r.w }); }));
+  ["T", "N"].forEach((w) => { const c = hjTurnoCalc(w); if (c.duda && !c.modo) err.push({ s: "v", w, t: `Responde lo de la ${w === "T" ? "tarde" : "noche"}` }); });
+  return { n, err, av };
+}
+
+/* ---------- pistas: por qué no cuadra ---------- */
+// Lo primero que se revisa en las cajas de EE. UU. cuando un cajón no cuadra: contar otra vez, y buscar ventas con el medio de pago
+// equivocado, pagos sin anotar, el sencillo y números volteados (54 por 45). Aquí la caja lo busca sola en lo del día.
+// `diff` = contado − debe haber; `yd` = Yape del celular − Yape de la caja (o null); `rows` = filas de la hoja (opcional).
+function cajaPistas({ diff, yd, k, sh, rows }) {
+  const F = Math.abs(diff), P = []; if (!(F >= 0.05)) return P;
+  const casi = (a) => Math.abs(a - F) <= 0.1, sales = DB.sales.filter((s) => s.date === k && !s.void && (!sh || s.shift === sh.id));
+  const una = (m) => sales.filter((s) => { const p = paysOf(s); return p.length === 1 && p[0].m === m && Math.abs(s.total - F) < 0.005; });
+  if (diff < 0) {
+    if (yd != null && yd > 0.05) P.push(casi(yd) ? { s: 1, t: `En Yape hay ${money(yd)} de más: justo lo que falta en el cajón. Lo más probable: ventas con Yape marcadas como Efectivo.` } : { s: 1, t: `En Yape hay ${money(yd)} de más. Ventas con Yape marcadas como Efectivo explican ${yd >= F ? "todo" : "una parte"}.` });
+    const v = una("efectivo"); if (v.length) P.push({ t: `La venta de ${money(F)} de las ${hhmm(v[v.length - 1].t)} está en Efectivo. ¿Fue con Yape?`, id: v[v.length - 1].id });
+    const y = DB.moves.find((m) => m.date === k && m.type === "proveedor" && m.m && m.m !== "efectivo" && Math.abs(m.amount - F) < 0.005);
+    if (y) P.push({ t: `El pago de ${money(F)} a ${esc(y.note || "un proveedor")} está con ${METHODS[y.m]}. ¿Salió del cajón?` });
+  } else {
+    if (sh && !(sh.open > 0)) P.push({ s: 1, t: "La caja abrió con S/ 0.00. Si había sencillo en el cajón, anótalo y vuelve a mirar." });
+    if (yd != null && yd < -0.05) P.push({ s: casi(-yd) ? 1 : 0, t: `En Yape faltan ${money(-yd)}. Ventas en efectivo se marcaron como Yape.` });
+    const v = una("yape"); if (v.length) P.push({ t: `La venta de ${money(F)} de las ${hhmm(v[v.length - 1].t)} está en Yape. ¿Pagó en efectivo?`, id: v[v.length - 1].id });
+    const g = DB.moves.filter((m) => m.date === k && cashEffect(m) < 0 && Math.abs(m.amount - F) < 0.005 && (!sh || m.shift === sh.id));
+    if (g.length > 1) P.push({ s: 1, t: `Hay ${g.length} salidas de ${money(F)} (${hhmm(g[0].t)} y ${hhmm(g[1].t)}). Una puede estar repetida.` });
+  }
+  // Una fila de la hoja de justo ese monto, con el medio de pago equivocado.
+  const ig = (rows || []).find((x) => Math.abs(x.a - F) < 0.005 && x.sg === (diff < 0 ? 1 : -1));
+  if (ig) P.push({ t: diff < 0 ? `En la hoja hay una venta de ${money(F)} en efectivo. ¿Fue con Yape?` : `En la hoja, ${money(F)} de ${esc(ig.n)} salió en efectivo. ¿Se pagó con Yape?` });
+  // Dos cifras volteadas al escribir: la diferencia es justo lo que cambia (S/ 54 por S/ 45 = 9).
+  const lista = (rows || []).concat(rows ? [] : DB.moves.filter((m) => m.date === k && cashEffect(m) && (!sh || m.shift === sh.id)).map((m) => ({ a: m.amount, n: m.note || (MOVE[m.type] || [""])[0], sg: cashEffect(m) < 0 ? -1 : 1 })));
+  for (const x of lista) {
+    const c = String(Math.round(x.a * 100)); let ok = null;
+    for (let i = 0; i < c.length - 1 && ok == null; i++) { if (c[i] === c[i + 1]) continue; const b = +(c.slice(0, i) + c[i + 1] + c[i] + c.slice(i + 2)) / 100; if (b > 0 && Math.abs(r2((b - x.a) * x.sg) - diff) < 0.005) ok = b; }
+    if (ok != null) { P.push({ t: `¿${money(x.a)}${x.n ? ` de ${esc(x.n)}` : ""} no era ${money(ok)}? Con esas dos cifras al revés, cuadra.` }); break; }
+  }
+  if (P.length < 3) P.push({ t: diff < 0 ? `Cuenta otra vez. Si sigue faltando, busca un pago o retiro de ${money(F)} sin anotar.` : `Cuenta otra vez. Si sigue sobrando, busca una venta de ${money(F)} sin registrar.` });
+  return P.slice(0, 4);
+}
+const pistasHtml = (P) => P.map((p) => `<li class="${p.s ? "s" : ""}">${p.t}${p.id ? ` <button class="hjl" data-a="hjventa" data-id="${p.id}">Ver venta</button>` : ""}</li>`).join("");
+
+/* ---------- pantalla ---------- */
+const hjId = (s, i, f) => `hj-${s}-${i}-${f}`;
+// Al toque (sin esperar): si se escribe rápido, el siguiente número ya cae en la casilla nueva.
+function hjFoco(s, i, f) { const e = document.getElementById(hjId(s, i, f)); if (e) { e.focus(); if (e.select && e.value) e.select(); } }
+const hjCirc = (s, i, f, ops, val) => `<span class="hjo" id="${hjId(s, i, f)}" tabindex="0" role="radiogroup" aria-label="${f === "m" ? "Con qué pagó" : "Turno"}">${ops.map(([v, l, n]) => `<button type="button" tabindex="-1" role="radio" aria-checked="${v === val}" class="${v === val ? "on" : ""} o-${v}" data-a="hjcirc" data-s="${s}" data-i="${i}" data-f="${f}" data-v="${v}" title="${n}" aria-label="${n}">${l}</button>`).join("")}</span>`;
+function hjFilaHtml(s, i) {
+  const x = ui.hj.rows[s][i], inp = (f, ph, cls = "", mode = "") => `<input class="hji ${cls}" id="${hjId(s, i, f)}" data-s="${s}" data-i="${i}" data-f="${f}" value="${esc(x[f])}" placeholder="${ph}" autocomplete="off" enterkeyhint="next" maxlength="${f === "a" ? 9 : 50}"${mode ? ` inputmode="${mode}"` : ""} aria-label="${{ h: "Hora", a: "Monto", n: s === "p" ? "Proveedor" : "Cliente", d: s === "r" ? "Motivo" : s === "p" ? "Qué entregó o número de factura" : "Qué se llevó", q: "Quién lo sacó" }[f]}">`;
+  const nom = () => `<span class="hjn">${inp("n", s === "p" ? "Proveedor" : "Cliente")}</span>`;
+  const c = s === "v" ? [inp("h", "3:30", "h"), hjCirc(s, i, "t", [["T", "T", "Tarde"], ["N", "N", "Noche"]], hjTurno(x)), inp("a", "0.00", "a", "decimal"), hjCirc(s, i, "m", HJ_MED.v, x.m)]
+    : s === "r" ? [inp("h", "3:30", "h"), inp("d", "Motivo"), inp("q", "Quién"), inp("a", "0.00", "a", "decimal")]
+    : s === "p" ? [inp("h", "3:30", "h"), nom(), inp("d", DESK() ? "o N° factura" : "Qué entregó o N° factura"), inp("a", "0.00", "a", "decimal"), hjCirc(s, i, "m", HJ_MED.p, x.m)]
+    : [inp("h", "3:30", "h"), nom(), inp("d", "Qué se llevó"), inp("a", "0.00", "a", "decimal")];
+  return `<div class="hjr s-${s}" data-i="${i}"><span class="hjno num">${i + 1}</span>${c.join("")}<button class="hjdel" data-a="hjdel" data-s="${s}" data-i="${i}" tabindex="-1" aria-label="Quitar la fila ${i + 1}">✕</button>${s === "p" || s === "f" ? `<span class="hjx" id="${hjId(s, i, "x")}">${hjChip(s, x)}</span>` : ""}<small class="hjav" id="${hjId(s, i, "av")}"></small></div>`;
+}
+// Debajo de la fila: si es nuevo, o si le debes (para decir que el pago es a cuenta de esa deuda y no una boleta de hoy).
+function hjChip(s, x) {
+  if (!x.n.trim()) return "";
+  if (!x.id) return `<i class="nv">${s === "p" ? "Proveedor nuevo" : "Cliente nuevo"}: se crea al registrar</i>`;
+  if (s === "p") { const su = supp(x.id), b = su ? suppBal(su) : 0; return b > 0 ? `<i>Le debes ${money(b)}.</i> <button type="button" tabindex="-1" class="ab ${x.ab ? "on" : ""}" aria-pressed="${!!x.ab}" data-a="hjabono">${x.ab ? "✓ " : ""}Es a cuenta de esa deuda</button>` : ""; }
+  return "";
+}
+const HJ_CAB = { v: ["", "Hora", "Turno", "Monto S/", "Pagó con", ""], r: ["", "Hora", "Motivo", "Quién", "Monto S/", ""], p: ["", "Hora", "Proveedor", "Qué entregó", "Monto S/", "Pagó con", ""], f: ["", "Hora", "Cliente", "Qué se llevó", "Monto S/", ""] };
+function hjTabla() {
+  const H = ui.hj, s = H.sec, el = $("#hjtb"); if (!el) return;
+  el.innerHTML = `<div class="hjcab s-${s}">${HJ_CAB[s].map((t) => `<span>${t}</span>`).join("")}</div><div class="hjfs">${H.rows[s].map((x, i) => hjFilaHtml(s, i)).join("")}</div>${s === "v" ? `<div class="hjq" id="hjq"></div>` : ""}`;
+  hjUpd();
+}
+function hjTabs() {
+  const H = ui.hj, C = hjCalc();
+  return HJ_ORD.map((s) => { const n = H.rows[s].filter((x) => !hjVacia(x)).length; return `<button class="hjtab ${H.sec === s ? "on" : ""} ${n ? "ya" : ""}" data-a="hjsec" data-s="${s}" aria-pressed="${H.sec === s}"><i class="num">${HJ_SEC[s][0]}</i><span>${HJ_SEC[s][1]}</span><b class="num">${money(C.tot[s])}</b><small>${n === 0 ? "sin anotar" : n === 1 ? "1 anotada" : n + " anotadas"}</small></button>`; }).join("");
+}
+function hjPregunta(c) {
+  if (!c.duda) return "";
+  const nom = c.w === "T" ? "tarde" : "noche", b = (v, t, sub) => `<button data-a="hjmodo" data-w="${c.w}" data-v="${v}" class="${c.modo === v ? "on" : ""}" aria-pressed="${c.modo === v}"><b>${t}</b><small>${sub}</small></button>`;
+  return `<div class="hjqq ${c.modo ? "" : "duda"}"><p><b>La caja ya tiene ${money(c.ya.s)} de la ${nom}</b> en ${c.ya.n === 1 ? "1 venta" : c.ya.n + " ventas"}. La hoja dice ${money(c.hoja)}. ¿Qué es lo de la hoja?</p><div class="hjqb">${b("falta", "El total del turno", c.falta > 0 ? `Sumar solo lo que falta: ${money(c.falta)}` : "Ya está todo: no se suma nada")}${b("todo", "Ventas aparte", `Sumar todo: ${money(c.hoja)}`)}</div>
+    ${c.modo === "falta" && c.falta > 0 ? `<p class="hjqm">Esos ${money(c.falta)} entraron con <button class="${c.m === "efectivo" ? "on" : ""}" data-a="hjfm" data-w="${c.w}" data-v="efectivo">Efectivo</button><button class="${c.m === "yape" ? "on" : ""}" data-a="hjfm" data-w="${c.w}" data-v="yape">Yape</button></p>` : ""}</div>`;
+}
+// Pone al día todo lo que se calcula, sin tocar los campos donde se escribe.
+function hjUpd() {
+  const H = ui.hj; if (!H || H.ok || !$("#hjt")) return;
+  const C = hjCalc(), E = hjEstado(), put = (id, h) => { const e = $(id); if (e && e._h !== h) { e._h = h; e.innerHTML = h; } };
+  put("#hjt", hjTabs());
+  if (H.sec === "v") put("#hjq", hjPregunta(C.T) + hjPregunta(C.N) + (H.rows.v.some((x) => !hjVacia(x)) ? `<p class="hjcorte">La noche empieza a las ${hjHoraTxt(hjNoche() * 60)} <button class="hjl" data-a="hjcorte">Cambiar</button></p>` : ""));
+  H.rows[H.sec].forEach((x, i) => { const e = document.getElementById(hjId(H.sec, i, "av")), r = hjRevisa(H.sec, x); if (!e) return; const act = document.activeElement, enFila = act && act.dataset && +act.dataset.i === i && act.dataset.s === H.sec; const t = r ? (r.e ? (enFila ? "" : r.e) : r.w) : ""; if (e.textContent !== t) e.textContent = t; e.classList.toggle("e", !!(r && r.e)); });
+  const ln = (t, a) => `<div class="hjk${a ? "" : " cero"}"><span>${t}</span><b class="num">${money(a)}</b></div>`;
+  put("#hjk", ln("Lo que ya tiene la caja", C.B.exp) + ln("+ Ventas en efectivo", C.ve) + ln("− Proveedores en efectivo", C.pr) + ln("− Retiros", C.re));
+  put("#hjexp", `<span>Debe haber</span><b class="num">${money(C.exp)}</b>`);
+  const res = (d, ok, en = "") => (d == null ? "" : `<div class="hjv ${Math.abs(d) < 0.005 ? "ok" : d < 0 ? "short" : "over"}"><span>${Math.abs(d) < 0.005 ? ok : (d < 0 ? "Falta" : "Sobra") + en}</span><b class="num">${Math.abs(d) < 0.005 ? "✓" : money(Math.abs(d))}</b></div>`);
+  put("#hjres", res(C.diff, "La caja cuadra"));
+  put("#hjyr", res(C.yd, "Yape cuadra", " en Yape")); put("#hjys", `Caja: ${money(C.ys)}`);
+  const filas = [["v", 1], ["r", -1], ["p", -1]].flatMap(([s, sg]) => H.rows[s].filter((x) => hjMonto(x) > 0 && (s === "r" || x.m === "efectivo")).map((x) => ({ a: hjMonto(x), n: x.n || x.d || (s === "v" ? "ventas de la hoja" : "retiro"), sg })));
+  const P = C.diff != null && Math.abs(C.diff) >= 0.05 ? cajaPistas({ diff: C.diff, yd: C.yd, k: H.k, sh: C.B.sh, rows: filas }) : [];
+  put("#hjp", P.length ? `<h3>Pistas para encontrarlo</h3><ul>${pistasHtml(P)}</ul>` : "");
+  const b = $("#hjok");
+  if (b) { b.disabled = !E.n; b.classList.toggle("falta", !!E.err.length); put("#hjok", !E.n ? "Anota algo de la hoja" : E.err.length ? `Falta completar ${E.err.length}<small>${esc(E.err[0].t)}</small>` : `Registrar la hoja<small>${E.n === 1 ? "1 anotación" : E.n + " anotaciones"}${E.av.length ? ` · ${E.av.length} ${E.av.length === 1 ? "parece repetida" : "parecen repetidas"}` : ""}</small>`); }
+  hjGuarda();
+}
+function hojaView(v) {
+  const H = ui.hj; if (H.ok) return hojaLista(v);
+  const l = hjCajas(H.k), sh = hjCaja(); if (!sh) { ui.hj = null; return VIEWS.caja(v); }
+  const nom = (s) => `${s.un} · ${hhmm(s.t0)}${s.t1 ? " a " + hhmm(s.t1) + " (cerrada)" : " (abierta)"}`;
+  v.innerHTML = `<section class="cj hj" id="hjroot">
+    <header class="cjh"><button class="cjb" data-a="hjback">‹ Caja</button><h1>Hoja del día</h1><span class="hjd">${esc(fmtDate(H.k))} · ${dmy(H.k)}</span>${l.length > 1 ? `<label class="hjsel"><span>Va a la caja de</span><select id="hjsh">${l.map((s) => `<option value="${s.id}" ${s.id === H.sh ? "selected" : ""}>${esc(nom(s))}</option>`).join("")}</select></label>` : `<span class="hjd">Caja de ${esc(nom(sh))}</span>`}</header>
+    <div class="hjg"><div class="hjm"><nav class="hjt" id="hjt" aria-label="Partes de la hoja"></nav><div class="hjtb" id="hjtb"></div>
+      <p class="hjay"><kbd>Enter</kbd> pasa a la siguiente casilla y, en una fila vacía, a la siguiente parte. En el monto, <kbd>E</kbd> <kbd>Y</kbd> <kbd>T</kbd> cambian con qué se pagó.</p></div>
+      <aside class="hjc"><h2>Cuadre en vivo</h2><div class="hjcs"><div id="hjk"></div><div class="hjexp" id="hjexp"></div>
+        <label class="hjin"><span>${sh.t1 ? "Contado al cerrar" : "Efectivo que contaste"}</span><input id="hjcont" class="num" inputmode="decimal" autocomplete="off" placeholder="0.00" maxlength="10" value="${esc(sh.t1 ? sh.counted.toFixed(2) : H.cont)}" ${sh.t1 ? "readonly" : ""}></label><div id="hjres" aria-live="polite"></div>
+        <label class="hjin"><span>Yape de tu celular<small id="hjys"></small></span><input id="hjyape" class="num" inputmode="decimal" autocomplete="off" placeholder="Opcional" maxlength="10" value="${esc(H.yape)}"></label><div id="hjyr"></div></div><div class="hjfin"><button class="cjb go" id="hjok" data-a="hjok"></button></div></aside><div class="hjp" id="hjp" aria-live="polite"></div></div></section>`;
+  if (sh.t1) H.cont = sh.counted.toFixed(2);
+  hjTabla(); hjEventos($("#hjroot"));
+}
+// Lista de nombres mientras se escribe (proveedor o cliente): los que coinciden y, al final, «Crear».
+function hjSug(el) {
+  hjSugCierra(); const s = el.dataset.s, x = ui.hj.rows[s][+el.dataset.i], q = x.n.trim(); if (!q || x.id) return;
+  const fu = (s === "p" ? DB.supp : DB.clients), l = fu.filter((o) => nameHit(o.name, q)).sort((a, b) => (norm(b.name) === norm(q)) - (norm(a.name) === norm(q)) || cmpEs(a.name, b.name)).slice(0, 5), exacto = l.some((o) => norm(o.name) === norm(q));
+  const d = document.createElement("div"); d.className = "hjsug"; d.id = "hjsug"; d.setAttribute("role", "listbox");
+  d.innerHTML = l.map((o, i) => `<button type="button" tabindex="-1" role="option" data-id="${o.id}" class="${i === 0 ? "on" : ""}">${esc(o.name)}${s === "p" && suppBal(o) > 0 ? `<small class="num">le debes ${money(suppBal(o))}</small>` : ""}</button>`).join("") + (exacto ? "" : `<button type="button" tabindex="-1" role="option" data-id="" class="${l.length ? "" : "on"} cr">Crear «${esc(q)}»</button>`);
+  d.addEventListener("pointerdown", (e) => { const b = e.target.closest("button"); if (!b) return; e.preventDefault(); hjElige(el, b); hjSigue(el); });
+  el.parentNode.appendChild(d);
+}
+const hjSugCierra = () => { const d = $("#hjsug"); if (d) d.remove(); };
+function hjElige(el, b) {
+  const s = el.dataset.s, i = +el.dataset.i, x = ui.hj.rows[s][i], o = b && b.dataset.id ? (s === "p" ? supp(b.dataset.id) : cli(b.dataset.id)) : null;
+  x.id = o ? o.id : ""; if (o) { x.n = o.name; el.value = o.name; } x.ab = false; hjSugCierra(); hjPinta(s, i); hjUpd();
+}
+const hjPinta = (s, i) => { const c = document.getElementById(hjId(s, i, "x")); if (c) c.innerHTML = hjChip(s, ui.hj.rows[s][i]); };
+// Enter: siguiente casilla; en la última, siguiente fila; en una fila vacía, siguiente parte de la hoja y al final a contar.
+function hjSigue(el) {
+  const s = el.dataset.s || ui.hj.sec, i = +(el.dataset.i != null ? el.dataset.i : el.id.split("-")[2]), f = el.dataset.f || el.id.split("-")[3], H = ui.hj, x = H.rows[s][i], cs = HJ_CAMPOS[s];
+  if (hjVacia(x)) { const n = HJ_ORD[HJ_ORD.indexOf(s) + 1]; if (n) { H.sec = n; hjTabla(); return hjFoco(n, H.rows[n].length - 1, "h"); } const c = $("#hjcont"); if (c) { c.focus(); c.select(); } return; }
+  const j = cs.indexOf(f); if (j < cs.length - 1) return hjFoco(s, i, cs[j + 1]);
+  hjOtra(s, i); hjUpd(); hjFoco(s, i + 1, "h");
+}
+// Siempre queda una fila vacía al final (en el celular no hace falta Enter para seguir).
+function hjOtra(s, i) { const l = ui.hj.rows[s]; if (i !== l.length - 1 || hjVacia(l[i])) return; l.push(hjFila(s)); const d = document.createElement("div"); d.innerHTML = hjFilaHtml(s, i + 1); $("#hjtb .hjfs").appendChild(d.firstChild); }
+function hjMedio(s, i, f, v) {
+  const x = ui.hj.rows[s][i]; x[f] = v; const g = document.getElementById(hjId(s, i, f));
+  if (g) g.querySelectorAll("button").forEach((b) => { const on = b.dataset.v === v; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
+  hjUpd();
+}
+function hjEventos(root) {
+  root.addEventListener("input", (e) => {
+    const t = e.target, H = ui.hj; e.stopPropagation();
+    if (t.id === "hjcont") { H.cont = t.value; return hjUpd(); }
+    if (t.id === "hjyape") { H.yape = t.value; return hjUpd(); }
+    if (!t.dataset.f) return;
+    const s = t.dataset.s, i = +t.dataset.i, x = H.rows[s][i], f = t.dataset.f; x[f] = t.value; hjOtra(s, i);
+    if (f === "n") { x.id = ""; x.ab = false; hjPinta(s, i); hjSug(t); }
+    if (f === "h" && s === "v" && !x.t) { const g = document.getElementById(hjId(s, i, "t")), w = hjTurno(x); if (g) g.querySelectorAll("button").forEach((b) => { b.classList.toggle("on", b.dataset.v === w); b.setAttribute("aria-checked", b.dataset.v === w); }); }
+    hjUpd();
+  });
+  root.addEventListener("change", (e) => { if (e.target.id === "hjsh") { e.stopPropagation(); const H = ui.hj; H.sh = e.target.value; if (!hjCaja().t1) H.cont = ""; hjGuarda(); render(); } });
+  root.addEventListener("focusout", (e) => {
+    const t = e.target, f = t.dataset && t.dataset.f, H = ui.hj; if (!H || !f || H.ok) return; const x = H.rows[t.dataset.s] && H.rows[t.dataset.s][+t.dataset.i]; if (!x) return;
+    if (f === "h" && x.h) { const m = hjHora(x.h, t.dataset.s); if (m != null) { x.h = t.value = hjHoraTxt(m); } }
+    if (f === "a" && x.a) { const a = hjMonto(x); if (a > 0) x.a = t.value = a.toFixed(2); }
+    if (f === "n") { const q = norm(x.n), o = !x.id && q ? (t.dataset.s === "p" ? DB.supp : DB.clients).find((y) => norm(y.name) === q) : null; if (o) { x.id = o.id; x.n = t.value = o.name; hjPinta(t.dataset.s, +t.dataset.i); } hjSugCierra(); }
+    setTimeout(hjUpd, 0);
+  });
+  root.addEventListener("keydown", (e) => {
+    const t = e.target, H = ui.hj; if (!H || H.ok || e.ctrlKey || e.altKey || e.metaKey) return;
+    const sug = $("#hjsug"), fin = () => { e.preventDefault(); e.stopPropagation(); };
+    if (sug && (e.key === "ArrowDown" || e.key === "ArrowUp")) { fin(); const b = [...sug.children], n = b.findIndex((y) => y.classList.contains("on")); b[n].classList.remove("on"); b[(n + (e.key === "ArrowDown" ? 1 : b.length - 1)) % b.length].classList.add("on"); return; }
+    if (sug && e.key === "Escape") { fin(); return hjSugCierra(); }
+    if (t.id === "hjcont" || t.id === "hjyape") { if (e.key === "Enter") { fin(); const n = t.id === "hjcont" ? $("#hjyape") : $("#hjok"); if (n) n.focus(); } return; }
+    if (t.classList.contains("hjo")) {
+      const [, s, i, f] = t.id.split("-"), ops = f === "t" ? [["T", "T"], ["N", "N"]] : HJ_MED[s], v = ops.find((o) => o[1].toLowerCase() === e.key.toLowerCase());
+      if (v) { fin(); return hjMedio(s, +i, f, v[0]); }
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") { fin(); const c = ops.findIndex((o) => o[0] === (f === "t" ? hjTurno(H.rows[s][+i]) : H.rows[s][+i][f])); return hjMedio(s, +i, f, ops[(c + (e.key === "ArrowRight" ? 1 : ops.length - 1)) % ops.length][0]); }
+      if (e.key === "Enter") { fin(); return hjSigue(t); }
+    }
+    const f = t.dataset && t.dataset.f; if (!f && !t.classList.contains("hjo")) return;
+    const s = f ? t.dataset.s : t.id.split("-")[1], i = +(f ? t.dataset.i : t.id.split("-")[2]);
+    if (f === "a" && HJ_MED[s] && /^[eyt]$/i.test(e.key)) { const m = HJ_MED[s].find((o) => o[1].toLowerCase() === e.key.toLowerCase()); fin(); if (m) hjMedio(s, i, "m", m[0]); return; }
+    if (e.key === "Enter" && f) { fin(); if (f === "n" && sug) hjElige(t, $(".on", sug)); return hjSigue(t); }
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") { const j = i + (e.key === "ArrowUp" ? -1 : 1); if (H.rows[s][j]) { fin(); hjFoco(s, j, f || t.id.split("-")[3]); } }
+  });
+}
+
+/* ---------- registrar ---------- */
+// Una venta por monto con la fecha y la hora de la hoja: la misma ficha que guarda `finalizeSale` con «Monto suelto».
+function hjVenta({ k, t, sh, a, m, nom, c, hoja }) {
+  const ser = DB.cfg.series.NV; ser.n++;
+  const rate = DB.cfg.igvOn ? (+DB.cfg.igv || 0) / 100 : 0, grav = rate ? r2(a / (1 + rate)) : 0;
+  const s = {
+    id: ++DB.seq, doc: { type: "NV", s: ser.s, n: ser.n }, t, date: k, user: sh.u, uname: sh.un, shift: sh.id,
+    client: c ? c.id : "", cname: c ? c.name : "", cdt: c ? c.dt : "", cdoc: c ? c.doc : "", caddr: c ? c.addr || "" : "",
+    items: [{ id: "", pres: "", name: nom, price: a, cost: 0, qty: 1, unit: "u", f: 1, quick: true, igv: true }], sub: a, disc: 0, red: 0, total: a, gravada: grav, igv: rate ? r2(a - grav) : 0, exo: 0,
+    pays: [{ m, amt: a }], recv: m === "efectivo" ? a : 0, change: 0, ref: "", mesa: 0, prev: 0, returns: [], hoja
+  };
+  if (DB.cfg.pts.on && c) { s.ptsUsed = 0; s.ptsEarn = Math.floor(a * (+DB.cfg.pts.per || 0)); }
+  DB.sales.push(s); return s;
+}
+function hjRegistra() {
+  const H = ui.hj, k = H.k, sh = hjCaja(), u = me(), C = hjCalc(), z = DB.closes.find((x) => x.date === k), hoja = Date.now(), tope = z ? z.t - 1000 : hoja, d0 = pk(k).getTime(); let i = 0;
+  // Sin hora: ahora (o las 10 p. m. si es de otro día). Nunca después del cierre del día, para que el Z la cuente.
+  const cuando = (x, s) => { const m = hjHora(x && x.h, s), base = m == null ? (k === dkey() ? hoja : d0 + 22 * 3600e3) : d0 + (m < 300 ? 1440 + m : m) * 60e3; return Math.min(base, tope) + i++; };
+  const nuevos = { p: 0, f: 0 }, quien = (s, x) => {
+    const fu = s === "p" ? DB.supp : DB.clients; let o = x.id ? fu.find((y) => y.id === x.id) : fu.find((y) => norm(y.name) === norm(x.n));
+    if (!o) { const name = x.n.trim(); o = s === "p" ? { id: uid(), name, phone: "", note: "", t: Date.now() } : { id: uid(), name, dt: "", doc: "", phone: "", email: "", addr: "", limit: 0, days: 0, note: "", t: Date.now() }; fu.push(o); nuevos[s]++; log(s === "p" ? "Proveedor creado" : "Cliente creado", name + " (hoja del día)"); }
+    return o;
+  };
+  let n = 0;
+  [C.T, C.N].forEach((c) => {
+    const nom = `Venta de la ${c.w === "T" ? "tarde" : "noche"} (hoja)`;
+    if (c.modo === "falta") { if (c.falta > 0) { hjVenta({ k, t: cuando(c.rows[c.rows.length - 1]), sh, a: c.falta, m: c.m, nom, hoja }); n++; } }
+    else c.rows.forEach((x) => { hjVenta({ k, t: cuando(x), sh, a: hjMonto(x), m: x.m, nom, hoja }); n++; });
+  });
+  H.rows.r.forEach((x) => { const a = hjMonto(x); if (!(a > 0)) return; addMove("retiro", a, [x.d.trim(), x.q.trim()].filter(Boolean).join(" · "), { date: k, t: cuando(x), shift: sh.id, hoja }); n++; });
+  H.rows.p.forEach((x) => {
+    const a = hjMonto(x); if (!(a > 0)) return; const s = quien("p", x), t = cuando(x, "p"), note = x.d.trim();
+    // Igual que «Llegó un proveedor»: boleta pagada = compra al contado; a cuenta de la deuda = pago. Lo que pase de la deuda es compra.
+    const deuda = x.ab ? Math.min(a, suppBal(s)) : 0;
+    [["pago", deuda], ["compra", r2(a - deuda)]].forEach(([type, amt]) => {
+      if (!(amt > 0)) return;
+      const mv = addMove("proveedor", amt, `${s.name}${note ? " · " + note : ""}`, { m: x.m, sup: s.id, date: k, t, shift: sh.id, hoja });
+      DB.sm.push({ id: uid(), sid: s.id, t, date: k, type, amt, note, m: x.m, u: u ? u.id : "", un: u ? u.name : "", mv: mv.id, hoja });
+    }); n++;
+  });
+  H.rows.f.forEach((x) => { const a = hjMonto(x); if (!(a > 0)) return; hjVenta({ k, t: cuando(x), sh, a, m: "credito", nom: x.d.trim() || "Fiado (hoja)", c: quien("f", x), hoja }); n++; });
+  // Si esa caja ya estaba cerrada, se vuelve a calcular lo que debía haber y el cierre del día (mismo número de Z).
+  if (sh.t1) { const S = shiftSummary(sh); sh.expected = S.expected; sh.diff = r2((+sh.counted || 0) - S.expected); sh.sum = S; }
+  if (z) z.sum = zSummary(k, z.t);
+  log("Hoja del día pasada", `${dmy(k)}: ${n} ${n === 1 ? "anotación" : "anotaciones"} · ventas ${money(r2(C.ve + C.vy))} · proveedores ${money(C.tot.p)} · retiros ${money(C.re)} · fiados ${money(C.tot.f)}`);
+  save(k, sh.d0); if (typeof soldReset === "function") soldReset(); hjPon(k, null);
+  ui.hj = { k, sh: sh.id, ok: { n, ve: C.ve, vy: C.vy, p: C.tot.p, r: C.re, f: C.tot.f, nuevos }, cont: H.cont, yape: H.yape };
+  render(); window.scrollTo(0, 0);
+}
+function hojaLista(v) {
+  const H = ui.hj, o = H.ok, sh = hjCaja(), S = shiftSummary(sh), exp = S.expected, conT = String(H.cont || "").trim() !== "", diff = sh.t1 ? sh.diff : conT ? r2(num(H.cont) - exp) : null;
+  const yd = String(H.yape || "").trim() !== "" ? r2(num(H.yape) - dayTotals(H.k).yapeAll) : null, P = diff != null && Math.abs(diff) >= 0.05 ? cajaPistas({ diff, yd, k: H.k, sh }) : [];
+  const ln = (t, a) => (a ? `<div class="hjk"><span>${t}</span><b class="num">${money(a)}</b></div>` : "");
+  v.innerHTML = `<section class="cj hj"><header class="cjh"><button class="cjb" data-a="hjback">‹ Caja</button><h1>Hoja del día</h1><span class="hjd">${esc(fmtDate(H.k))} · ${dmy(H.k)}</span></header>
+    <div class="hjokv"><div class="hjoki"><i>✓</i><div><h2>Hoja registrada</h2><p>${o.n === 1 ? "1 anotación" : `${o.n} anotaciones`} en la caja de ${esc(sh.un)}${o.nuevos.p ? ` · ${o.nuevos.p} ${o.nuevos.p === 1 ? "proveedor nuevo" : "proveedores nuevos"}` : ""}${o.nuevos.f ? ` · ${o.nuevos.f} ${o.nuevos.f === 1 ? "cliente nuevo" : "clientes nuevos"}` : ""}</p></div></div>
+      ${ln("Ventas en efectivo", o.ve)}${ln("Ventas con Yape", o.vy)}${ln("Pagos a proveedores", o.p)}${ln("Retiros", o.r)}${ln("Fiados", o.f)}
+      ${o.ve + o.vy + o.f ? `<p class="cjv">Lo vendido en la hoja no baja el stock ni tiene costo, porque no dice qué productos fueron.</p>` : ""}
+      <div class="hjexp"><span>Debe haber en el cajón</span><b class="num">${money(exp)}</b></div>
+      ${diff == null ? "" : `<div class="hjv ${diff === 0 ? "ok" : diff < 0 ? "short" : "over"}"><span>${diff === 0 ? "La caja cuadra" : diff < 0 ? "Falta" : "Sobra"}</span><b class="num">${diff === 0 ? "✓" : money(Math.abs(diff))}</b></div>`}
+      ${P.length ? `<div class="hjp"><h3>Pistas para encontrarlo</h3><ul>${pistasHtml(P)}</ul></div>` : ""}
+      <div class="hjbs"><button class="cjb" data-a="hjback">Volver a Caja</button>${sh.t1 ? "" : `<button class="cjb go" data-a="hjcerrar" data-enter autofocus>Contar y cerrar la caja</button>`}</div></div></section>`;
+  const b = $(".hjbs .go"); if (b && DESK()) b.focus();
+}
+act({
+  hoja: () => need("cierre", hojaAbrir, "Pasar la hoja del día"),
+  hjback: () => { hjSugCierra(); hjGuarda(); ui.hj = null; render(); window.scrollTo(0, 0); },
+  hjsec: (el) => { const H = ui.hj; if (!H) return; H.sec = el.dataset.s; hjTabla(); if (DESK()) hjFoco(H.sec, H.rows[H.sec].length - 1, "h"); },
+  hjcirc: (el) => { if (ui.hj) hjMedio(el.dataset.s, +el.dataset.i, el.dataset.f, el.dataset.v); },
+  hjabono: (el) => { const r = el.closest(".hjr"), i = +r.dataset.i, x = ui.hj.rows.p[i]; x.ab = !x.ab; hjPinta("p", i); hjUpd(); },
+  hjdel: (el) => { const H = ui.hj, l = H.rows[el.dataset.s]; l.splice(+el.dataset.i, 1); if (!l.length || !hjVacia(l[l.length - 1])) l.push(hjFila(el.dataset.s)); hjTabla(); },
+  hjmodo: (el) => { ui.hj.vm[el.dataset.w] = el.dataset.v; hjUpd(); },
+  hjfm: (el) => { ui.hj.vmm[el.dataset.w] = el.dataset.v; hjUpd(); },
+  hjcorte: () => promptBox({ title: "¿Desde qué hora es noche?", text: "Así se separan las ventas de la tarde y de la noche de la hoja.", label: "Hora (ej: 7)", num: true, value: String(hjNoche() - 12), ph: "7", ok: "Guardar" }, (v) => { const m = hjHora(v), h = m == null ? 0 : Math.floor(m / 60); if (h < 15 || h > 23) return toast("Escribe una hora entre 3 y 11 de la noche"); DB.cfg.hojaN = h; save(); render(); }),
+  hjventa: (el) => { const s = saleById(+el.dataset.id) || saleById(el.dataset.id); if (s) showReceipt(s); },
+  hjok: () => {
+    const H = ui.hj; if (!H || H.ok) return; const E = hjEstado(); if (!E.n) return;
+    if (E.err.length) { const e = E.err[0]; H.sec = e.s; hjTabla(); toast(e.t); if (e.i != null) hjFoco(e.s, e.i, e.f || "a"); return; }
+    const va = () => { if (ui.hj === H) hjRegistra(); }, ya = hojaInfo(H.k);
+    if (ya || E.av.length) return confirmBox(ya ? "Hoy ya pasaste una hoja".replace("Hoy", H.k === dkey() ? "Hoy" : "Ese día") : "Hay anotaciones que parecen repetidas", "Registrar igual", va, false, ya ? `A las ${hhmm(ya.t)} ${ya.n === 1 ? "se registró 1 anotación" : `se registraron ${ya.n} anotaciones`}. Si es la misma hoja, se contaría dos veces.${E.av.length ? "<br>" + E.av.slice(0, 3).map((a) => esc(a.t)).join("<br>") : ""}` : E.av.slice(0, 4).map((a) => esc(a.t)).join("<br>"));
+    va();
+  },
+  // Pasa lo contado al arqueo de siempre.
+  hjcerrar: () => {
+    const H = ui.hj, sh = H && hjCaja(); if (!sh || sh.t1) return; const c = String(H.cont || "").trim(), mia = curShift(); ui.hj = null; ui.date = sh.d0 === dkey() ? dkey() : H.k; render();
+    if (mia && mia.id === sh.id && sh.d0 === dkey()) A.cerrardia(); else A.shcount({ dataset: { id: sh.id } });
+    if (c && ui.cnt && ui.cnt.id === sh.id) { ui.cnt.direct = r2(num(c)).toFixed(2); closeShiftUI(sh.id); }
+  },
+  // Pistas de una caja ya cerrada que no cuadró.
+  cjpis: (el) => {
+    const sh = DB.shifts.find((s) => s.id === el.dataset.id); if (!sh || !sh.t1) return;
+    openModal(`<h2>${sh.diff < 0 ? "Faltan" : "Sobran"} ${money(Math.abs(sh.diff))} en la caja de ${esc(sh.un)}</h2><p class="muted" style="margin-bottom:8px">Debía haber ${money(sh.expected)} y se contaron ${money(sh.counted)}.</p><div class="hjp"><ul>${pistasHtml(cajaPistas({ diff: sh.diff, yd: null, k: sh.d0, sh }))}</ul></div><div class="btns h"><button class="btn" data-a="close" data-enter>Entendido</button></div>`);
   }
 });
 
@@ -7106,6 +7532,8 @@ const HELP_KB = [
   { k: ["cambiar medio", "medio de pago", "era yape", "era plin", "pulse efectivo", "puse efectivo", "me equivoque de pago", "cambiar pago"], t: "Cambiar el medio de pago de una venta", go: "ventas", s: ["Entra a Ventas y toca la venta (o, recién cobrada, toca «¿Te equivocaste? Cambiar medio de pago»).", "Toca «Cambiar medio de pago» y elige con qué pagó de verdad (Efectivo, Yape, Plin, BCP o Tarjeta).", "La caja se acomoda sola y queda en la Bitácora. Solo se puede mientras la caja de esa venta siga abierta."] },
   { k: ["anular", "devol", "me equivoque", "cancelar venta", "error en la venta"], t: "Anular o devolver una venta", go: "ventas", s: ["Entra a Ventas.", "Abre la venta equivocada.", "Elige anular o devolver. Necesitas permiso para hacerlo."] },
   { k: ["abrir caja", "cerrar caja", "cierro mi caja", "arqueo", "cierre", "cerrar dia", "contar"], t: "Abrir y cerrar la caja", go: "caja", s: ["En Caja toca «Abrir caja» y pon el sencillo inicial.", "En la noche toca «Cerrar caja del día»: cuenta los billetes y monedas con − y + (o escribe el total) y te dice si cuadra; «Ver lo que contaste» muestra el detalle.", "Al cerrar se guarda el cierre del día (Z). Si quieres papel, toca «Imprimir caja» o «Imprimir Z»."] },
+  { k: ["hoja", "hoja del dia", "pasar la hoja", "hoja de papel", "anotaron en papel", "cuaderno", "anotaciones"], t: "Pasar la hoja del día", go: "caja", s: ["En Caja, paso 2, toca «Pasar la hoja». Tiene las 4 partes de la hoja: ventas, retiros, proveedores y fiados.", "Escribe y pasa con Enter: «330» es 3:30 p. m.; en el monto, E, Y o T dicen con qué se pagó. Si la caja ya tiene ventas de ese turno te pregunta si la hoja es el total o ventas aparte.", "Al costado sale cuánto debe haber. Escribe lo que contaste y toca «Registrar la hoja». Si no terminas, queda guardada en este equipo."] },
+  { k: ["no cuadra", "falta plata", "falta dinero", "sobra dinero", "sobra plata", "pistas", "por que no cuadra", "descuadre"], t: "La caja no cuadra", go: "caja", s: ["Primero cuenta otra vez.", "Al contar, toca «¿Por qué no cuadra?»: la caja busca ventas o pagos de ese monto, Yapes marcados como efectivo y números al revés.", "En una caja ya cerrada, toca «Pistas» en «Cajas del día»."] },
   { k: ["turno", "cambio de turno", "cambiar turno", "turno de la tarde", "turno de la noche", "pasar la caja", "otro cajero"], t: "Cambiar turno", go: "caja", s: ["En Caja toca «Cambiar turno».", "Escribe cuánto hay en el cajón y toca «Cerrar y pasar la caja».", "El que sigue abre la caja: ya sale lo que se contó como sencillo."] },
   { k: ["flechas", "teclado", "sin mouse", "sin el mouse", "moverme"], t: "Usar la caja con las flechas", s: ["Fuera de Vender, las flechas ↑ ↓ ← → mueven el borde verde al botón de al lado, también al botón «MENÚ» de arriba (o al menú de la izquierda en tema oscuro). F12 abre el menú.", "Enter aprieta lo marcado; Esc cierra la ventana o vuelve atrás.", "En Vender las flechas siguen igual: tickets, líneas del ticket, resultados y cobro."] },
   { k: ["gasto", "retiro", "ingreso de dinero", "sale dinero", "saque plata"], t: "Anotar un gasto, ingreso o retiro", go: "caja", s: ["Entra a Caja.", "Toca Gasto, Ingreso de dinero o Retiro de dinero.", "Escribe el monto y el motivo, y guarda."] },
