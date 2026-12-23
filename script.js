@@ -3881,7 +3881,7 @@ function cajaPasos({ k, today, mine, shifts, z, T }) {
     d: hay ? `${hhmm(p1.t0)} · ${esc(p1.un)} · sencillo ${money(p1.open)}${mine ? ` <button class="hjl" data-a="shopenedit" data-id="${mine.id}">${mine.open ? "Cambiar" : "Anotar sencillo"}</button>` : ""}` : today ? (REM ? "Se abre sola con su primera venta, o ábrela aquí con el sencillo del cajón." : "Pon el sencillo del cajón y empieza a cobrar.") : "Nadie abrió caja este día.",
     b: today && !mine ? `<button class="cjb ${hay ? "" : "go"}" data-a="shopen">Abrir caja</button>` : "" });
   if (!REM && can("cierre")) P.push({ ok: !!hi && !bo, op: 1, now: !!bo, t: "Pasar la hoja del día", d: bo ? `Te falta terminar: ${bo.n === 1 ? "1 anotación escrita" : `${bo.n} anotaciones escritas`}, sin registrar.` : hi ? `${hi.n === 1 ? "1 anotación" : hi.n + " anotaciones"} a las ${hhmm(hi.t)}` : "Solo si alguien anotó en papel: ventas, pagos, retiros y fiados.",
-    b: hay && !isLocked(k) ? `<button class="cjb ${bo ? "go" : ""}" data-a="hoja">${bo ? "Seguir" : hi ? "Pasar otra" : "Pasar la hoja"}</button>` : "" });
+    b: hay && !isLocked(k) && !hjArchivado(k) ? `<button class="cjb ${bo ? "go" : ""}" data-a="hoja">${bo ? "Seguir" : hi ? "Pasar otra" : "Pasar la hoja"}</button>` : "" });
   const mio = !!mine, difs = r2(ce.reduce((a, s) => a + (s.diff || 0), 0));
   P.push({ ok: hay && !ab.length, now: !!ab.length && !bo, t: hay && !ab.length ? "Caja contada" : "Contar y cerrar", d: hay && !ab.length ? `Contaron ${money(r2(ce.reduce((a, s) => a + (s.counted || 0), 0)))} · ${cjDif(difs)}` : mio ? "Cuenta los billetes y monedas: la caja te dice si cuadra." : ab.length ? `Falta cerrar la caja de ${ab.map((s) => esc(s.un)).join(", ")}.` : "Se cuenta el efectivo en la noche.",
     b: mio ? `<button class="cjb go" data-a="cerrardia">${svg("lock", "bi")}Cerrar caja del día</button><button class="cjb" data-a="shturno" data-id="${mine.id}">${svg("swap", "bi")}Cambiar turno</button>` : ab.length && can("cierre") ? ab.slice(0, 2).map((s) => `<button class="cjb go" data-a="shcount" data-id="${s.id}">Contar la caja de ${esc(s.un)}</button>`).join("") : "" });
@@ -4066,12 +4066,16 @@ function hojaInfo(k) {
   DB.sales.forEach((s) => { if (!s.void) ve(s); }); DB.sm.forEach(ve); DB.moves.forEach((m) => { if (!m.sup) ve(m); });
   return n ? { n, t } : null;
 }
+// Días cuyas ventas ya se archivaron: sin ellas, volver a calcular la caja y el Z borraría lo que se guardó al cerrar (Codex, 23 dic 2026).
+const hjArchivado = (k) => (DB.archive || []).some((a) => a.m >= mOf(k));
+const HJ_ARCH = "Las ventas de ese mes ya se archivaron: no se puede pasar la hoja";
 function hojaAbrir() {
   if (REM) return toast("La hoja se pasa en la caja de la tienda, porque registra ventas", true);
   // Pasada la medianoche con la caja de ayer abierta, la hoja es de ayer.
   const ay = ui.date === dkey() && !DB.shifts.some((s) => s.d0 === ui.date) && openShifts().sort((a, b) => b.t0 - a.t0)[0]; if (ay) ui.date = ay.d0;
   const k = ui.date;
   if (isLocked(k)) return toast("Ese mes ya está cerrado: no se puede pasar la hoja", true);
+  if (hjArchivado(k)) return toast(HJ_ARCH, true);
   if (!hjCajas(k).length) { if (k !== dkey()) return toast("Ese día nadie abrió caja. Elige otro día.", true); if (!curShift()) autoShift(); }
   const b = hjBorrador(k);
   ui.hj = b ? { k, sh: hjCajas(k).some((s) => s.id === b.sh) ? b.sh : hjCajaDef(k), sec: b.sec || "v", rows: b.rows, cont: b.cont || "", yape: b.yape || "", vm: b.vm || {}, vmm: b.vmm || {} }
@@ -4379,7 +4383,7 @@ act({
   hjcorte: () => promptBox({ title: "¿Desde qué hora es noche?", text: "Así se separan las ventas de la tarde y de la noche de la hoja.", label: "Hora (ej: 7)", num: true, value: String(hjNoche() - 12), ph: "7", ok: "Guardar" }, (v) => { const m = hjHora(v), h = m == null ? 0 : Math.floor(m / 60); if (h < 15 || h > 23) return toast("Escribe una hora entre 3 y 11 de la noche"); DB.cfg.hojaN = h; save(); render(); }),
   hjventa: (el) => { const s = saleById(+el.dataset.id) || saleById(el.dataset.id); if (s) showReceipt(s); },
   hjok: () => {
-    const H = ui.hj; if (!H || H.ok) return; const E = hjEstado(); if (!E.n) return;
+    const H = ui.hj; if (!H || H.ok) return; if (hjArchivado(H.k)) return toast(HJ_ARCH, true); const E = hjEstado(); if (!E.n) return;
     if (E.err.length) { const e = E.err[0]; H.sec = e.s; hjTabla(); toast(e.t); if (e.i != null) hjFoco(e.s, e.i, e.f || "a"); return; }
     const va = () => { if (ui.hj === H) hjRegistra(); }, ya = hojaInfo(H.k);
     if (ya || E.av.length) return confirmBox(ya ? "Hoy ya pasaste una hoja".replace("Hoy", H.k === dkey() ? "Hoy" : "Ese día") : "Hay anotaciones que parecen repetidas", "Registrar igual", va, false, ya ? `A las ${hhmm(ya.t)} ${ya.n === 1 ? "se registró 1 anotación" : `se registraron ${ya.n} anotaciones`}. Si es la misma hoja, se contaría dos veces.${E.av.length ? "<br>" + E.av.slice(0, 3).map((a) => esc(a.t)).join("<br>") : ""}` : E.av.slice(0, 4).map((a) => esc(a.t)).join("<br>"));
