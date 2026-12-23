@@ -7494,3 +7494,12 @@ body:has(#hjroot) .help-launcher{display:none!important}
 .ypx{padding-top:4px}.ypx .btn{width:100%}
 [data-theme=dark] :is(.ypt,.ypr,.ypll button){background:#1B2722;color:#E8F1EC}[data-theme=dark] .ypr.si,[data-theme=dark] .ypll,[data-theme=dark] .ypw{background:#3A2142;color:#F0DDF5}[data-theme=dark] :is(.ypr,.ypll) small,[data-theme=dark] .ypm span{color:#C9B4D0}[data-theme=dark] .ypm b{color:#E0A9EE}
 .sheet.paym .paybody:has(.ypll) .btn.go::before{flex:none}
+/* El cliente demora en yapear: ticket en espera de su Yape */
+.yppd{position:relative;display:block;width:100%;margin:0 0 12px;padding:10px 52px 10px 14px;border:1px solid #742284;border-radius:4px;background:#fff;color:#5A1868;font-family:var(--f);text-align:left;cursor:pointer}
+.yppd b{display:block;font-size:15.5px;font-weight:700;line-height:1.25}.yppd small{display:block;margin-top:2px;font-size:13px;color:#5B4A63}
+.yppd kbd{position:absolute;right:12px;top:12px;padding:3px 7px;border-radius:3px;background:#F1E1F5;color:#742284;font:700 12.5px/1 var(--f)}
+.sheet .ypgt{display:block;height:auto;padding-block:11px;text-align:center}.ypgt b,.ypgt small{display:block}.ypgt small{margin-top:3px;font-size:13.5px;font-weight:500;opacity:.92}
+html:not(#z) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .tk.yw:not(.on){border-color:#742284!important;background:#F6EEF8!important;color:#5A1868!important}
+html:not(#z) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .tk.yl{border-color:#742284!important;background:#742284!important;color:#fff!important}
+html:not(#z) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .tk.yl small{color:#fff!important}
+[data-theme=dark] .yppd{background:#1B2722;color:#F0DDF5}[data-theme=dark] .yppd small{color:#C9B4D0}

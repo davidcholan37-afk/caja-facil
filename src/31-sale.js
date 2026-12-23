@@ -275,7 +275,7 @@ const qLbl = () => DESK() && document.documentElement.dataset.theme !== "dark";
 const qPh = () => ui.anula ? (qLbl() ? "Cantidad*código · Esc cancela" : "Anular: cantidad*código y Enter (Esc cancela)") : DESK() ? "Código o nombre" : "Busca o escanea";
 function paintTickets() {
   const el = $("#tks"); if (!el) return;
-  el.innerHTML = DB.tickets.map((t, i) => `<button class="tk ${i === DB.cur ? "on" : t.items.length ? "esp" : ""} ${t.mesa ? "mesa" : ""}" data-a="tk" data-i="${i}">${esc(t.mesa || t.prev || t.name ? ticketLabel(t) : "T" + t.n)}<small class="num">${t.items.length ? money(ticketTotal(t)).replace(/^S\/ /, '<i class="cu">S/ </i>') : "vacío"}</small></button>`).join("");
+  el.innerHTML = DB.tickets.map((t, i) => `<button class="tk ${i === DB.cur ? "on" : t.items.length ? "esp" : ""} ${t.mesa ? "mesa" : ""}${t.yw && t.items.length ? (i !== DB.cur && ypMonto(ticketTotal(t)).length ? " yl" : " yw") : ""}" data-a="tk" data-i="${i}">${esc(t.mesa || t.prev || t.name ? ticketLabel(t) : "T" + t.n)}<small class="num">${t.items.length ? money(ticketTotal(t)).replace(/^S\/ /, '<i class="cu">S/ </i>') : "vacío"}</small></button>`).join("");
   // Si las fichas no entran (se deslizan), la del ticket que estás usando siempre queda a la vista.
   const on = el.querySelector(".tk.on"); if (on && el.scrollWidth > el.clientWidth + 2) el.scrollLeft = Math.max(0, on.offsetLeft - el.offsetLeft - el.clientWidth + on.offsetWidth + 4);
 }

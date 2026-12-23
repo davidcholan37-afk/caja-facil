@@ -6,6 +6,9 @@
 const yps = () => DB.yps || (DB.yps = []);
 const ypEspera = (k) => yps().filter((y) => !y.st && (!k || y.date === k));
 const ypMonto = (a) => ypEspera().filter((y) => Math.abs(y.amt - a) < 0.005).sort((x, y) => x.t - y.t); // primero el que llegó antes
+// El cliente demora en yapear: su ticket quedó en espera (`t.yw` = desde cuándo) y se atiende a otros. Al llegar un Yape de ese monto
+// se sabe de qué ticket es. Primero los que esperan un Yape, del más antiguo al más nuevo.
+const ypTks = (y) => DB.tickets.filter((t) => t !== DB.cart && t.items.length && Math.abs(ticketTotal(t) - y.amt) < 0.005).sort((a, b) => (b.yw ? 1 : 0) - (a.yw ? 1 : 0) || (a.yw || 0) - (b.yw || 0));
 const ypNom = (y) => y.name || "Yape";
 // Texto del aviso → datos. Yape muestra el primer nombre y 3 letras del apellido («Juan Pér*»). El texto exacto hay que confirmarlo
 // con un aviso real antes de usarlo en una tienda.
@@ -31,17 +34,17 @@ const ypEraEfectivo = (y) => DB.sales.slice(-80).reverse().find((s) => s.date ==
 /* ---------- en Vender: la lista de los que esperan ---------- */
 function ypTrayHtml() {
   const L = ypEspera().sort((a, b) => b.t - a.t); if (!L.length || !can("cobrar")) return "";
-  const tot = cartLines().length ? cartTotals().total : 0, si = tot ? ypMonto(tot) : [], ord = si.concat(L.filter((y) => !si.includes(y))), max = innerHeight < 700 ? 2 : 3, busca = !!String(ui.q || "").trim();
-  return `<div class="ypt"><button class="yph" data-a="yplista"><i class="pmi m-yape" aria-hidden="true"></i><b>${L.length === 1 ? "1 Yape por asignar" : `${L.length} Yapes por asignar`}</b><span class="num">${money(r2(L.reduce((a, y) => a + y.amt, 0)))}</span></button>${busca ? "" : ord.slice(0, max).map((y) => `<button class="ypr${si.includes(y) ? " si" : ""}" data-a="ypabre" data-id="${y.id}"><span><b>${esc(ypNom(y))}</b><small>${si.includes(y) ? "Es el monto de este ticket" : hhmm(y.t)}</small></span><b class="num">${money(y.amt)}</b>${si.includes(y) ? `<kbd>F10</kbd>` : ""}</button>`).join("")}</div>`;
+  const tot = cartLines().length ? cartTotals().total : 0, si = tot ? ypMonto(tot) : [], tk = new Map(L.filter((y) => !si.includes(y)).map((y) => [y, ypTks(y)[0]]).filter((x) => x[1])), ord = si.concat([...tk.keys()], L.filter((y) => !si.includes(y) && !tk.has(y))), max = innerHeight < 700 ? 2 : 3, busca = !!String(ui.q || "").trim();
+  return `<div class="ypt"><button class="yph" data-a="yplista"><i class="pmi m-yape" aria-hidden="true"></i><b>${L.length === 1 ? "1 Yape por asignar" : `${L.length} Yapes por asignar`}</b><span class="num">${money(r2(L.reduce((a, y) => a + y.amt, 0)))}</span></button>${busca ? "" : ord.slice(0, max).map((y) => `<button class="ypr${si.includes(y) || tk.has(y) ? " si" : ""}" data-a="ypabre" data-id="${y.id}"><span><b>${esc(ypNom(y))}</b><small>${si.includes(y) ? "Es el monto de este ticket" : tk.has(y) ? `Es el ${esc(ticketLabel(tk.get(y)))}, en espera` : hhmm(y.t)}</small></span><b class="num">${money(y.amt)}</b>${si.includes(y) ? `<kbd>F10</kbd>` : tk.has(y) ? `<kbd>Cobrar</kbd>` : ""}</button>`).join("")}</div>`;
 }
 function ypPinta() {
-  const el = $("#yptray"); if (el) { const h = ypTrayHtml(); if (el._h !== h) { el._h = h; el.innerHTML = h; } }
+  const el = $("#yptray"); if (el) { const h = ypTrayHtml(); if (el._h !== h) { el._h = h; el.innerHTML = h; } if (ui.tab === "venta") paintTickets(); }
   if (ui.mk === "pay" && modalOpen() && ui.pay && !ui.pay.split && ui.pay.method === "yape") paintPay();
   else if (ui.tab === "caja" && !ui.hj && !modalOpen()) render();
 }
 // En el cobro con Yape: si ya llegó uno de ese monto lo dice (y con dos iguales, se elige de quién es). Si no, el botón de siempre.
 function ypCobro(due) {
-  const L = ypMonto(due), p = ui.pay; if (!L.length) { p.yp = ""; return { h: ypEspera().length || DB.cfg.yapeAuto ? `<p class="ypw">Esperando el Yape de ${money(due)}…</p>` : "", t: "" }; }
+  const L = ypMonto(due), p = ui.pay; if (!L.length) { p.yp = ""; return { h: `<button class="yppd" data-a="yppend"><b>El cliente demora: dejarlo pendiente</b><small>Atiende a otro y vuelve cuando llegue su Yape</small><kbd>F5</kbd></button>`, t: "" }; }
   if (!L.some((y) => y.id === p.yp)) p.yp = L[0].id;
   const y = L.find((x) => x.id === p.yp);
   return { h: `<div class="ypll"><span>${L.length > 1 ? `Llegaron ${L.length} Yapes de ${money(due)}. ¿De quién es?` : "Llegó el Yape"}</span>${L.slice(0, 4).map((x) => `<button class="${x.id === p.yp ? "on" : ""}" data-a="ypelige" data-id="${x.id}" aria-pressed="${x.id === p.yp}"><b>${esc(ypNom(x))}</b><small>${hhmm(x.t)}${x.code ? ` · código ${esc(x.code)}` : ""}</small></button>`).join("")}</div>`, t: `Cobrar ${money(due)} con el Yape de ${esc(ypNom(y).split(" ")[0])}` };
@@ -50,14 +53,15 @@ function ypCobro(due) {
 /* ---------- un Yape: qué hacer con él ---------- */
 function ypAbre(id) {
   const y = yps().find((x) => x.id === id); if (!y || y.st) return ypPinta();
-  const hay = ui.tab === "venta" && cartLines().length > 0, tot = hay ? cartTotals().total : 0, igual = hay && Math.abs(tot - y.amt) < 0.005, menos = hay && y.amt < tot - 0.004, ef = !igual && ypEraEfectivo(y);
+  const hay = ui.tab === "venta" && cartLines().length > 0, tot = hay ? cartTotals().total : 0, igual = hay && Math.abs(tot - y.amt) < 0.005, menos = hay && y.amt < tot - 0.004, ef = !igual && ypEraEfectivo(y), tks = ypTks(y).slice(0, 3);
   ui.yp = y.id;
   openModal(`<h2>Yape de ${esc(ypNom(y))}</h2><div class="ypm"><b class="num">${money(y.amt)}</b><span>Llegó a las ${hhmm(y.t)}${y.code ? ` · código ${esc(y.code)}` : ""}</span></div>
+    ${tks.map((t, i) => `<button class="btn lg ypgo ypgt" data-a="ypcobtk" data-n="${t.n}" ${i || igual ? "" : "data-enter"}><b>Cobrar el ${esc(ticketLabel(t))}, en espera</b><small>${esc(t.items.slice(0, 3).map((l) => resolveLine(l).name).join(", "))}${t.items.length > 3 ? ` y ${t.items.length - 3} más` : ""}</small></button>`).join("")}
     ${igual ? `<button class="btn lg ypgo" data-a="ypcobra" data-enter>Cobrar este ticket con el Yape</button>` : ""}
-    ${menos ? `<button class="btn lg ypgo" data-a="ypparte" data-enter>Cobrar el ticket: ${money(y.amt)} con Yape y faltan ${money(r2(tot - y.amt))}</button>` : ""}
-    ${hay && !igual && !menos ? `<p class="ypn">El ticket suma ${money(tot)} y yapeó ${money(r2(y.amt - tot))} de más. ¿Falta pasar algo?</p>` : ""}
+    ${menos && !tks.length ? `<button class="btn lg ypgo" data-a="ypparte" data-enter>Cobrar el ticket: ${money(y.amt)} con Yape y faltan ${money(r2(tot - y.amt))}</button>` : ""}
+    ${hay && !igual && !menos && !tks.length ? `<p class="ypn">El ticket suma ${money(tot)} y yapeó ${money(r2(y.amt - tot))} de más. ¿Falta pasar algo?</p>` : ""}
     ${ef ? `<button class="btn lg ypgo" data-a="ypcamb" data-s="${ef.id}">Es la venta de las ${hhmm(ef.t)}, marcada como Efectivo: pasarla a Yape</button>` : ""}
-    <div class="ypx"><label class="fld"><span>¿No está en el sistema? Escribe qué se llevó (opcional)</span><input class="inp" id="ypq" placeholder="Ej: escoba" maxlength="40" autocomplete="off"${igual || menos ? "" : " autofocus"}></label><button class="btn ${igual || menos || ef ? "sec" : ""}" data-a="ypvende" ${igual || menos ? "" : "data-enter"}>Vender por monto ${money(y.amt)}</button></div>
+    <div class="ypx"><label class="fld"><span>¿No está en el sistema? Escribe qué se llevó (opcional)</span><input class="inp" id="ypq" placeholder="Ej: escoba" maxlength="40" autocomplete="off"${igual || menos || tks.length ? "" : " autofocus"}></label><button class="btn ${igual || menos || ef || tks.length ? "sec" : ""}" data-a="ypvende" ${igual || menos || tks.length ? "" : "data-enter"}>Vender por monto ${money(y.amt)}</button></div>
     <div class="btns h"><button class="btn sec" data-a="close">Dejar esperando</button><button class="btn sec" data-a="ypno">No es una venta</button></div>`);
 }
 // Venta por monto con ese Yape, sin tocar el ticket que se está armando.
@@ -70,12 +74,24 @@ function ypListaUI(k) {
   openModal(`<h2>Yapes por asignar</h2><p class="muted" style="margin-bottom:10px">Entraron a Yape pero todavía no tienen su venta.</p><div class="ypl">${L.map((y) => `<button class="ypr" data-a="ypabre" data-id="${y.id}"><span><b>${esc(ypNom(y))}</b><small>${y.date === dkey() ? "" : dmy(y.date) + " · "}${hhmm(y.t)}</small></span><b class="num">${money(y.amt)}</b></button>`).join("")}</div>
     <div class="btns h"><button class="btn sec" data-a="close">Cerrar</button><button class="btn" data-a="yptodos" data-k="${k || ""}">Vender ${L.length === 1 ? "por monto" : `los ${L.length} por monto`} · ${money(r2(L.reduce((a, y) => a + y.amt, 0)))}</button></div>`);
 }
+// Cobra un ticket en espera con su Yape y vuelve al que se estaba atendiendo, tal como estaba.
+function ypCobraTk(y, t) {
+  const vuelve = DB.cart, i = DB.tickets.indexOf(t); if (i < 0) return;
+  DB.cur = i; const mal = stockFalta(t) || docCheck(); if (mal) { ui.sel = null; saveCart(); closeModal(); paintSale(); beep(false); return toast(mal, true); } // se queda en ese ticket para corregirlo
+  if (can("caja") && !curShift()) autoShift();
+  const nom = ticketLabel(t), s = finalizeSale([{ m: "yape", amt: cartTotals().total }], 0), k = DB.tickets.indexOf(vuelve);
+  if (k >= 0 && vuelve !== DB.cart) { DB.tickets = DB.tickets.filter((x) => x !== DB.cart); DB.cur = DB.tickets.indexOf(vuelve); }
+  ypUsa(y.id, s); saveCart(); closeModal(); beep(true); paintSale(); paintNav(); focusQ(); toast(`${nom} cobrado con el Yape de ${ypNom(y)}`);
+  if (DB.cfg.autoPrint) printHtml(receiptHtml(s));
+}
 const ypEl = () => yps().find((y) => y.id === ui.yp && !y.st);
 act({
   yplista: () => ypListaUI(""),
   yprev: (el) => ypListaUI(el.dataset.k),
   ypabre: (el) => ypAbre(el.dataset.id),
   ypelige: (el) => { ui.pay.yp = el.dataset.id; paintPay(); },
+  yppend: () => { if (!DB.cart.items.length) return; const t = DB.cart, n = ticketLabel(t); closeModal(); t.yw = Date.now(); newTicketNow(); ui.done = null; paintSale(); focusQ(); toast(`${n} espera su Yape. Atiende al siguiente`); },
+  ypcobtk: (el) => { const y = ypEl(), t = DB.tickets.find((x) => x.n === +el.dataset.n && y && ypTks(y).includes(x)); if (y && t) need("cobrar", () => ypCobraTk(y, t), "Cobrar esta venta"); },
   ypcobra: () => { const y = ypEl(); if (!y) return; closeModal(); startPay("yape"); if (ui.pay) { ui.pay.yp = y.id; paintPay(); } },
   ypparte: () => { const y = ypEl(); if (!y) return; closeModal(); startPay("yape", true); if (ui.pay && ui.pay.split) { ui.pay.parts = [{ m: "yape", amt: y.amt }]; ui.pay.yp = y.id; paintPay(); } },
   ypvende: () => { const y = ypEl(), n = $("#ypq") ? $("#ypq").value.trim() : ""; if (!y) return; need("cobrar", () => { ypVende(y, n); closeModal(); beep(true); toast(`Venta de ${money(y.amt)} registrada con el Yape de ${ypNom(y)}`); if (ui.tab === "caja") render(); else { paintSale(); paintNav(); } }, "Cobrar esta venta"); },
