@@ -1,18 +1,34 @@
-/* Caja Fácil · página de ventas: el video de la portada, el menú, las pestañas y la venta de prueba. Sin librerías. */
+/* Caja Fácil · página de ventas: el 3D, el video tutorial, el menú, las pestañas y la venta de prueba. Sin librerías. */
 (function () {
   "use strict";
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var calm = matchMedia("(prefers-reduced-motion: reduce)").matches, IO = "IntersectionObserver" in window;
   var net = navigator.connection || {};
 
-  /* Video: corre solo mientras se ve. Con «reducir movimiento» o ahorro de datos queda la foto y botones para verlo. */
+  /* 3D: la foto ya está puesta; el dibujo que se mueve se baja cuando la página está libre y solo si el equipo puede. */
   (function () {
-    var v = $("#demo"); if (!v) return;
-    if (calm || net.saveData || !IO) { v.controls = true; return; }
-    new IntersectionObserver(function (es) {
-      if (!es[0].isIntersecting) return v.pause();
-      var p = v.play(); if (p && p.catch) p.catch(function (e) { if (e.name === "NotAllowedError") v.controls = true; });
-    }, { threshold: .25 }).observe(v);
+    var p = $("#escena"), e = $("#equipos3d"), carga = null, v = "?v=20261225"; if (!IO || !p || net.saveData || !window.WebGL2RenderingContext) return;
+    var baja = function (f) { return new Promise(function (ok, mal) { var x = document.createElement("script"); x.src = f + v; x.onload = ok; x.onerror = mal; document.head.appendChild(x); }); };
+    var motor = function () { return carga || (carga = baja("tresd.js").then(function () { return baja("caja3d.js"); }).then(function () { return Promise.all(["700 20px Geist", "600 20px Geist", "700 20px 'Caja Mono'"].map(function (f) { return document.fonts.load(f); })); }).then(function () { return baja("escena3d.js"); })); };
+    var cerca = function (el, f) { var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { io.disconnect(); (window.requestIdleCallback || setTimeout)(function () { motor().then(f).catch(function () {}); }, { timeout: 1500 }); } }, { rootMargin: "300px" }); io.observe(el); };
+    var ya = function () { cerca(p, function () { window.Escenas3D.vivePortada(p); }); };
+    if (document.readyState === "complete") ya(); else addEventListener("load", ya);
+    if (e) cerca(e, function () {
+      var S = window.Escenas3D.viveEquipos(e), L = [].slice.call(document.querySelectorAll("[data-eq]")), lista = $(".eq-l"); if (!S) return;
+      var pon = function (b) { if (b.getAttribute("aria-pressed") === "true") return; L.forEach(function (x) { x.setAttribute("aria-pressed", x === b); }); S.a(b.dataset.eq); };
+      L.forEach(function (b) { b.addEventListener("click", function () { pon(b); if (lista.scrollWidth > lista.clientWidth) lista.scrollTo({ left: b.parentNode.offsetLeft - lista.offsetLeft - parseFloat(getComputedStyle(lista).paddingLeft), behavior: calm ? "auto" : "smooth" }); }); });
+      var io = new IntersectionObserver(function (es) { if (lista.scrollWidth <= lista.clientWidth + 2) return; es.forEach(function (x) { if (x.isIntersecting) pon(x.target.firstElementChild); }); }, { root: lista, threshold: .8 }); L.forEach(function (b) { io.observe(b.parentNode); }); // al deslizar las tarjetas, la cámara las sigue
+    });
+  })();
+
+  /* Video tutorial: el botón grande lo empieza, cada paso salta a su parte y se marca el que se está viendo. */
+  (function () {
+    var v = $("#tuto"), B = [].slice.call(document.querySelectorAll(".caps button")), play = $(".play"), quiere = null; if (!v) return; v.controls = false; // los controles salen al empezar
+    var ve = function (t) { v.parentNode.classList.add("visto"); if (t != null) { if (v.readyState > 0) v.currentTime = t; else quiere = t; } var p = v.play(); if (p && p.catch) p.catch(function () {}); };
+    v.addEventListener("loadedmetadata", function () { if (quiere != null) { v.currentTime = quiere; quiere = null; } });
+    v.addEventListener("play", function () { v.controls = true; v.parentNode.classList.add("visto"); }); play.addEventListener("click", function () { ve(null); v.focus({ preventScroll: true }); });
+    B.forEach(function (b) { b.addEventListener("click", function () { ve(+b.dataset.t); var r = v.getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight + 40) v.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" }); }); });
+    v.addEventListener("timeupdate", function () { var t = v.currentTime + .05, y = null; B.forEach(function (b) { if (t >= +b.dataset.t) y = b; }); B.forEach(function (b) { if (b === y) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); }); });
   })();
 
   /* Menú: en celular ocupa la pantalla; en computadora se abre debajo de su nombre y se cierra al tocar fuera o con Esc. */

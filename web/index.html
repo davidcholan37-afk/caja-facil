@@ -20,7 +20,7 @@
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="web.css?v=20261224">
+<link rel="stylesheet" href="web.css?v=20261225">
 <script>if("scrollRestoration" in history)history.scrollRestoration="manual";</script>
 
 <script type="application/ld+json">
@@ -33,6 +33,7 @@
   "description": "Punto de venta para bodegas, minimarkets y fruterías del Perú.",
   "url": "https://davidcholan37-afk.github.io/caja-facil/web/",
   "inLanguage": "es-PE",
+  "video": { "@type": "VideoObject", "name": "Cómo se usa Caja Fácil", "description": "Abrir la caja, vender, cobrar en efectivo y con Yape, anotar un fiado y cerrar el día.", "thumbnailUrl": "https://davidcholan37-afk.github.io/caja-facil/web/video/tutorial-poster.webp", "contentUrl": "https://davidcholan37-afk.github.io/caja-facil/web/video/tutorial.mp4", "uploadDate": "2026-12-23T12:00:00-05:00", "duration": "PT1M12S" },
   "offers": { "@type": "Offer", "price": "150.00", "priceCurrency": "PEN", "description": "Plan mensual" }
 }
 </script>
@@ -88,14 +89,19 @@
         <p class="lead">Cobras rápido, das el vuelto exacto y en la noche sabes si tu caja cuadra.</p>
         <div class="ctas">
           <a class="pill" href="comprar/">Comprar</a>
-          <a class="pill sec" href="#prueba">Hacer una venta de prueba</a>
+          <a class="pill sec" href="#tutorial">Ver cómo se usa</a>
         </div>
       </div>
-      <div class="escena">
-        <video id="demo" muted loop playsinline preload="none" poster="video/venta-poster.webp" width="1152" height="864" aria-label="Video de la caja: se pasan cinco productos, se cobra en efectivo y sale el vuelto; después una venta con Yape">
+      <div class="escena" id="escena">
+        <picture>
+          <source media="(max-width:480px)" srcset="img/caja-3d-900.webp" width="900" height="900">
+          <img src="img/caja-3d-1600.webp" width="1600" height="914" fetchpriority="high" alt="Una caja registradora con la pantalla de Caja Fácil, su cajón, el lector de códigos y la impresora de tickets">
+        </picture>
+        <video id="demo" muted loop playsinline preload="none" poster="video/venta-poster.webp" width="1152" height="864" tabindex="-1" aria-hidden="true">
           <source src="video/venta.webm" type="video/webm">
           <source src="video/venta.mp4" type="video/mp4">
         </video>
+        <div class="giro"><button type="button" data-gira="-0.8" aria-label="Girar a un lado"><svg class="ic" aria-hidden="true"><use href="#i-abajo"/></svg></button><span>Gírala</span><button type="button" data-gira="0.8" aria-label="Girar al otro lado"><svg class="ic" aria-hidden="true"><use href="#i-abajo"/></svg></button></div>
       </div>
     </div>
   </section>
@@ -110,8 +116,34 @@
     </ul>
   </section>
 
+  <!-- Video tutorial en 3D -->
+  <section class="band tut" id="tutorial" aria-labelledby="h-tut">
+    <div class="wrap tut-g">
+      <div class="tut-h">
+        <h2 id="h-tut">Aprende a usarla en un minuto</h2>
+        <p class="txt">Un día completo en tu tienda: desde que abres la caja hasta que la cierras. Toca un paso y el video va directo ahí.</p>
+      </div>
+      <div class="tut-v">
+        <video id="tuto" controls playsinline preload="none" poster="video/tutorial-poster.webp" width="864" height="1080" aria-label="Video tutorial en 3D: cómo abrir la caja, vender, cobrar en efectivo y con Yape, anotar un fiado y cerrar el día">
+          <source src="video/tutorial.webm" type="video/webm">
+          <source src="video/tutorial.mp4" type="video/mp4">
+        </video>
+        <button type="button" class="play" aria-label="Ver el video tutorial"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></button>
+      </div>
+      <ol class="caps">
+        <li><button type="button" data-t="4"><span>Abre tu caja</span><small>0:04</small></button></li>
+        <li><button type="button" data-t="11.5"><span>Pasa los productos</span><small>0:11</small></button></li>
+        <li><button type="button" data-t="20.5"><span>Lo que va por kilo</span><small>0:20</small></button></li>
+        <li><button type="button" data-t="28.5"><span>Cobra en efectivo</span><small>0:28</small></button></li>
+        <li><button type="button" data-t="40"><span>Cobra con Yape</span><small>0:40</small></button></li>
+        <li><button type="button" data-t="49.5"><span>¿Te piden fiado?</span><small>0:49</small></button></li>
+        <li><button type="button" data-t="57.5"><span>Cierra tu caja</span><small>0:57</small></button></li>
+      </ol>
+    </div>
+  </section>
+
   <!-- Por tipo de negocio -->
-  <section class="band" id="negocios" aria-labelledby="h-neg">
+  <section class="band gris" id="negocios" aria-labelledby="h-neg">
     <div class="wrap">
       <h2 id="h-neg">Hecha para la forma en que vendes</h2>
       <div class="negs">
@@ -132,7 +164,7 @@
   </section>
 
   <!-- Productos: ocho partes, una pantalla cada una (web.js las vuelve pestañas) -->
-  <section class="band gris" id="funciones" aria-labelledby="h-fun">
+  <section class="band" id="funciones" aria-labelledby="h-fun">
     <div class="wrap">
       <h2 id="h-fun">Todo tu negocio en un solo sistema</h2>
       <p class="txt">Lo que hoy está repartido entre el cuaderno, la calculadora y tu memoria.</p>
@@ -231,7 +263,7 @@
   </section>
 
   <!-- El cierre -->
-  <section class="band" aria-labelledby="h-cierre">
+  <section class="band gris" aria-labelledby="h-cierre">
     <div class="wrap dos">
       <div>
         <h2 id="h-cierre">Si falta plata, te dice dónde buscar</h2>
@@ -245,7 +277,7 @@
   </section>
 
   <!-- Venta de prueba: una cajita que funciona (web.js) -->
-  <section class="band gris prueba" id="prueba" aria-labelledby="h-prueba" hidden>
+  <section class="band prueba" id="prueba" aria-labelledby="h-prueba" hidden>
     <div class="wrap prueba-g">
       <div class="prueba-t">
         <h2 id="h-prueba">Haz una venta de prueba</h2>
@@ -264,6 +296,27 @@
     </div>
   </section>
 
+  <!-- Equipos en 3D -->
+  <section class="band gris equipos" id="equipos" aria-labelledby="h-eq">
+    <div class="wrap">
+      <h2 id="h-eq">Funciona con los equipos que ya tienes</h2>
+      <p class="txt">No hace falta comprar nada para empezar. Si tienes alguno de estos, lo conectas.</p>
+      <div class="eq-e" id="equipos3d" data-celular="img/cel-vender-600.webp">
+        <picture>
+          <source media="(max-width:480px)" srcset="img/equipos-3d-900.webp" width="900" height="900">
+          <img src="img/equipos-3d-1800.webp" width="1800" height="720" loading="lazy" alt="Un lector de códigos junto a una lata de leche y una caja de avena">
+        </picture>
+      </div>
+      <ul class="eq-l">
+        <li><button type="button" data-eq="lector" aria-pressed="true"><b>Lector de códigos</b><span>Uno USB funciona apenas lo conectas. Cada código nuevo se lo enseñas una sola vez.</span></button></li>
+        <li><button type="button" data-eq="balanza" aria-pressed="false"><b>Balanza</b><span>Si es USB, el peso entra solo a la venta. Si no, lo escribes.</span></button></li>
+        <li><button type="button" data-eq="impresora" aria-pressed="false"><b>Impresora de tickets</b><span>De 58 o de 80 milímetros. También mandas el ticket por WhatsApp.</span></button></li>
+        <li><button type="button" data-eq="cajon" aria-pressed="false"><b>Cajón de dinero</b><span>La caja lleva la cuenta de lo que debe haber adentro, venta por venta.</span></button></li>
+        <li><button type="button" data-eq="celular" aria-pressed="false"><b>Celular</b><span>Vendes con él, y su cámara lee los códigos de barras.</span></button></li>
+      </ul>
+    </div>
+  </section>
+
   <!-- Celular y sin internet -->
   <section class="band" aria-labelledby="h-cel">
     <div class="wrap duo">
@@ -272,10 +325,7 @@
           <h2 id="h-cel">Tu tienda en el celular</h2>
           <p>Cambias un precio, miras las ventas o cierras la caja desde donde estés. La caja de la tienda lo recibe sola.</p>
         </div>
-        <div class="fonos">
-          <img src="img/cel-ventas-780.webp" width="780" height="1688" loading="lazy" alt="En el celular: ventas de hoy S/ 2445.20, 149 tickets, ganancia S/ 573.86">
-          <img src="img/cel-precio-780.webp" width="780" height="1688" loading="lazy" alt="En el celular: cambiar el precio de la palta, S/ 10.00 el kilo, con su costo">
-        </div>
+        <img class="fono3d" src="img/celulares-3d-1100.webp" width="1100" height="860" loading="lazy" alt="Dos celulares en 3D: en uno, las ventas de hoy; en el otro, el precio de la palta para cambiarlo">
       </article>
       <article class="duo-off">
         <div>
@@ -377,6 +427,6 @@
   </div>
 </footer>
 
-<script src="web.js?v=20261224" defer></script>
+<script src="web.js?v=20261225" defer></script>
 </body>
 </html>

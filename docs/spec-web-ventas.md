@@ -119,3 +119,8 @@ David: «hazlo más profesional, investiga cómo se ven las webs de empresas imp
 - **Qué hacía poco profesional a la v3:** teclas con relieve por toda la página, letra angosta gritando, una celda roja gigante, la venta de prueba en segundo lugar y el precio como broma de ticket.
 - **Decisiones:** menú por función y por tipo de negocio (Square) · pantalla de la caja encima de una foto de tienda (Square) · 4 datos en vez de logos de clientes, porque todavía no hay permiso de ninguno · tarjetas por tipo de tienda (Shopify) · las 8 partes en pestañas con su pantalla (Toast) · líneas finas y un solo azul (Stripe) · pie de 4 columnas.
 - **Pruebas:** guiones `rev.js` (8 tamaños), `dem.js` (venta de prueba) y `men.js` (menú, pestañas, enlaces, teclado) en la rama `pruebas-guardadas`, carpeta `web/`.
+
+## 3D y video tutorial (23 dic 2026)
+David: «pon más cosas 3D y un video 3D tutorial de cómo se usa el sistema».
+- El 3D muestra cosas de la tienda (caja, lector, balanza, impresora, cajón, celulares), no adornos: portada que se gira, equipos con cámara que viaja, celulares y el video.
+- El video es vertical (4:5) porque casi todos entran desde el celular y así también sirve para mandarlo por WhatsApp. Siete pasos: abrir, pasar productos, por kilo, efectivo, Yape, fiado y cierre. No tiene voz: las frases van escritas.

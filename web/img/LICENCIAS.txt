@@ -2,6 +2,7 @@ Imágenes de la página de ventas de Caja Fácil
 - Pantallas (t-*, arqueo-*, cel-*, compartir-caja, ../video/venta*): Caja Fácil con una bodega inventada.
 - n-fruteria-732 y p-tomate: Grocery Store Dataset de Marcus Klasson, licencia MIT, recortadas.
 - n-bodega-732, n-minimarket-732, p-leche, p-arroz, p-pan, p-aceite y p-palta: fotos que David hizo con ChatGPT (dic 2026).
-- hero-tienda-900 y bodega-*: foto de una bodega.
+- caja-3d-*, equipos-3d-*, celulares-3d-* y ../video/tutorial*: dibujados con nuestro propio motor 3D (web/tresd.js); los productos y billetes son inventados y los sonidos se hicieron con cuentas (sin grabaciones ni música de nadie).
+- bodega-*: foto de una bodega.
 - Íconos de index.html: Tabler Icons (licencia MIT).
 - fonts/cajamono.woff2: recorte de Liberation Mono Bold (SIL Open Font License).
