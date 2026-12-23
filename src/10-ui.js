@@ -316,7 +316,8 @@ function paintNav() {
 }
 function go(tab) {
   if (!tabOk(tab)) { if (REM) return remNo(); toast("Tu usuario no tiene acceso a esa sección"); tab = "venta"; }
-  ui.hj = null; ui.tab = tab; document.body.classList.remove("cart-open"); render(); window.scrollTo(0, 0); // la hoja a medias queda guardada en este equipo
+  mkTop(); // ANTES de pintar: aquí la pantalla aún está calculada y volver arriba no cuesta (después de pintar obligaba a calcularla dos veces)
+  ui.hj = null; ui.tab = tab; document.body.classList.remove("cart-open"); render(); // la hoja a medias queda guardada en este equipo
 }
 const VIEWS = {};
 function render() {
@@ -329,6 +330,7 @@ function render() {
   document.body.dataset.tab = ui.tab;
   document.body.dataset.tienda = (DB.biz && DB.biz.name) || "Caja Fácil"; // cartel del toldo (CSS body::before)
   VIEWS[ui.tab]($("#view"));
+  fkPaint(); // las teclas de abajo de esta pantalla (12-marco)
   topBar();
 }
 // Barra de arriba «de caja» (opción 1 elegida por David, 4 dic 2026; reemplaza al toldo; solo PC ≥960 px):
@@ -366,7 +368,7 @@ function topBar() {
   // Franja de estado de abajo (caja «Kroger», David, 10 dic 2026): como la línea de estado de las cajas Toshiba/Oracle de EE. UU.
   // Solo se ve en Vender con PC y tema claro (CSS); trae el botón de Luis, que ahí ya no flota encima de la vitrina.
   let s = $("#stbar"); if (!s) { s = document.createElement("div"); s.id = "stbar"; document.body.appendChild(s); }
-  const sh = `<span class="msg" id="stmsg" role="status"></span>${un ? `<span class="s1">Cajero <b>${esc(un)}</b></span>` : ""}${tk ? `<span class="s2">Ticket <b class="num">${esc(tk)}</b></span>` : ""}<span class="s1 ${ab ? "ok" : "warn"}">${ab ? "Caja abierta" : "Caja cerrada"}</span><span class="s2 ${on ? "ok" : "bad"}">${on ? "En línea" : "Sin internet"}</span><span class="sk">F1 Cliente · F4 Anular · F5 Espera · F6 Cantidad · F12 Menú</span><button class="sl" data-a="stluis" title="Pedir ayuda a Luis"><i>L</i>Luis</button>`;
+  const sh = `<span class="msg" id="stmsg" role="status"></span>${un ? `<span class="s1">Cajero <b>${esc(un)}</b></span>` : ""}${tk ? `<span class="s2 stk">Ticket <b class="num">${esc(tk)}</b></span>` : ""}<span class="s1 ${ab ? "ok" : "warn"}">${ab ? "Caja abierta" : "Caja cerrada"}</span><span class="s2 ${on ? "ok" : "bad"}">${on ? "En línea" : "Sin internet"}</span><span class="sk">F1 Cliente · F4 Anular · F5 Espera · F6 Cantidad · F12 Menú</span><button class="sl" data-a="stluis" title="Pedir ayuda a Luis"><i>L</i>Luis</button>`;
   if (s._h !== sh) { s._h = sh; s.innerHTML = sh; }
   stPaint();
 }

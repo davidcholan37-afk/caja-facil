@@ -69,7 +69,7 @@ function hojaAbrir() {
   ui.hj = b ? { k, sh: hjCajas(k).some((s) => s.id === b.sh) ? b.sh : hjCajaDef(k), sec: b.sec || "v", rows: b.rows, cont: b.cont || "", yape: b.yape || "", vm: b.vm || {}, vmm: b.vmm || {} }
     : { k, sh: hjCajaDef(k), sec: "v", rows: { v: [], r: [], p: [], f: [] }, cont: "", yape: "", vm: {}, vmm: {} };
   HJ_ORD.forEach((s) => { const l = ui.hj.rows[s] || (ui.hj.rows[s] = []); if (!l.length || !hjVacia(l[l.length - 1])) l.push(hjFila(s)); });
-  render(); window.scrollTo(0, 0);
+  render(); mkTop();
   if (DESK()) hjFoco(ui.hj.sec, ui.hj.rows[ui.hj.sec].length - 1, "h");
 }
 
@@ -343,7 +343,7 @@ function hjRegistra() {
   log("Hoja del día pasada", `${dmy(k)}: ${n} ${n === 1 ? "anotación" : "anotaciones"} · ventas ${money(r2(C.ve + C.vy))} · proveedores ${money(C.tot.p)} · retiros ${money(C.re)} · fiados ${money(C.tot.f)}`);
   save(k, sh.d0); if (typeof soldReset === "function") soldReset(); hjPon(k, null);
   ui.hj = { k, sh: sh.id, ok: { n, ve: C.ve, vy: C.vy, p: C.tot.p, r: C.re, f: C.tot.f, nuevos }, cont: H.cont, yape: H.yape };
-  render(); window.scrollTo(0, 0);
+  render(); mkTop();
 }
 function hojaLista(v) {
   const H = ui.hj, o = H.ok, sh = hjCaja(), S = shiftSummary(sh), exp = S.expected, conT = String(H.cont || "").trim() !== "", diff = sh.t1 ? sh.diff : conT ? r2(num(H.cont) - exp) : null;
@@ -361,7 +361,7 @@ function hojaLista(v) {
 }
 act({
   hoja: () => need("cierre", hojaAbrir, "Pasar la hoja del día"),
-  hjback: () => { hjSugCierra(); hjGuarda(); ui.hj = null; render(); window.scrollTo(0, 0); },
+  hjback: () => { hjSugCierra(); hjGuarda(); ui.hj = null; render(); mkTop(); },
   hjsec: (el) => { const H = ui.hj; if (!H) return; H.sec = el.dataset.s; hjTabla(); if (DESK()) hjFoco(H.sec, H.rows[H.sec].length - 1, "h"); },
   hjcirc: (el) => { if (ui.hj) hjMedio(el.dataset.s, +el.dataset.i, el.dataset.f, el.dataset.v); },
   hjabono: (el) => { const r = el.closest(".hjr"), i = +r.dataset.i, x = ui.hj.rows.p[i]; x.ab = !x.ab; hjPinta("p", i); hjUpd(); },

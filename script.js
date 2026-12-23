@@ -729,7 +729,8 @@ function paintNav() {
 }
 function go(tab) {
   if (!tabOk(tab)) { if (REM) return remNo(); toast("Tu usuario no tiene acceso a esa sección"); tab = "venta"; }
-  ui.hj = null; ui.tab = tab; document.body.classList.remove("cart-open"); render(); window.scrollTo(0, 0); // la hoja a medias queda guardada en este equipo
+  mkTop(); // ANTES de pintar: aquí la pantalla aún está calculada y volver arriba no cuesta (después de pintar obligaba a calcularla dos veces)
+  ui.hj = null; ui.tab = tab; document.body.classList.remove("cart-open"); render(); // la hoja a medias queda guardada en este equipo
 }
 const VIEWS = {};
 function render() {
@@ -742,6 +743,7 @@ function render() {
   document.body.dataset.tab = ui.tab;
   document.body.dataset.tienda = (DB.biz && DB.biz.name) || "Caja Fácil"; // cartel del toldo (CSS body::before)
   VIEWS[ui.tab]($("#view"));
+  fkPaint(); // las teclas de abajo de esta pantalla (12-marco)
   topBar();
 }
 // Barra de arriba «de caja» (opción 1 elegida por David, 4 dic 2026; reemplaza al toldo; solo PC ≥960 px):
@@ -779,7 +781,7 @@ function topBar() {
   // Franja de estado de abajo (caja «Kroger», David, 10 dic 2026): como la línea de estado de las cajas Toshiba/Oracle de EE. UU.
   // Solo se ve en Vender con PC y tema claro (CSS); trae el botón de Luis, que ahí ya no flota encima de la vitrina.
   let s = $("#stbar"); if (!s) { s = document.createElement("div"); s.id = "stbar"; document.body.appendChild(s); }
-  const sh = `<span class="msg" id="stmsg" role="status"></span>${un ? `<span class="s1">Cajero <b>${esc(un)}</b></span>` : ""}${tk ? `<span class="s2">Ticket <b class="num">${esc(tk)}</b></span>` : ""}<span class="s1 ${ab ? "ok" : "warn"}">${ab ? "Caja abierta" : "Caja cerrada"}</span><span class="s2 ${on ? "ok" : "bad"}">${on ? "En línea" : "Sin internet"}</span><span class="sk">F1 Cliente · F4 Anular · F5 Espera · F6 Cantidad · F12 Menú</span><button class="sl" data-a="stluis" title="Pedir ayuda a Luis"><i>L</i>Luis</button>`;
+  const sh = `<span class="msg" id="stmsg" role="status"></span>${un ? `<span class="s1">Cajero <b>${esc(un)}</b></span>` : ""}${tk ? `<span class="s2 stk">Ticket <b class="num">${esc(tk)}</b></span>` : ""}<span class="s1 ${ab ? "ok" : "warn"}">${ab ? "Caja abierta" : "Caja cerrada"}</span><span class="s2 ${on ? "ok" : "bad"}">${on ? "En línea" : "Sin internet"}</span><span class="sk">F1 Cliente · F4 Anular · F5 Espera · F6 Cantidad · F12 Menú</span><button class="sl" data-a="stluis" title="Pedir ayuda a Luis"><i>L</i>Luis</button>`;
   if (s._h !== sh) { s._h = sh; s.innerHTML = sh; }
   stPaint();
 }
@@ -845,6 +847,57 @@ document.addEventListener("fullscreenchange", () => { const on = fsOn(); documen
 
 act({ fulltoggle: () => { if (fsOn()) { fsPref(false); document.exitFullscreen().catch(() => {}); } else { fsPref(true); fsEnter(); } } });
 act({ tab: (el) => { if (modalOpen()) closeModal(); go(el.dataset.t); }, more: moreMenu, close: closeModal, theme: toggleTheme , sidetoggle: () => { const off = document.documentElement.classList.toggle("side-off"); try { localStorage.setItem("cf-side", off ? "0" : "1"); } catch (e) {} (off ? $(".siderail") : $(".sidehide"))?.focus({ preventScroll: true }); } });
+
+/* ===================== 12 · MARCO: lo mismo en el mismo lugar en todas las pantallas ===================== */
+// David, 23 dic 2026: «una actualización grande… investiga las cajas de súper de EE. UU. y cópiate lo sistemático, que no parezca
+// hecho por IA». Regla copiada de Oracle Xstore: los botones de cada pantalla van SIEMPRE abajo, cada uno con su tecla F, y la barra
+// de estado se ve en todas. Aquí cada pantalla dice qué teclas tiene; la tecla aprieta el mismo botón que ya existía en la pantalla
+// (en celular y tema oscuro esos botones siguen arriba y esta barra no sale), así las funciones y los permisos no cambian.
+// Las casillas son fijas: F2 Vender · F3 Buscar (o Esc Volver) · F5 lo principal · F6 · F7 · F8 imprimir, exportar o más · F12 Menú.
+const FKS = {
+  ventas: [["F8", "Exportar", "[data-a=vcsv]"]],
+  prod: [["F5", "Nuevo producto", ".ph [data-a=pnew]"], ["F8", "Más opciones", ".ph [data-a=prodmas]"]],
+  cli: [["F5", "Nuevo cliente", ".ph [data-a=clinewv]"], ["F6", "Recordar deudas", ".ph [data-a=clirem]"]],
+  prov: [["F5", "Llegó proveedor", ".pvllego"], ["F6", "Nuevo proveedor", ".ph [data-a=psnew]"], ["F8", "Imprimir", ".ph [data-a=pvpprint]"]],
+  pers: [["F5", "Nuevo trabajador", ".ph [data-a=stnew]"]],
+  caja: [["F5", "Gasto", ".cjac [data-t=gasto]"], ["F6", "Retiro", ".cjac [data-t=retiro]"], ["F7", "Anotar Yapes", ".cjac [data-t=yape]"], ["F8", "Más opciones", ".cjac [data-a=cajamas]"]],
+  rep: [["F5", "Mis números", ".ph [data-a=numeros]"], ["F7", "Exportar", ".ph [data-a=vcsv]"], ["F8", "Imprimir", ".ph [data-a=repprint]"]],
+  aj: [],
+};
+const FK_CASILLAS = ["F2", "F3", "F5", "F6", "F7", "F8", "F12"];
+const fkBuscador = () => $$("#view input[type=search]").find((x) => x.getClientRects().length);
+const fkVolver = () => $("#view :is([data-a=psback],[data-a=stback],[data-a=hjback])");
+function fkPaint() {
+  let b = $("#fkbar"); if (!b) { b = document.createElement("nav"); b.id = "fkbar"; b.setAttribute("aria-label", "Teclas de esta pantalla"); document.body.appendChild(b); }
+  if (ui.tab === "venta") return; // en Vender no se ve (CSS): borrarla aquí obligaba a calcular la pantalla otra vez
+  const K = { F12: ["F12", "Menú"] };
+  if (tabOk("venta")) K.F2 = ["F2", "Vender"];
+  if (fkVolver()) K.F3 = ["Esc", "Volver"]; else if ($("#view input[type=search]")) K.F3 = ["F3", "Buscar"];
+  (FKS[ui.tab] || []).forEach(([k, t, s]) => { if ($("#view " + s)) K[k] = [k, t]; });
+  const h = FK_CASILLAS.map((k) => (K[k] ? `<button class="fkt${k === "F2" ? " ve" : ""}" data-a="fk" data-k="${k}"><kbd>${K[k][0]}</kbd><span>${K[k][1]}</span></button>` : `<i class="fkt no" aria-hidden="true"></i>`)).join("");
+  if (b._h !== h) { b._h = h; b.innerHTML = h; }
+}
+const fkVisible = () => { const b = $("#fkbar"); return !!(b && b.getClientRects().length); };
+function fkRun(k) {
+  if (k === "F2") { if (!tabOk("venta")) return false; go("venta"); return true; }
+  if (k === "F12") { mainMenu(); return true; }
+  if (k === "F3") { const v = fkVolver(); if (v) { v.click(); return true; } const q = fkBuscador(); if (!q) return false; q.focus(); q.select(); return true; }
+  const f = (FKS[ui.tab] || []).find((x) => x[0] === k), el = f && $("#view " + f[2]); if (!el) return false;
+  el.click(); return true;
+}
+// Lo que dice la barra de estado en cada pantalla: qué hacer aquí, en una línea.
+const MK_MSG = {
+  ventas: "Toca una venta para verla, imprimirla o anularla", prod: "Escribe el nombre o pasa el código. Enter abre la ficha",
+  cli: "Toca un cliente para ver su cuenta o cobrarle", prov: "F5 cuando llega un proveedor. Toca su nombre para ver su cuenta",
+  pers: "Anota adelantos y sueldos. Al pagar se descuentan los adelantos", caja: "Al terminar el día, cuenta el cajón y cierra la caja",
+  rep: "Elige los días y después el reporte", aj: "Los cambios se guardan solos",
+};
+const mkMsg = () => (!navigator.onLine ? ["warn", "Sin internet. Todo se guarda aquí y se sube cuando vuelva"] : ["ok", ui.tab === "caja" && ui.hj ? "Pasa lo que anotaron en papel. Nada se registra hasta que lo confirmes" : fkVolver() ? "Esc vuelve a la lista" : ui.tab === "prov" && ui.pvTab === "pagos" ? "Elige el día para ver qué se pagó. F8 lo imprime" : MK_MSG[ui.tab] || ""]);
+// La hoja blanca de cada pantalla se desliza por dentro (el marco no se mueve): al cambiar de pantalla, vuelve arriba.
+const mkTop = () => { window.scrollTo(0, 0); const v = $("#view"); if (v) v.scrollTop = 0; };
+const mkHead = (cls, cols) => `<div class="mkh ${cls}" aria-hidden="true">${cols.map((c) => `<span>${c}</span>`).join("")}</div>`;
+const mkC = (cls, html) => `<span class="mkc ${cls}">${html}</span>`;
+act({ fk: (el) => fkRun(el.dataset.k) });
 
 /* ===================== 20 · USUARIOS, CLAVES Y PERMISOS ===================== */
 const initials = (n) => String(n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
@@ -1494,6 +1547,7 @@ function stMsg() {
     const m = ui.pay.method;
     return ["ok", ui.pay.split ? "Anota con qué paga cada parte" : m === "yape" || m === "plin" ? `Pide el ${METHODS[m]}. Cuando llegue, aprieta Enter` : m === "efectivo" ? "Enter si paga exacto, o toca el billete que te dio" : m === "credito" ? (cli(DB.cart.client) ? "Enter para anotarlo en su cuenta" : "Elige a qué cliente le fías") : "Pasa la tarjeta en el POS. Cuando apruebe, aprieta Enter"];
   }
+  if (ui.tab !== "venta") return mkMsg();
   if (ui.anula) return ["bad", "Anulando. Escanea el producto que vas a quitar. Esc para salir"];
   if (!openShifts().length) return ["warn", "Caja cerrada. Se abre al cobrar la primera venta"];
   if (!navigator.onLine) return ["warn", "Sin internet. Sigue vendiendo: se sube solo cuando vuelva"];
@@ -2999,8 +3053,8 @@ VIEWS.prod = function viewProducts(v) {
   if (ui.ptab === "exp") return paintExp();
   if (ui.ptab === "idle") return paintIdle();
   $("#pbody").innerHTML = `<div class="sumrow">${prodSum(low)}</div>
-    <input class="inp" id="pq" type="search" placeholder="Buscar por nombre, categoría o código (↑ ↓ y Enter)" style="margin-bottom:12px" value="${esc(ui.pq)}">
-    <div class="list" id="plist"></div>`;
+    <label class="mksr"><input class="inp" id="pq" type="search" placeholder="Buscar por nombre, categoría o código (↑ ↓ y Enter)" style="margin-bottom:12px" value="${esc(ui.pq)}"></label>
+    ${mkHead("mk-prod", ["Código", "Producto", "Categoría", "Stock", "Precio S/"])}<div class="list" id="plist"></div>`;
   paintPList();
 };
 let valMemo = { v: -1, x: 0 };
@@ -3013,8 +3067,10 @@ function prodSum(low) {
 // Una fila de la lista de Productos (también se usa para cambiar solo esa fila al guardar).
 function pRow(p) {
   const kgp = p.unit === "kg", tag = (p.stock == null ? "" : p.stock <= 0 ? `<span class="tag out">Agotado</span>` : p.stock <= (p.min || 0) ? `<span class="tag low">Stock bajo</span>` : "") + (p.exp && (p.stock == null || p.stock > 0) && daysTo(p.exp) <= 7 ? ` <span class="tag ${daysTo(p.exp) < 0 ? "out" : "low"}">${expTxt(p)}</span>` : "");
+  // Columnas de la tabla (12-marco): solo se ven en PC con tema claro; en celular y oscuro sigue el nombre con su detalle debajo.
+  const cols = mkC("cod num", esc(p.code || "—")) + mkC("cat", esc(p.cat || "Sin categoría")) + mkC("stk num" + (p.stock != null && p.stock <= 0 ? " bad" : p.stock != null && p.stock <= (p.min || 0) ? " low" : ""), p.stock == null ? "—" : fmtQ(p.stock) + (kgp ? " kg" : "")) + mkC("pre num", money(p.price).replace("S/ ", "") + (kgp ? "<i>/kg</i>" : ""));
   const extra = [p.cat || "Sin categoría", p.code ? "Cód. " + p.code : "", p.on === false ? "Oculto en venta" : ""].filter(Boolean).join(" · ");
-  return `<button class="it" data-a="pedit" data-id="${p.id}"><span class="iti" style="--tint:${tintOf(p)}">${pimg(p, "lim")}</span><div class="t"><b>${esc(p.name)}${p.fav ? " ★" : ""}</b><small>${esc(extra)}</small> ${tag}</div><div class="v num">${money(p.price)}${kgp ? " /kg" : ""}<small>${p.stock == null ? "Sin control" : fmtQ(p.stock) + (kgp ? " kg" : " und.")}</small></div></button>`;
+  return `<button class="it" data-a="pedit" data-id="${p.id}"><span class="iti" style="--tint:${tintOf(p)}">${pimg(p, "lim")}</span><div class="t"><b>${esc(p.name)}${p.fav ? " ★" : ""}</b><small>${esc(extra)}</small> ${tag}</div><div class="v num">${money(p.price)}${kgp ? " /kg" : ""}<small>${p.stock == null ? "Sin control" : fmtQ(p.stock) + (kgp ? " kg" : " und.")}</small></div>${cols}</button>`;
 }
 function paintPList() {
   const el = $("#plist"); if (!el) return;
@@ -3173,7 +3229,8 @@ function saveProduct() {
       // Solo cambia lo que cambió: la foto se queda tal cual (si se vuelve a crear, parpadea un instante).
       const t = document.createElement("template"); t.innerHTML = pRow(p); const nw = t.content.firstElementChild;
       const oi = $(".iti", row), ni = $(".iti", nw);
-      if (oi && ni && oi.outerHTML === ni.outerHTML) { ["t", "v"].forEach((c) => { const a = $("." + c, row), b = $("." + c, nw); if (a && b && a.innerHTML !== b.innerHTML) a.innerHTML = b.innerHTML; }); }
+      if (oi && ni && oi.outerHTML === ni.outerHTML) { ["t", "v"].forEach((c) => { const a = $("." + c, row), b = $("." + c, nw); if (a && b && a.innerHTML !== b.innerHTML) a.innerHTML = b.innerHTML; });
+        const nc = $$(".mkc", nw); $$(".mkc", row).forEach((a, i) => { const b = nc[i]; if (b && a.outerHTML !== b.outerHTML) a.replaceWith(b); }); }
       else row.replaceWith(nw);
       if (sum) sum.innerHTML = prodSum(); pselMark();
       const q = $("#pq"); if (q && DESK()) { q.focus(); if (q.value) q.select(); }
@@ -3521,8 +3578,8 @@ VIEWS.cli = function viewClients(v) {
   v.innerHTML = `<div class="ph"><h1>Clientes</h1><div class="row wrap">${debtors.length ? `<button class="btn sec sm" data-a="clirem">${svg("wa", "bi")}Recordar deudas</button>` : ""}${can("clientes") ? `<button class="btn sm" data-a="clinewv">+ Nuevo cliente</button>` : ""}</div></div>
     <div class="sumrow"><div class="sum"><b>${DB.clients.length}</b><span>Clientes</span></div><div class="sum ${tot > 0 ? "warn" : ""}"><b class="num">${money(tot)}</b><span>Te deben (fiado)</span></div><div class="sum ${late.length ? "bad" : ""}"><b>${late.length}</b><span>Con pago vencido</span></div></div>
     <div class="seg tabs2">${F.map(([k, l]) => `<button class="${ui.cf === k ? "on" : ""}" data-a="cfil" data-f="${k}">${l}</button>`).join("")}</div>
-    <input class="inp" id="cq" type="search" placeholder="Buscar por nombre, DNI, RUC o celular" style="margin-bottom:12px" value="${esc(ui.cq)}">
-    <div class="list" id="clist"></div>`;
+    <label class="mksr"><input class="inp" id="cq" type="search" placeholder="Buscar por nombre, DNI, RUC o celular" style="margin-bottom:12px" value="${esc(ui.cq)}"></label>
+    ${DB.clients.length ? mkHead("mk-cli", ["Cliente", "Documento", "Celular", "Puntos", "Debe S/"]) : ""}<div class="list" id="clist"></div>`;
   paintCList();
 };
 function paintCList() {
@@ -3532,7 +3589,7 @@ function paintCList() {
   let list = DB.clients.map((c) => ({ c, a: agingOf(c) })).filter(({ c }) => !q || nameHit(c.name, q) || (c.doc || "").includes(raw) || (c.phone || "").replace(/\D/g, "").includes(raw.replace(/\D/g, "") || "~"));
   if (ui.cf === "deuda") list = list.filter((x) => x.a.debt > 0); else if (ui.cf === "vencidos") list = list.filter((x) => x.a.late);
   list.sort((a, b) => b.a.debt - a.a.debt || cmpEs(a.c.name, b.c.name));
-  el.innerHTML = list.slice(0, 300).map(({ c, a }) => { const pts = DB.cfg.pts.on ? pointsOf(c) : 0; return `<button class="it" data-a="cliopen" data-id="${c.id}"><span class="av" style="--h:${avHue(c)}">${esc(initials(c.name))}</span><div class="t"><b>${esc(c.name)}</b><small>${c.doc ? esc(c.dt + " " + c.doc) : "Sin documento"}${c.phone ? " · " + esc(fmtPhone(c.phone)) : ""}${pts ? ` · ${pts} pts` : ""}</small>${a.late ? ` <span class="tag out">Vencido hace ${a.days - c.days} d</span>` : ""}</div><div class="v num ${a.debt > 0 ? "warn" : ""}">${a.debt > 0 ? money(a.debt) : "Al día"}<small>${a.debt > 0 ? "debe" : ""}</small></div></button>`; }).join("") || `<div class="empty"><p>Nadie coincide con ese filtro.</p></div>`;
+  el.innerHTML = list.slice(0, 300).map(({ c, a }) => { const pts = DB.cfg.pts.on ? pointsOf(c) : 0; return `<button class="it" data-a="cliopen" data-id="${c.id}"><span class="av" style="--h:${avHue(c)}">${esc(initials(c.name))}</span><div class="t"><b>${esc(c.name)}</b><small>${c.doc ? esc(c.dt + " " + c.doc) : "Sin documento"}${c.phone ? " · " + esc(fmtPhone(c.phone)) : ""}${pts ? ` · ${pts} pts` : ""}</small>${a.late ? ` <span class="tag out">Vencido hace ${a.days - c.days} d</span>` : ""}</div><div class="v num ${a.debt > 0 ? "warn" : ""}">${a.debt > 0 ? money(a.debt) : "Al día"}<small>${a.debt > 0 ? "debe" : ""}</small></div>${mkC("doc num", c.doc ? esc(c.dt + " " + c.doc) : "—")}${mkC("tel num", c.phone ? esc(fmtPhone(c.phone)) : "—")}${mkC("pts num", pts || "—")}${mkC("sal num" + (a.debt > 0 ? " debe" : ""), a.debt > 0 ? money(a.debt).replace("S/ ", "") : "0.00")}</button>`; }).join("") || `<div class="empty"><p>Nadie coincide con ese filtro.</p></div>`;
 }
 function openClient(id, cb) {
   const c = id ? cli(id) : { name: "", dt: "DNI", doc: "", phone: "", email: "", addr: "", limit: "", days: "", note: "" };
@@ -4020,7 +4077,7 @@ function hojaAbrir() {
   ui.hj = b ? { k, sh: hjCajas(k).some((s) => s.id === b.sh) ? b.sh : hjCajaDef(k), sec: b.sec || "v", rows: b.rows, cont: b.cont || "", yape: b.yape || "", vm: b.vm || {}, vmm: b.vmm || {} }
     : { k, sh: hjCajaDef(k), sec: "v", rows: { v: [], r: [], p: [], f: [] }, cont: "", yape: "", vm: {}, vmm: {} };
   HJ_ORD.forEach((s) => { const l = ui.hj.rows[s] || (ui.hj.rows[s] = []); if (!l.length || !hjVacia(l[l.length - 1])) l.push(hjFila(s)); });
-  render(); window.scrollTo(0, 0);
+  render(); mkTop();
   if (DESK()) hjFoco(ui.hj.sec, ui.hj.rows[ui.hj.sec].length - 1, "h");
 }
 
@@ -4294,7 +4351,7 @@ function hjRegistra() {
   log("Hoja del día pasada", `${dmy(k)}: ${n} ${n === 1 ? "anotación" : "anotaciones"} · ventas ${money(r2(C.ve + C.vy))} · proveedores ${money(C.tot.p)} · retiros ${money(C.re)} · fiados ${money(C.tot.f)}`);
   save(k, sh.d0); if (typeof soldReset === "function") soldReset(); hjPon(k, null);
   ui.hj = { k, sh: sh.id, ok: { n, ve: C.ve, vy: C.vy, p: C.tot.p, r: C.re, f: C.tot.f, nuevos }, cont: H.cont, yape: H.yape };
-  render(); window.scrollTo(0, 0);
+  render(); mkTop();
 }
 function hojaLista(v) {
   const H = ui.hj, o = H.ok, sh = hjCaja(), S = shiftSummary(sh), exp = S.expected, conT = String(H.cont || "").trim() !== "", diff = sh.t1 ? sh.diff : conT ? r2(num(H.cont) - exp) : null;
@@ -4312,7 +4369,7 @@ function hojaLista(v) {
 }
 act({
   hoja: () => need("cierre", hojaAbrir, "Pasar la hoja del día"),
-  hjback: () => { hjSugCierra(); hjGuarda(); ui.hj = null; render(); window.scrollTo(0, 0); },
+  hjback: () => { hjSugCierra(); hjGuarda(); ui.hj = null; render(); mkTop(); },
   hjsec: (el) => { const H = ui.hj; if (!H) return; H.sec = el.dataset.s; hjTabla(); if (DESK()) hjFoco(H.sec, H.rows[H.sec].length - 1, "h"); },
   hjcirc: (el) => { if (ui.hj) hjMedio(el.dataset.s, +el.dataset.i, el.dataset.f, el.dataset.v); },
   hjabono: (el) => { const r = el.closest(".hjr"), i = +r.dataset.i, x = ui.hj.rows.p[i]; x.ab = !x.ab; hjPinta("p", i); hjUpd(); },
@@ -4500,14 +4557,14 @@ VIEWS.pers = function viewPers(v) {
   const row = (w) => {
     const p = stPend(w), sub = [w.role ? esc(w.role) : "", stSueldo(w), stPagado(stLast(w))].filter(Boolean).join(" · ");
     return `<div class="card pvrow strow" data-n="${esc(norm(w.name + " " + (w.role || "") + " " + (w.phone || "")))}">
-      <button class="pvopen" data-a="stopen" data-id="${w.id}" aria-label="Ver a ${esc(w.name)}"><span class="pvav" style="background:${pvCol(w.name)}">${esc(pvIni(w.name))}</span><span class="pvnm"><b>${esc(w.name)}</b><small>${sub}</small></span></button>
+      <button class="pvopen" data-a="stopen" data-id="${w.id}" aria-label="Ver a ${esc(w.name)}"><span class="pvav" style="background:${pvCol(w.name)}">${esc(pvIni(w.name))}</span><span class="pvnm"><b>${esc(w.name)}</b><small>${sub}</small></span></button>${mkC("car", w.role ? esc(w.role) : "—")}${mkC("sue", stSueldo(w) || "—")}
       <div class="pvsal"><b class="num ${p > 0 ? "debe" : "cero"}">${p > 0 ? money(p) : "—"}</b><small>${p > 0 ? "adelantos" : "sin adelantos"}</small></div>
       <div class="pvacts"><button class="pvb abo" data-a="stadv" data-id="${w.id}">${pvI("abono")}Adelanto</button><button class="pvb pay" data-a="stpay" data-id="${w.id}">${pvI("pay")}Pagar</button></div></div>`;
   };
   v.innerHTML = `<div class="ph"><h1>Personal</h1><button class="btn sm" data-a="stnew">${svg("plus", "bi")}Nuevo trabajador</button></div>
     ${list.length ? `<div class="pvsum stsum"><div class="card pvs"><small>Trabajadores</small><b class="num">${list.length}</b></div><div class="card pvs"><small>Pagado este mes</small><b class="num">${money(pagado)}</b></div><div class="card pvs ${pend > 0 ? "big" : ""}"><small>Adelantos por descontar</small><b class="num">${money(pend)}</b></div></div>
     <div class="pvtools"><label class="pvq">${pvI("srch")}<input type="search" id="stq" placeholder="Buscar trabajador…" value="${esc(ui.stq || "")}" autocomplete="off" aria-label="Buscar trabajador"></label></div>
-    <div id="stlist" class="stlist">${list.map(row).join("")}<p class="muted pvnone" id="stnone" hidden>No hay trabajadores así.</p></div>`
+    ${mkHead("mk-pers", ["Trabajador", "Cargo", "Sueldo", "Adelantos S/", ""])}<div id="stlist" class="stlist">${list.map(row).join("")}<p class="muted pvnone" id="stnone" hidden>No hay trabajadores así.</p></div>`
       : `<div class="empty"><h2>Aún no tienes personal</h2><p>Agrega a quienes trabajan contigo para anotar sus adelantos y lo que les pagas. Lo que pagues con la plata de la caja baja el efectivo que debe haber.</p><button class="btn" data-a="stnew">Agregar trabajador</button></div>`}`;
   const q = $("#stq"); if (q) { q.oninput = () => { ui.stq = q.value; stFilter(); }; stFilter(); }
 };
@@ -4578,7 +4635,7 @@ function stUpd() {
 }
 act({
   stback: () => { ui.st = null; render(); },
-  stopen: (el) => { ui.st = el.dataset.id; render(); window.scrollTo(0, 0); },
+  stopen: (el) => { ui.st = el.dataset.id; render(); mkTop(); },
   stnew: () => staffForm(""),
   stedit: (el) => staffForm(el.dataset.id),
   stsave: (el) => {
@@ -4649,14 +4706,14 @@ VIEWS.prov = function viewProv(v) {
   const row = (s) => {
     const b = suppBal(s), last = suppLast(s), sub = [s.phone ? esc(s.phone) : "", s.note ? esc(s.note) : "", last ? "últ. mov. " + dmy(dkeyOf(last)) : ""].filter(Boolean).join(" · ");
     return `<div class="card pvrow" data-n="${esc(norm(s.name + " " + (s.phone || "") + " " + (s.note || "")))}" data-b="${b > 0 ? 1 : 0}">
-      <button class="pvopen" data-a="psopen" data-id="${s.id}" aria-label="Ver a ${esc(s.name)}"><span class="pvav" style="background:${pvCol(s.name)}">${esc(pvIni(s.name))}</span><span class="pvnm"><b>${esc(s.name)}</b><small>${sub || "Sin movimientos"}</small></span></button>
+      <button class="pvopen" data-a="psopen" data-id="${s.id}" aria-label="Ver a ${esc(s.name)}"><span class="pvav" style="background:${pvCol(s.name)}">${esc(pvIni(s.name))}</span><span class="pvnm"><b>${esc(s.name)}</b><small>${sub || "Sin movimientos"}</small></span></button>${mkC("tel num", s.phone ? esc(fmtPhone(s.phone)) : "—")}${mkC("ult num", last ? dmy(dkeyOf(last)) : "—")}
       <div class="pvsal"><b class="num ${b > 0 ? "debe" : "cero"}">${b > 0 ? money(b) : "Sin deuda"}</b><small>${b > 0 ? "le debes" : ""}</small></div>
       <div class="pvacts">${b > 0 ? `<button class="pvb pay" data-a="pspayall" data-id="${s.id}">${pvI("pay")}Pagar</button><button class="pvb abo" data-a="pspay" data-id="${s.id}">${pvI("abono")}Abonar</button>` : `<button class="pvb fio" data-a="pspay" data-id="${s.id}">${pvI("pay")}Pagar</button>`}</div></div>`;
   };
   v.innerHTML = `<div class="ph"><h1>Proveedores</h1><button class="btn sm" data-a="psnew">${svg("plus", "bi")}Nuevo proveedor</button></div>
     ${list.length ? `${pvTabs()}<button class="pvllego" data-a="llego">${pvI("truck")}<span>Llegó un proveedor</span><small>anota lo que dejó y lo que le pagas, de una</small></button><div class="pvsum"><div class="card pvs ${debt > 0 ? "big" : ""}"><small>Debes en total${owing ? ` · ${owing} ${owing === 1 ? "proveedor" : "proveedores"}` : ""}</small><b class="num">${money(debt)}</b></div><div class="card pvs pvgo" data-a="pvtab" data-t="pagos" data-r="hoy" role="button" tabindex="0" title="Ver los pagos de hoy"><small>Pagado hoy <i>Ver ›</i></small><b class="num">${money(hoy)}</b></div><div class="card pvs"><small>Te fiaron este mes</small><b class="num">${money(fiado)}</b></div></div>
     <div class="pvtools"><label class="pvq">${pvI("srch")}<input type="search" id="psq" placeholder="Buscar proveedor…" value="${esc(ui.psq || "")}" autocomplete="off" aria-label="Buscar proveedor"></label><div class="pvfl" role="group" aria-label="Mostrar">${[["all", "Todos"], ["debo", "Les debo"], ["cero", "Sin deuda"]].map(([k, t]) => `<button class="${f === k ? "on" : ""}" data-a="pvf" data-f="${k}" aria-pressed="${f === k}">${t}</button>`).join("")}</div></div>
-    <div id="pvlist">${list.map(row).join("")}<p class="muted pvnone" id="pvnone" hidden>No hay proveedores así.</p></div>`
+    ${mkHead("mk-prov", ["Proveedor", "Celular", "Últ. movimiento", "Le debes S/", ""])}<div id="pvlist">${list.map(row).join("")}<p class="muted pvnone" id="pvnone" hidden>No hay proveedores así.</p></div>`
       : `<div class="empty"><h2>Aún no tienes proveedores</h2><p>Agrega a quien te surte para anotar lo que le debes y lo que le vas pagando.</p><button class="btn" data-a="psnew">Agregar proveedor</button></div>`}`;
   const q = $("#psq"); if (q) { q.oninput = () => { ui.psq = q.value; pvFilter(); }; pvFilter(); }
 };
@@ -4874,10 +4931,10 @@ function spUpd() {
 }
 act({
   psback: () => { ui.ps = null; render(); },
-  pvtab: (el) => { ui.pvTab = el.dataset.t || ""; if (el.dataset.r) { ui.pvpR = el.dataset.r; ui.pvpD = ""; } render(); window.scrollTo(0, 0); },
+  pvtab: (el) => { ui.pvTab = el.dataset.t || ""; if (el.dataset.r) { ui.pvpR = el.dataset.r; ui.pvpD = ""; } render(); mkTop(); },
   pvpr: (el) => { ui.pvpR = el.dataset.r; ui.pvpD = ""; render(); },
   pvpprint: () => printHtml(pvpPrint(), "rep"),
-  psopen: (el) => { ui.ps = el.dataset.id; render(); window.scrollTo(0, 0); },
+  psopen: (el) => { ui.ps = el.dataset.id; render(); mkTop(); },
   pvall: (el) => { ui.pvAll = el.dataset.id; render(); },
   psnew: () => suppForm(""),
   psedit: (el) => suppForm(el.dataset.id),
@@ -7535,11 +7592,11 @@ const HELP_KB = [
   { k: ["hoja", "hoja del dia", "pasar la hoja", "hoja de papel", "anotaron en papel", "cuaderno", "anotaciones"], t: "Pasar la hoja del día", go: "caja", s: ["En Caja, paso 2, toca «Pasar la hoja». Tiene las 4 partes de la hoja: ventas, retiros, proveedores y fiados.", "Escribe y pasa con Enter: «330» es 3:30 p. m.; en el monto, E, Y o T dicen con qué se pagó. Si la caja ya tiene ventas de ese turno te pregunta si la hoja es el total o ventas aparte.", "Al costado sale cuánto debe haber. Escribe lo que contaste y toca «Registrar la hoja». Si no terminas, queda guardada en este equipo."] },
   { k: ["no cuadra", "falta plata", "falta dinero", "sobra dinero", "sobra plata", "pistas", "por que no cuadra", "descuadre"], t: "La caja no cuadra", go: "caja", s: ["Primero cuenta otra vez.", "Al contar, toca «¿Por qué no cuadra?»: la caja busca ventas o pagos de ese monto, Yapes marcados como efectivo y números al revés.", "En una caja ya cerrada, toca «Pistas» en «Cajas del día»."] },
   { k: ["turno", "cambio de turno", "cambiar turno", "turno de la tarde", "turno de la noche", "pasar la caja", "otro cajero"], t: "Cambiar turno", go: "caja", s: ["En Caja toca «Cambiar turno».", "Escribe cuánto hay en el cajón y toca «Cerrar y pasar la caja».", "El que sigue abre la caja: ya sale lo que se contó como sencillo."] },
-  { k: ["flechas", "teclado", "sin mouse", "sin el mouse", "moverme"], t: "Usar la caja con las flechas", s: ["Fuera de Vender, las flechas ↑ ↓ ← → mueven el borde verde al botón de al lado, también al botón «MENÚ» de arriba (o al menú de la izquierda en tema oscuro). F12 abre el menú.", "Enter aprieta lo marcado; Esc cierra la ventana o vuelve atrás.", "En Vender las flechas siguen igual: tickets, líneas del ticket, resultados y cobro."] },
+  { k: ["flechas", "teclado", "sin mouse", "sin el mouse", "moverme"], t: "Usar la caja con las flechas", s: ["Fuera de Vender, las flechas ↑ ↓ ← → mueven el borde marcado al botón de al lado, también al botón «MENÚ» de arriba (o al menú de la izquierda en tema oscuro). F12 abre el menú.", "Enter aprieta lo marcado; Esc cierra la ventana o vuelve atrás.", "En Vender las flechas siguen igual: tickets, líneas del ticket, resultados y cobro."] },
   { k: ["gasto", "retiro", "ingreso de dinero", "sale dinero", "saque plata"], t: "Anotar un gasto, ingreso o retiro", go: "caja", s: ["Entra a Caja.", "Toca Gasto, Ingreso de dinero o Retiro de dinero.", "Escribe el monto y el motivo, y guarda."] },
   { k: ["mis numeros", "en rojo", "en azul", "ganancia del mes", "utilidad", "utilidades", "estoy ganando", "estoy perdiendo", "gastos fijos"], t: "Mis números: ¿estás en azul o en rojo?", go: "rep", s: ["Abre el MENÚ y toca «Mis números» (también está en Reportes, o entra desde el celular a la dirección de tu caja agregando numeros/ al final). Entra con la misma cuenta de Google de tu caja.", "Arriba a la izquierda sale lo que vas ganando en el mes, con EN AZUL si vas ganando o EN ROJO si vas perdiendo; a la derecha «La cuenta del mes»: Vendiste − lo que te costó la mercadería − gastos de la caja − personal − gastos fijos = Ganaste.", "Debajo, en pestañas: Cómo te pagaron, Plata que entró y salió, Gastos fijos y Últimos meses.", "En la pestaña «Gastos fijos» anotas el alquiler, la luz, el agua, internet o los impuestos de cada mes; el mes siguiente puedes usar los del mes pasado con un toque."] },
   { k: ["personal", "trabajador", "sueldo", "adelanto", "vale", "pagar al personal", "planilla", "empleado"], t: "Pagar al personal y dar adelantos", go: "pers", s: ["Abre el MENÚ y entra a Personal. Si es la primera vez, toca «Nuevo trabajador» y escribe su nombre, cargo y sueldo (por día, semana, quincena o mes; es solo para tenerlo a la mano).", "Para un adelanto (vale): toca «Adelanto» en su fila, escribe el monto y elige de dónde sale la plata (Efectivo de esta caja o Caja central si sale de otra caja o de tu bolsillo). Queda guardado para descontarlo del sueldo.", "Para pagar: toca «Pagar». Ya sale su sueldo y abajo los adelantos que se le descuentan; «Le pagas» es lo que le das. Puedes cambiar los montos. Elige de dónde sale la plata y toca «Registrar pago».", "Si sale de esta caja, baja el efectivo que debe haber y aparece en Caja como «Pago al personal». Necesita el permiso «Ver y pagar al personal» (los cajeros no lo tienen)."] },
-  { k: ["proveedor", "me fiaron", "llego", "debo a", "pago a", "pagar a", "abonar"], t: "Pagar a un proveedor", go: "prov", s: ["Entra a Proveedores y toca «Llegó un proveedor» (arriba).", "Elige al proveedor y escribe de cuánto es la boleta. Ya sale marcado «La boleta» (le pagas eso); si te fió toca «Nada, me fió», o «Una parte (abono)».", "Elige con qué pagas (Efectivo, Yape, Plin, BCP o Caja central si la plata no sale de la caja donde vendes), mira abajo cuánto le quedas debiendo y toca «Guardar». Si solo viene a cobrar, deja la boleta vacía y toca «Todo lo que le debes» o «Una parte».", "Rápido desde Vender: escribe el monto, un asterisco y el proveedor en el buscador (por ejemplo 200*Dario) y Enter. Salen los proveedores que coinciden: con las flechas ↑ ↓ eliges uno y Enter abre «Pagar» con el monto puesto; revisa y toca «Registrar pago». Hace falta el permiso de caja."] },
+  { k: ["proveedor", "me fiaron", "llego", "debo a", "pago a", "pagar a", "abonar"], t: "Pagar a un proveedor", go: "prov", s: ["Entra a Proveedores y toca «Llegó proveedor» (en la computadora está abajo, tecla F5; en el celular, arriba).", "Elige al proveedor y escribe de cuánto es la boleta. Ya sale marcado «La boleta» (le pagas eso); si te fió toca «Nada, me fió», o «Una parte (abono)».", "Elige con qué pagas (Efectivo, Yape, Plin, BCP o Caja central si la plata no sale de la caja donde vendes), mira abajo cuánto le quedas debiendo y toca «Guardar». Si solo viene a cobrar, deja la boleta vacía y toca «Todo lo que le debes» o «Una parte».", "Rápido desde Vender: escribe el monto, un asterisco y el proveedor en el buscador (por ejemplo 200*Dario) y Enter. Salen los proveedores que coinciden: con las flechas ↑ ↓ eliges uno y Enter abre «Pagar» con el monto puesto; revisa y toca «Registrar pago». Hace falta el permiso de caja."] },
   { k: ["report", "ganancia", "cuanto vendi", "resumen", "utilidad", "por hora", "hora mas fuerte", "mas vendido", "por categoria", "por cajero", "igv"], t: "Ver ventas y ganancia", go: "rep", s: ["Entra a Reportes y elige el periodo arriba (Hoy, Ayer, 7 días, Este mes…).", "La franja muestra ventas netas, tickets, ticket promedio y ganancia. Debajo, las pestañas: Resumen, Por hora (la hora más fuerte sale en rojo), Por producto, Por categoría, Por cajero y Comprobantes e IGV.", "Si tienes la voz activa, también puedes escribirme: «cuánto vendí hoy»."] },
   { k: ["balanza", "kilo", "peso", "gramos", "fruta", "verdura"], t: "Vender por peso", go: "venta", s: ["Pon el producto como «por kilo» en Productos.", "En Vender, si escribes su código (por ejemplo «1») entra 1 kg directo; cámbialo con − / + o escribe «0.5*1» para medio kilo. Si buscas por nombre, escribe el peso o usa la balanza.", "Configura la balanza en Ajustes › Balanza."] },
   { k: ["usuario", "pin", "cajero", "permiso", "clave"], t: "Cajeros y PIN", go: "aj.usuarios", s: ["Entra a Ajustes › Usuarios y permisos.", "Crea al cajero y elige qué puede hacer.", "Cada uno entra con su PIN. No compartas tu PIN."] },
@@ -7553,8 +7610,8 @@ const HELP_KB = [
   { k: ["anular", "f4", "quitar", "sacar", "restar", "menos"], t: "Anular algo del ticket (F4)", go: "venta", s: ["En Vender aprieta F4: el buscador se pone rojo.", "Escribe cantidad*código, por ejemplo 2.5*200, y Enter: quita 2.5 del producto 200 del ticket.", "Solo el código quita 1 unidad (si es por kilo, toda la línea). Esc cancela.", "También puedes escribir primero 2.5*200 y luego apretar F4."] },
   { k: ["helada", "heladas", "fria", "gaseosa helada", "20 centimos", "sin helar"], t: "Gaseosa helada (+S/ 0.20)", go: "venta", s: ["Al pasar una gaseosa, agua, refresco o rehidratante sale «¿Helada o sin helar?».", "Enter = helada: se agrega «Bebidas heladas» con la misma cantidad. Esc = sin helar.", "Si pasas el siguiente producto sin responder, se toma como sin helar. Se apaga en Ajustes › Pantalla de venta."] },
   { k: ["fiar", "fiado", "credito", "cuenta", "cliente rapido", "asterisco"], t: "Fiar rápido a un cliente (*Maria)", go: "venta", s: ["Con los productos ya en el ticket, escribe *Maria en el buscador y Enter: la venta se anota sola a la cuenta de Maria (fiado).", "Si no existe, te pregunta y con Enter la crea solo con el nombre y le fía la venta.", "Con el ticket vacío, *Maria solo pone a Maria como cliente de la venta."] },
-  { k: ["atajo", "tecla", "teclado", "f1", "f2"], t: "Teclas rápidas", go: "venta", s: ["F1 cliente · F3 buscar · F4 anular · F5 en espera · F6 cantidad.", "F9 (o F2) efectivo · F10 (o F8) Yape · En el cobro, flechas ↑ ↓ bajan por Efectivo, Yape, Tarjeta y Crédito, → va al botón de cobrar y a los billetes, ← vuelve a los medios; Enter cobra con el marcado (en Crédito sin cliente abre «Elegir cliente») · F7 dividir pago.", "Supr quita la línea elegida."] },
-  { k: ["donde esta luis", "boton de luis", "luis", "barra de abajo", "teclas de abajo", "cliente cantidad anular"], t: "Teclas de la caja y Luis en Vender", go: "venta", s: ["En la computadora, debajo de la vitrina hay 4 teclas grandes: Cliente (F1), Cantidad (F6), Anular (F4) y Más (Ctrl K).", "Abajo de todo va la barra de la caja: cajero, número de ticket, caja abierta o cerrada, internet y las teclas rápidas.", "En Vender, Luis está en esa barra de abajo, a la derecha: tócalo para pedirle ayuda. En las demás pantallas sigue en su botón redondo."] },
+  { k: ["atajo", "tecla", "teclado", "f1", "f2"], t: "Teclas rápidas", go: "venta", s: ["F1 cliente · F3 buscar · F4 anular · F5 en espera · F6 cantidad.", "F9 (o F2) efectivo · F10 (o F8) Yape · En el cobro, flechas ↑ ↓ bajan por Efectivo, Yape, Tarjeta y Crédito, → va al botón de cobrar y a los billetes, ← vuelve a los medios; Enter cobra con el marcado (en Crédito sin cliente abre «Elegir cliente») · F7 dividir pago.", "Supr quita la línea elegida.", "En las demás pantallas, las teclas están abajo y siempre en el mismo sitio: F2 Vender · F3 Buscar (o Esc para volver) · F5 lo principal de esa pantalla (nuevo producto, llegó proveedor, gasto…) · F8 imprimir, exportar o más opciones · F12 Menú."] },
+  { k: ["donde esta luis", "boton de luis", "luis", "barra de abajo", "teclas de abajo", "cliente cantidad anular"], t: "Teclas de la caja y Luis en Vender", go: "venta", s: ["En la computadora, debajo de la vitrina hay 4 teclas grandes: Cliente (F1), Cantidad (F6), Anular (F4) y Más (Ctrl K).", "Abajo de todo va la barra de la caja: cajero, número de ticket, caja abierta o cerrada, internet y las teclas rápidas.", "En Vender, Luis está en esa barra de abajo, a la derecha: tócalo para pedirle ayuda. En la computadora está ahí en todas las pantallas; en el celular es el botón redondo."] },
   { k: ["preventa", "en espera", "guardar venta", "dejar pendiente"], t: "Dejar una venta en espera", go: "venta", s: ["En Vender toca «En espera» (F5) para guardar el ticket y atender a otro.", "O usa «Guardar preventa» y luego «Cobrar preventa»."] },
   { k: ["donde esta el menu", "boton menu", "f12", "ocultar menu", "esconder menu", "quitar menu", "menu de la izquierda", "mas espacio", "mostrar menu", "volver a poner el menu"], t: "Dónde está el menú", s: ["En la computadora, el menú está en el botón «MENÚ» de arriba a la izquierda (o con la tecla F12): abre Vender, Ventas, Productos, Clientes, Proveedores, Caja, Reportes y Ajustes, y abajo Pantalla completa, Tema oscuro y Salir.", "En tema oscuro el menú sigue a la izquierda: abajo toca «Ocultar» y queda una pestaña verde para volver a mostrarlo.", "En el celular el menú va abajo."] },
   { k: ["manejar otra caja", "cambiar desde mi laptop", "cambiar a distancia", "otra caja", "desde otra computadora", "remoto", "cambios a distancia"], t: "Manejar otra caja desde aquí", s: ["Ve a Ajustes › Nube › «Manejar otra caja» y toca «Elegir caja».", "Elige la caja y toca «Manejar». Arriba sale la barra «Manejando: …».", "Cambia productos, precios, stock, clientes, proveedores, usuarios, ajustes, la vitrina o la Caja (gastos, Yapes, turnos y cierre del día) como siempre: se envía solo.", "Su caja lo aplica en un minuto si está prendida y con internet. En «Ver» sale si ya lo aplicó.", "Para terminar toca «Salir»: vuelves a tus datos de este equipo, que no se tocaron."] },
@@ -8606,7 +8663,7 @@ const GN_SEL = 'button, a[href], input:not([type=hidden]), select, textarea, sum
 function gnScope() {
   if (modalOpen()) return [$("#modal")];
   const h = $(".help-chat:not([hidden])"); if (h && h.contains(document.activeElement)) return [h];
-  return [$("#view"), $("aside.side"), $("#tabNav"), $("#topbar")].filter(Boolean); // #topbar: el botón «MENÚ»
+  return [$("#view"), $("aside.side"), $("#tabNav"), $("#topbar"), $("#fkbar")].filter(Boolean); // #topbar: el botón «MENÚ»; #fkbar: las teclas de abajo
 }
 const gnVis = (el) => { if (el.disabled || el.closest("[hidden],[inert],[aria-hidden=true]")) return false; const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false; const cs = getComputedStyle(el); return cs.visibility !== "hidden" && cs.display !== "none" && !(el.matches("input,select") && +cs.opacity === 0); };
 function gnItems() {
@@ -8695,6 +8752,8 @@ document.addEventListener("keydown", (e) => {
     e.preventDefault(); ui.pay.other = true; ui.pay.recv = e.key; paintPay();
     const i = $("#recv"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } return;
   }
+  // Fuera de Vender, las teclas F son las de la barra de abajo de cada pantalla (12-marco; solo donde se ve: PC con tema claro).
+  if (!open && ui.tab !== "venta" && FK_CASILLAS.includes(e.key) && fkVisible()) { e.preventDefault(); fkRun(e.key); return; }
   const FM = { F2: "efectivo", F8: "yape", F9: "efectivo", F10: "yape" }; // F9 efectivo y F10 Yape (pedido de David, 3 dic 2026; F2 y F8 siguen igual)
   if (FM[e.key]) {
     e.preventDefault();

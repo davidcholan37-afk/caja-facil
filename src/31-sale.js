@@ -332,6 +332,7 @@ function stMsg() {
     const m = ui.pay.method;
     return ["ok", ui.pay.split ? "Anota con qué paga cada parte" : m === "yape" || m === "plin" ? `Pide el ${METHODS[m]}. Cuando llegue, aprieta Enter` : m === "efectivo" ? "Enter si paga exacto, o toca el billete que te dio" : m === "credito" ? (cli(DB.cart.client) ? "Enter para anotarlo en su cuenta" : "Elige a qué cliente le fías") : "Pasa la tarjeta en el POS. Cuando apruebe, aprieta Enter"];
   }
+  if (ui.tab !== "venta") return mkMsg();
   if (ui.anula) return ["bad", "Anulando. Escanea el producto que vas a quitar. Esc para salir"];
   if (!openShifts().length) return ["warn", "Caja cerrada. Se abre al cobrar la primera venta"];
   if (!navigator.onLine) return ["warn", "Sin internet. Sigue vendiendo: se sube solo cuando vuelva"];

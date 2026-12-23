@@ -127,7 +127,7 @@ const GN_SEL = 'button, a[href], input:not([type=hidden]), select, textarea, sum
 function gnScope() {
   if (modalOpen()) return [$("#modal")];
   const h = $(".help-chat:not([hidden])"); if (h && h.contains(document.activeElement)) return [h];
-  return [$("#view"), $("aside.side"), $("#tabNav"), $("#topbar")].filter(Boolean); // #topbar: el botón «MENÚ»
+  return [$("#view"), $("aside.side"), $("#tabNav"), $("#topbar"), $("#fkbar")].filter(Boolean); // #topbar: el botón «MENÚ»; #fkbar: las teclas de abajo
 }
 const gnVis = (el) => { if (el.disabled || el.closest("[hidden],[inert],[aria-hidden=true]")) return false; const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false; const cs = getComputedStyle(el); return cs.visibility !== "hidden" && cs.display !== "none" && !(el.matches("input,select") && +cs.opacity === 0); };
 function gnItems() {
@@ -216,6 +216,8 @@ document.addEventListener("keydown", (e) => {
     e.preventDefault(); ui.pay.other = true; ui.pay.recv = e.key; paintPay();
     const i = $("#recv"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } return;
   }
+  // Fuera de Vender, las teclas F son las de la barra de abajo de cada pantalla (12-marco; solo donde se ve: PC con tema claro).
+  if (!open && ui.tab !== "venta" && FK_CASILLAS.includes(e.key) && fkVisible()) { e.preventDefault(); fkRun(e.key); return; }
   const FM = { F2: "efectivo", F8: "yape", F9: "efectivo", F10: "yape" }; // F9 efectivo y F10 Yape (pedido de David, 3 dic 2026; F2 y F8 siguen igual)
   if (FM[e.key]) {
     e.preventDefault();
