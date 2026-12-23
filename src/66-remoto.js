@@ -13,7 +13,7 @@ const REM_T = ["products", "clients", "supp", "sm", "staff", "stm", "users", "mo
 // Caja a distancia (pedido de David, 26 oct 2026: «que aparezca caja… y todas las funciones»): gastos, ingresos, retiros,
 // Yapes anotados, abrir caja, sencillo, cambiar turno, cerrar cajas, cierre del día y del mes viajan como los productos.
 // Al aplicarlos, la caja de la tienda vuelve a calcular lo que debía haber con SUS ventas (siguió vendiendo).
-const REM_CFG_NO = { lastBackup: 1, avisoDia: 1, series: 1 }; // ajustes que cambian solos o llevan el correlativo
+const REM_CFG_NO = { lastBackup: 1, avisoDia: 1, series: 1, sorN: 1 }; // ajustes que cambian solos o llevan el correlativo
 // Acciones que mueven dinero o datos de toda la tienda: solo en la caja de la tienda.
 const REM_NO = { pmchg: 1, pmchgok: 1, void: 1, ret: 1, retok: 1, dispatch: 1, prevgo: 1, prevvoid: 1, abono: 1, abok: 1, pspay: 1, pspayall: 1, stpay: 1, stadv: 1, stok: 1, stmdel: 1, sample: 1, reset: 1, archive: 1, dbcheck: 1, cloudrecover: 1, cloudrec: 1, cloudnew: 1, cloudout: 1, cloudpush: 1, cloudview: 1, sopon: 1, sopoff: 1, lock: 1, codecanje: 1, remgo: 1, remcli: 1, rempick: 1 };
 const remState = { busy: false, err: "", sent: [], timer: 0, watch: 0, pull: false };

@@ -78,11 +78,13 @@ function applySetting(t) {
   const key = t.dataset.set; let v = t.value.trim();
   const numeric = /\.(igv|tables|lock|per|val|min|n|pre|len|baud|paper)$/.test(key);
   if (numeric) { v = /\.n$|tables|lock|pre|len|baud|paper/.test(key) ? Math.max(0, parseInt(v, 10) || 0) : Math.max(0, num(v)); }
+  if (key.startsWith("cfg.sorteo.")) { v = sorSet(key, v); if (t.type !== "date" && t.tagName === "INPUT") t.value = v; }
   if (key === "biz.name" && !v) v = "Mi negocio";
   if (key.endsWith(".s")) v = v.toUpperCase().slice(0, 4);
   if (key === "cfg.yapeNum" || key === "cfg.plinNum") v = v.replace(/\D/g, "");
   setK(key, v); save(); toast("Guardado"); paintNav();
   if (/tables|pts|igvOn|docDef|scale\.(baud|fmt)/.test(key)) render();
+  else if (key.startsWith("cfg.sorteo.")) sorPaint(key);
 }
 // Cobro con flechas. En los medios de pago ← → pasan al anterior/siguiente en orden (y queda elegido); ↓ baja a los
 // billetes o al botón de cobrar. Ahí las flechas se mueven a lo que está al lado/arriba/abajo, y ↑ desde la fila de

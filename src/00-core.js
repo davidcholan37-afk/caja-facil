@@ -119,7 +119,8 @@ const defCfg = () => ({
   mute: false, yapeNum: "", yapeQr: "", plinNum: "", payName: "", igv: 18, igvOn: true, paper: 80, autoPrint: false, redAuto: true, tables: 0,
   pts: { on: false, per: 1, val: 0.02, min: 100 }, lock: 3, tile: "m", view: "scan", showImg: true, needShift: false, negStock: false,
   scale: { baud: 9600, cmd: "", unit: "auto", fmt: "8N1" }, labels: { on: true, pre: 2, len: 5, kind: "peso" },
-  series: { NV: { s: "NV01", n: 0 }, B: { s: "B001", n: 0 }, F: { s: "F001", n: 0 } }, docDef: "NV", lastBackup: 0
+  series: { NV: { s: "NV01", n: 0 }, B: { s: "B001", n: 0 }, F: { s: "F001", n: 0 } }, docDef: "NV", lastBackup: 0,
+  sorteo: { on: false, id: "", t: "Sorteo de canastas", pr: "", min: 20, uno: false, tope: 10, hasta: "", hora: "18:00", auto: true } // 63-sorteo
 });
 const blank = () => ({
   v: 5,
@@ -157,7 +158,7 @@ function normalize(o) {
   db.biz = Object.assign(blank().biz, db.biz);
   const oc = db.cfg || {};
   db.cfg = Object.assign(defCfg(), oc);
-  ["pts", "scale", "labels"].forEach((k) => { db.cfg[k] = Object.assign(defCfg()[k], oc[k] || {}); });
+  ["pts", "scale", "labels", "sorteo"].forEach((k) => { db.cfg[k] = Object.assign(defCfg()[k], oc[k] || {}); });
   db.cfg.series = Object.assign(defCfg().series, oc.series || {});
   if ((db.v || 0) < 5) { db.cfg.needShift = false; db.v = 5; } // v5: la caja se abre sola al primer cobro
   db.roles = Object.assign(DEF_ROLES(), db.roles || {});

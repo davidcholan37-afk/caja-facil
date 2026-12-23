@@ -8455,3 +8455,43 @@ html:not([data-theme=dark]) body #modal#modal#modal#modal#modal#modal#modal#moda
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .hjfin #hjok{height:auto!important;min-height:56px!important;padding:8px 14px!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .hjfin #hjok.falta{border-color:#6E4200!important;background:#8A5300!important}
 }
+/* Sorteo (23 dic 2026, 63-sorteo): el ticket numerado con talón para el ánfora. Las medidas van en mm porque es papel:
+   se ve igual en la vista previa de Ajustes y en la ticketera. Solo negro sobre blanco, sin fondos (la térmica no da grises). */
+:is(#print,.sopv) .so{padding:2mm 0 3mm;color:#000;font-family:Arial,"Liberation Sans",sans-serif;font-size:3.2mm;line-height:1.3;text-align:center;break-inside:avoid}
+:is(#print,.sopv) .so+.so{border-top:.7mm solid #000;padding-top:4mm}
+:is(#print,.sopv) .so-h{display:flex;align-items:center;justify-content:center;gap:1.6mm;font-weight:700;font-size:3.8mm;text-transform:uppercase}
+:is(#print,.sopv) .so-h svg{width:6mm;height:6mm;flex:none}
+:is(#print,.sopv) .so-t{margin-top:1.5mm;font-weight:900;font-size:6mm;line-height:1.1;text-transform:uppercase;text-wrap:balance;overflow-wrap:anywhere}
+:is(#print,.sopv) .so-n{display:flex;align-items:baseline;justify-content:center;gap:2mm;margin:2.5mm 0;padding:1.5mm 0;border:.6mm solid #000;font-weight:900;font-size:13mm;line-height:1;font-variant-numeric:tabular-nums}
+:is(#print,.sopv) .so-n small{font-size:5mm}
+:is(#print,.sopv) .so-p{font-weight:700;font-size:4.2mm;line-height:1.2;text-wrap:balance}
+:is(#print,.sopv) .so-f{margin-top:.8mm;font-size:3.6mm;font-weight:700}
+:is(#print,.sopv) .so-s{margin-top:1.5mm;font-size:2.9mm;line-height:1.3;text-wrap:balance}
+:is(#print,.sopv) .so-x{display:flex;align-items:center;gap:2mm;margin:4mm 0 3mm;font-size:2.9mm}
+:is(#print,.sopv) .so-x::before,:is(#print,.sopv) .so-x::after{content:"";flex:1;border-top:.4mm dashed #000}
+:is(#print,.sopv) .so-a{display:flex;justify-content:space-between;align-items:baseline;gap:2mm;font-size:4.6mm;line-height:1.2}
+:is(#print,.sopv) .so-l{display:flex;align-items:flex-end;gap:1.5mm;height:9.5mm;font-size:3.6mm;text-align:left}
+:is(#print,.sopv) .so-l::after{content:"";flex:1;border-bottom:.35mm solid #000}
+:is(#print.pt58,.sopv.p58) .so-h{font-size:3.2mm}
+:is(#print.pt58,.sopv.p58) .so-t{font-size:4.8mm}
+:is(#print.pt58,.sopv.p58) .so-n{font-size:10mm}
+:is(#print.pt58,.sopv.p58) .so-n small{font-size:4mm}
+:is(#print.pt58,.sopv.p58) .so-p{font-size:3.7mm}
+:is(#print.pt58,.sopv.p58) .so-f{font-size:3.1mm}
+:is(#print.pt58,.sopv.p58) .so-a{font-size:3.5mm}
+.sopv{box-sizing:border-box;max-width:100%;margin:14px auto 0;padding:2mm;background:#fff;box-shadow:0 0 0 1px var(--hl2)}
+.sopv.p80{width:72mm}
+.sobt{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:14px}
+#sorcard .set+.two{margin-top:12px}
+@media (max-width:559px){#sorcard .two{grid-template-columns:minmax(0,1fr)}#sorcard .sobt .btn{flex:1 1 100%}}
+.sopv.p58{width:48mm;padding:1mm}
+.dsor{display:flex;align-items:center;gap:10px;width:100%;height:auto;max-width:420px;min-height:52px;margin:0 0 10px;padding:8px 14px;text-align:left}
+:is(.dsor,.dxsor)>span{flex:1;min-width:0}
+:is(.dsor,.dxsor) small{display:block;font-weight:500;opacity:.8}
+.dxsor{display:none}
+@media (min-width:960px){
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart .dxsor{display:flex!important;align-items:center;gap:12px;min-height:56px;padding:6px 14px;border:1px solid var(--ckb);border-radius:3px;background:var(--ck);box-shadow:var(--cre);color:var(--mk1,#0B1F3F);font:700 16px/1.2 var(--f);text-align:left;cursor:pointer}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart .dxsor svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart .dxsor small{font:600 14px/1.2 var(--f);opacity:1;color:#3F5570}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart .dxsor:active{box-shadow:var(--cpr)}
+}

@@ -137,7 +137,8 @@ const defCfg = () => ({
   mute: false, yapeNum: "", yapeQr: "", plinNum: "", payName: "", igv: 18, igvOn: true, paper: 80, autoPrint: false, redAuto: true, tables: 0,
   pts: { on: false, per: 1, val: 0.02, min: 100 }, lock: 3, tile: "m", view: "scan", showImg: true, needShift: false, negStock: false,
   scale: { baud: 9600, cmd: "", unit: "auto", fmt: "8N1" }, labels: { on: true, pre: 2, len: 5, kind: "peso" },
-  series: { NV: { s: "NV01", n: 0 }, B: { s: "B001", n: 0 }, F: { s: "F001", n: 0 } }, docDef: "NV", lastBackup: 0
+  series: { NV: { s: "NV01", n: 0 }, B: { s: "B001", n: 0 }, F: { s: "F001", n: 0 } }, docDef: "NV", lastBackup: 0,
+  sorteo: { on: false, id: "", t: "Sorteo de canastas", pr: "", min: 20, uno: false, tope: 10, hasta: "", hora: "18:00", auto: true } // 63-sorteo
 });
 const blank = () => ({
   v: 5,
@@ -175,7 +176,7 @@ function normalize(o) {
   db.biz = Object.assign(blank().biz, db.biz);
   const oc = db.cfg || {};
   db.cfg = Object.assign(defCfg(), oc);
-  ["pts", "scale", "labels"].forEach((k) => { db.cfg[k] = Object.assign(defCfg()[k], oc[k] || {}); });
+  ["pts", "scale", "labels", "sorteo"].forEach((k) => { db.cfg[k] = Object.assign(defCfg()[k], oc[k] || {}); });
   db.cfg.series = Object.assign(defCfg().series, oc.series || {});
   if ((db.v || 0) < 5) { db.cfg.needShift = false; db.v = 5; } // v5: la caja se abre sola al primer cobro
   db.roles = Object.assign(DEF_ROLES(), db.roles || {});
@@ -1623,6 +1624,7 @@ function doneHtml(s) {
     ${cash ? `<div class="vu"><span>Vuelto</span><b class="num" id="doneChange">${money(s.change)}</b><small>Pagó con ${money(s.recv)} · total ${money(s.total)}</small></div>`
       : `<div class="vu paid"><span>${esc(methodLabel(s))}</span><b class="num">${money(s.total)}</b><small>${s.ref ? "Operación " + esc(s.ref) : pays.some((p) => p.m === "credito") ? "Anotado en la cuenta del cliente" : "Pago completo"}</small></div>`}
     ${s.ptsEarn ? `<p class="dpts">${esc(s.cname.split(" ")[0])} ganó ${s.ptsEarn} puntos</p>` : ""}
+    ${sorBtn(s, "btn sec dsor")}
     <div class="dacts"><button class="btn sec" data-a="print" data-id="${s.id}">${svg("print", "bi")}Imprimir</button><button class="btn sec" data-a="wa" data-id="${s.id}">${svg("wa", "bi")}WhatsApp${c && c.phone ? "" : ""}</button></div>
     <button class="link" data-a="seercpt" data-id="${s.id}">Ver comprobante</button>${pmChgOk(s) ? `<button class="link" data-a="pmchg" data-id="${s.id}" data-f="1">¿Te equivocaste? Cambiar medio de pago</button>` : ""}
     ${doneXHtml(s, pays, cash, c)}
@@ -1646,6 +1648,7 @@ function doneXHtml(s, pays, cash, c) {
     <div class="dxb">
       <div class="dxv"><span class="dxk">${esc(k)}</span><div class="dxn"><i>S/</i><b class="num" data-n="${vs.length}">${vs}</b></div><span class="dxt">${h}</span></div>
       ${s.ptsEarn ? `<p class="dxp">${esc(s.cname.split(" ")[0])} ganó ${s.ptsEarn} puntos</p>` : ""}
+      ${sorBtn(s, "dxsor")}
       <p class="dxq">¿Ticket para el cliente?</p>
       <div class="dxa"><button data-a="print" data-id="${s.id}">${svg("print")}Imprimir</button><button data-a="wa" data-id="${s.id}">${svg("wa")}WhatsApp</button><button data-a="seercpt" data-id="${s.id}">${svg("ventas")}Ver comprobante</button></div>
       ${pmChgOk(s) ? `<button class="dxc" data-a="pmchg" data-id="${s.id}" data-f="1">¿Te equivocaste? Cambiar medio de pago</button>` : ""}
@@ -1842,7 +1845,7 @@ function confirmPay() {
     beep(true); closeModal(); ui.done = s.id; ui.doneTk = DB.cart; ui.doneN = DB.cart.items.length; ui.q = ""; const qi = $("#q"); if (qi) qi.value = "";
     if (!DESK()) document.body.classList.add("cart-open");
     paintSale(); paintNav();
-    if (DB.cfg.autoPrint) printHtml(receiptHtml(s));
+    salePrint(s);
   };
   const credit = pays.filter((x) => x.m === "credito").reduce((a, x) => a + x.amt, 0);
   if (credit > 0) {
@@ -1871,6 +1874,7 @@ function finalizeSale(pays, cashGiven, extra = {}) {
   }
   T.lines.forEach(({ l, r }) => { if (!r.quick) consume(r.p, r3(l.qty * r.f), "venta", docShort(s)); });
   if (t.prev) { const pv = DB.prev.find((x) => x.no === t.prev); if (pv) { pv.status = "cobrada"; pv.sale = s.id; save(pv.date); } }
+  sorDa(s); // números del sorteo, si está prendido y la compra llega al mínimo
   DB.sales.push(s);
   freshTicketAfterSale(); save();
   return s;
@@ -1899,6 +1903,7 @@ function receiptHtml(s) {
     <div class="l t"><span>TOTAL</span><span>${money(s.total)}</span></div><div class="c sm">SON: ${letras(s.total)}</div><hr>
     ${payBlock(s)}
     ${s.ptsEarn ? `<div class="l"><span>Puntos ganados</span><span>${s.ptsEarn}</span></div>` : ""}
+    ${s.sor ? `<div class="l"><span>Sorteo</span><span>${sorRango(s.sor.a, s.sor.n)}</span></div>` : ""}
     ${ret ? `<div class="l"><span>Devuelto</span><span>- ${money(ret)}</span></div>` : ""}
     ${s.void ? `<div class="c big">ANULADA</div>` : ""}
     <hr><div class="c">${esc(b.foot || "")}</div>
@@ -1917,7 +1922,9 @@ function showReceipt(s, fromSale = false) {
   const c = cli(s.client), ret = (s.returns || []).length;
   openModal(`<div class="rcpt">${receiptHtml(s)}</div>
     ${s.void ? `<p class="tag void" style="margin-top:8px">Venta anulada${s.void.why ? ": " + esc(s.void.why) : ""}</p>` : ""}
+    ${sorMio(s) && sorNoValen(s) ? `<p class="warnbox">Tickets del sorteo que ya no valen: <b>${sorNoValen(s)}</b>. Sácalos del ánfora.</p>` : ""}
     <div class="btns h"><button class="btn sec" data-a="print" data-id="${s.id}">${svg("print", "bi")}Imprimir</button><button class="btn sec" data-a="wa" data-id="${s.id}">${svg("wa", "bi")}WhatsApp${c && c.phone ? "" : ""}</button></div>
+    ${sorMio(s) && sorValen(s) ? `<div class="btns"><button class="btn sec" data-a="sorprint" data-id="${s.id}">${svg("print", "bi")}Imprimir ${sorTxt(sorValen(s))}</button></div>` : ""}
     ${pmChgOk(s) ? `<div class="btns"><button class="btn sec" data-a="pmchg" data-id="${s.id}" data-f="${fromSale ? 1 : ""}">${svg("swap", "bi")}Cambiar medio de pago</button></div>` : ""}
     ${!fromSale && !s.void ? `<div class="btns h"><button class="btn sec" data-a="ret" data-id="${s.id}">Devolución${ret ? ` (${ret})` : ""}</button><button class="btn red sec" data-a="void" data-id="${s.id}">Anular</button></div>` : ""}
     ${!fromSale && s.prev && !s.void ? `<div class="btns"><button class="btn sec" data-a="dispatch" data-id="${s.id}" ${s.disp ? "disabled" : ""}>${s.disp ? "Despachado " + hhmm(s.disp.t) : "Marcar como despachado"}</button></div>` : ""}
@@ -4562,6 +4569,111 @@ act({
   yqdel: () => confirmBox("¿Quitar tu QR de Yape?", "Quitar", () => { DB.cfg.yapeQr = ""; log("QR de Yape", "Quitado"); save(); render(); }),
 });
 
+/* ===================== 63 · SORTEO: tickets numerados por cada compra, con talón para el ánfora ===================== */
+// 23 dic 2026 (David: «mi papá quiere hacer un sorteo de canastas… tú vas a configurar los tickets»). Se prende en
+// Ajustes › Cobros y puntos › Sorteo. Al cobrar, la venta guarda `s.sor = {k, a, n, m, u}`: sorteo, primer número, cuántos
+// y con qué regla se ganaron (mínimo y si es uno por compra), así reimprimir da los mismos números aunque cambien la regla.
+// El último número va en `cfg.sorN = {k, n}`, aparte de `cfg.sorteo`, para que un cambio a distancia nunca lo pise.
+const sorC = () => DB.cfg.sorteo;
+const sorFin = (c = sorC()) => { if (!/^\d{4}-\d\d-\d\d$/.test(c.hasta || "")) return 0; const [h, m] = String(c.hora || "23:59").split(":").map(Number); return pk(c.hasta).getTime() + ((h || 0) * 60 + (m || 0)) * 6e4; };
+const sorOn = (t = Date.now()) => { const c = sorC(); return !!c.on && +c.min > 0 && t < sorFin(c); };
+// En céntimos: 60.00 entre 20 da 3 justos (con decimales puede salir 2.9999).
+function sorCuantos(monto, c = sorC()) {
+  const m = Math.round(monto * 100), k = Math.round(+c.min * 100);
+  if (!(k > 0) || m < k) return 0;
+  const n = c.uno ? 1 : Math.floor(m / k);
+  return +c.tope > 0 ? Math.min(n, +c.tope) : n;
+}
+const sorLast = () => { const x = DB.cfg.sorN; return x && x.k === sorC().id ? +x.n || 0 : 0; };
+// Lo llama `finalizeSale` antes de guardar la venta.
+function sorDa(s) {
+  if (!sorOn(s.t)) return;
+  const c = sorC(), n = sorCuantos(s.total); if (!n) return;
+  const a = sorLast() + 1;
+  DB.cfg.sorN = { k: c.id, n: a + n - 1 };
+  s.sor = { k: c.id, a, n, m: +c.min, u: c.uno ? 1 : 0 };
+}
+const sorN4 = (n) => String(n).padStart(4, "0");
+const sorRango = (a, n) => (n === 1 ? `N.º ${sorN4(a)}` : n === 2 ? `N.º ${sorN4(a)} y ${sorN4(a + 1)}` : `N.º ${sorN4(a)} al ${sorN4(a + n - 1)}`);
+// Cuántos siguen valiendo: anulada = ninguno; con devolución, los que alcanzan con lo que quedó pagado (salen los últimos).
+function sorValen(s) {
+  const r = s.sor; if (!r) return 0;
+  if (s.void) return 0;
+  const d = retTotal(s); if (!d) return r.n;
+  return Math.min(r.n, sorCuantos(r2(s.total - d), { min: r.m, uno: r.u }));
+}
+// De este sorteo (no de uno que ya se cerró): solo esos se pueden volver a imprimir.
+const sorMio = (s) => !!s.sor && s.sor.k === sorC().id;
+const sorNoValen = (s) => { const v = sorValen(s), n = s.sor ? s.sor.n - v : 0; return n > 0 ? sorRango(s.sor.a + v, n) : ""; };
+const sorTxt = (n) => (n === 1 ? "1 ticket del sorteo" : n + " tickets del sorteo");
+function sorHora(h) { const [a, b] = String(h || "").split(":").map(Number); return isNaN(a) ? "" : `${a % 12 || 12}:${String(b || 0).padStart(2, "0")} ${a < 12 ? "a. m." : "p. m."}`; }
+const F_SOR = new Intl.DateTimeFormat("es-PE", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" });
+const sorCuando = (c) => { if (!sorFin(c)) return "Fecha por poner"; const d = F_SOR.format(pk(c.hasta)).replace(",", ""); return d[0].toUpperCase() + d.slice(1) + ", " + sorHora(c.hora); };
+const SOR_CESTA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 9.5 10.6 4M16.8 9.5 13.4 4" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round"/><path d="M2.5 9.2h19l-2.2 10.2a1.6 1.6 0 0 1-1.6 1.3H6.3a1.6 1.6 0 0 1-1.6-1.3z" fill="#000"/></svg>';
+
+// Un ticket: arriba lo que se lleva el cliente, abajo el talón que va al ánfora. Solo negro sobre blanco (papel térmico).
+function sorUno(num, doc, c = sorC()) {
+  return `<div class="so"><div class="so-h">${SOR_CESTA}<span>${esc(DB.biz.name)}</span></div>
+    <div class="so-t">${esc(c.t || "Sorteo")}</div>
+    <div class="so-n"><small>N.º</small>${num}</div>
+    ${c.pr ? `<div class="so-p">${esc(c.pr)}</div>` : ""}
+    <div class="so-f">${esc(sorCuando(c))}</div>
+    <div class="so-s">Guarda esta parte: con ella recoges tu premio.</div>
+    <div class="so-x"><span>corta aquí</span></div>
+    <div class="so-a"><b>Para el ánfora</b><b>N.º ${num}</b></div>
+    <div class="so-l">Nombre</div><div class="so-l">Celular</div>
+    <div class="so-s">${doc ? esc(doc) + ". " : ""}Tus datos solo se usan para avisarte si ganas.</div></div>`;
+}
+function sorHtml(s) {
+  const n = sorValen(s), o = [];
+  for (let i = 0; i < n; i++) o.push(sorUno(sorN4(s.sor.a + i), docShort(s)));
+  return o.join("");
+}
+// Después de cobrar: comprobante (si está en automático) y tickets del sorteo salen en una sola impresión.
+function salePrint(s) {
+  const h = (DB.cfg.autoPrint ? receiptHtml(s) : "") + (s.sor && sorC().auto ? sorHtml(s) : "");
+  if (h) printHtml(h);
+}
+const sorBtn = (s, cls) => (sorMio(s) && sorValen(s) ? `<button class="${cls}" data-a="sorprint" data-id="${s.id}">${svg("print", "bi")}<span>Ganó ${sorTxt(sorValen(s))}<small>${sorRango(s.sor.a, sorValen(s))}</small></span><b>Imprimir</b></button>` : "");
+
+/* ---------- ajustes ---------- */
+function sorEstado() {
+  const c = sorC(), f = sorFin(c), last = sorLast();
+  if (!(+c.min > 0)) return `<p class="warnbox">Escribe desde cuánto de compra se gana un ticket.</p>`;
+  if (!f) return `<p class="warnbox">Pon la fecha del sorteo: mientras falte no se dan tickets.</p>`;
+  const mal = last ? DB.sales.filter((s) => s.sor && s.sor.k === c.id).map(sorNoValen).filter(Boolean) : [];
+  return `${Date.now() >= f ? `<p class="warnbox">Ya pasó la hora del sorteo: la caja dejó de dar tickets.</p>` : ""}
+    <p class="muted" style="margin-top:10px">${last ? `<b>${last === 1 ? "Va 1 ticket" : `Van ${last} tickets`}</b> (${sorRango(1, last)}).` : "Todavía no se da ningún ticket."}</p>
+    ${mal.length ? `<p class="warnbox"><b>Ya no valen</b> por ventas anuladas o devueltas: ${mal.join(" · ")}. Sácalos del ánfora.</p>` : ""}`;
+}
+function sorCard() {
+  const c = sorC(), P = +DB.cfg.paper === 58 ? "p58" : "p80";
+  return `<div class="card" id="sorcard"><h2>Sorteo</h2>${tog("cfg.sorteo.on", c.on, "Dar tickets de sorteo por la compra", "Cada ticket sale numerado: una parte se la lleva el cliente y la otra va al ánfora con su nombre y celular")}
+    ${c.on ? `<div class="two">${fld("Nombre del sorteo", inp("cfg.sorteo.t", c.t, { max: 32 }))}${fld("Premio", inp("cfg.sorteo.pr", c.pr, { ph: "Ej: 3 canastas navideñas", max: 60 }))}</div>
+    <div class="two">${fld("Desde cuánto de compra (S/)", inp("cfg.sorteo.min", c.min, { num: true, max: 7 }))}${fld("Cuántos tickets gana", `<select class="inp" data-set="cfg.sorteo.uno"><option value="" ${c.uno ? "" : "selected"}>Uno por cada vez que llega a ese monto</option><option value="1" ${c.uno ? "selected" : ""}>Solo uno por compra</option></select>`)}</div>
+    <div class="two">${fld("Fecha del sorteo", `<input class="inp" type="date" data-set="cfg.sorteo.hasta" value="${esc(c.hasta)}">`)}${fld("Hora", `<input class="inp" type="time" data-set="cfg.sorteo.hora" value="${esc(c.hora)}">`, "Después de esa hora ya no se dan tickets")}</div>
+    ${c.uno ? "" : fld("Máximo de tickets por compra", inp("cfg.sorteo.tope", c.tope, { num: true, max: 3 }), "0 = sin máximo. Evita que una compra grande imprima muchos metros de papel")}
+    ${tog("cfg.sorteo.auto", c.auto, "Imprimirlos solos al cobrar", "Apagado: después de cobrar sale el botón para imprimirlos")}
+    <div id="sorprev">${sorPrev(P)}</div>` : ""}</div>`;
+}
+const sorPrev = (P = +DB.cfg.paper === 58 ? "p58" : "p80") => `${sorEstado()}<div class="sopv ${P}">${sorUno("0001", "Nota NV01-000123")}</div>
+  <div class="sobt"><button class="btn sec" data-a="sortest">${svg("print", "bi")}Imprimir uno de prueba</button>${sorLast() ? `<button class="btn sec" data-a="sornew">Empezar otro sorteo</button>` : ""}</div>`;
+// Lo que se escribe en Ajustes, ya limpio. Devuelve el valor que se guarda.
+function sorSet(key, v) {
+  if (key === "cfg.sorteo.uno") return !!v;
+  if (key === "cfg.sorteo.tope") return Math.min(99, Math.max(0, parseInt(v, 10) || 0));
+  if (key === "cfg.sorteo.min") return r2(num(v));
+  if (key === "cfg.sorteo.hora") return /^\d\d:\d\d/.test(v) ? v.slice(0, 5) : "18:00";
+  return v;
+}
+function sorPaint(key) { if (key === "cfg.sorteo.uno") return render(); const p = $("#sorprev"); if (p) p.innerHTML = sorPrev(); }
+
+Object.assign(A, {
+  sorprint: (el) => { const s = saleById(el.dataset.id); if (s && sorMio(s) && sorValen(s)) printHtml(sorHtml(s)); },
+  sortest: () => printHtml(sorUno("PRUEBA", "Este ticket no vale")),
+  sornew: () => confirmBox(`¿Empezar otro sorteo? Los números vuelven a 0001 y los ${sorLast()} tickets de este ya no se cuentan.`, "Empezar otro", () => { sorC().id = uid(); sorC().hasta = ""; log("Sorteo nuevo", "Los tickets vuelven a empezar en 0001"); save(); render(); })
+});
+
 /* ===================== 64 · PERSONAL: sueldos y adelantos ===================== */
 // Pedido de David, 8 dic 2026: «añade un apartado de personal para poner cuánto se le paga al personal». Se le paga
 // «cuando el jefe le dé» (por día, semana o mes), así que el sueldo es solo una referencia y se paga cuando se quiera.
@@ -5032,7 +5144,7 @@ const REM_T = ["products", "clients", "supp", "sm", "staff", "stm", "users", "mo
 // Caja a distancia (pedido de David, 26 oct 2026: «que aparezca caja… y todas las funciones»): gastos, ingresos, retiros,
 // Yapes anotados, abrir caja, sencillo, cambiar turno, cerrar cajas, cierre del día y del mes viajan como los productos.
 // Al aplicarlos, la caja de la tienda vuelve a calcular lo que debía haber con SUS ventas (siguió vendiendo).
-const REM_CFG_NO = { lastBackup: 1, avisoDia: 1, series: 1 }; // ajustes que cambian solos o llevan el correlativo
+const REM_CFG_NO = { lastBackup: 1, avisoDia: 1, series: 1, sorN: 1 }; // ajustes que cambian solos o llevan el correlativo
 // Acciones que mueven dinero o datos de toda la tienda: solo en la caja de la tienda.
 const REM_NO = { pmchg: 1, pmchgok: 1, void: 1, ret: 1, retok: 1, dispatch: 1, prevgo: 1, prevvoid: 1, abono: 1, abok: 1, pspay: 1, pspayall: 1, stpay: 1, stadv: 1, stok: 1, stmdel: 1, sample: 1, reset: 1, archive: 1, dbcheck: 1, cloudrecover: 1, cloudrec: 1, cloudnew: 1, cloudout: 1, cloudpush: 1, cloudview: 1, sopon: 1, sopoff: 1, lock: 1, codecanje: 1, remgo: 1, remcli: 1, rempick: 1 };
 const remState = { busy: false, err: "", sent: [], timer: 0, watch: 0, pull: false };
@@ -7657,6 +7769,7 @@ const HELP_KB = [
   { k: ["cerrar caja a distancia", "cerrar caja desde mi laptop", "cerrar caja desde el celular", "cerrar la caja de mi cliente", "cierre a distancia", "cerrar caja remoto"], t: "Cerrar la caja del día a distancia", s: ["Entra a manejar esa caja (Ajustes › Nube › «Manejar otra caja» › «Elegir caja»).", "Entra a Caja (sí sale a distancia; ahí también puedes anotar gastos, Yapes, abrir caja o cambiar turno) y toca «Cerrar caja del día».", "Pregunta en la tienda cuánto hay en el cajón y escríbelo en cada caja abierta: sale si cuadra, falta o sobra.", "Toca «Cerrar caja del día» en la ventana. Su caja la cierra sola en un minuto (si está prendida y con internet) y hace el cierre del día (Z). No imprime nada."] },
   { k: ["celular", "de viaje", "desde mi celular", "desde el celular", "fuera de la tienda", "no estoy en la tienda", "precios desde"], t: "Cambiar precios desde el celular (de viaje)", s: ["En el celular abre la página de Caja Fácil en Chrome (la misma dirección de siempre).", "Toca «Continuar con Google» y entra con la cuenta de Google del dueño (la misma de la caja).", "Sale una ventana: toca «Manejar mi caja desde aquí» y luego «Manejar».", "Cambia precios, productos, stock o ajustes como siempre: le llegan solos a la caja en un minuto si está prendida y con internet.", "El celular lo recuerda: la próxima vez entra directo. Para dejar de manejarla toca «Salir» arriba."] },
   { k: ["pantalla completa", "f11", "barra de windows", "barra de tareas", "maximizar"], t: "Pantalla completa", s: ["Toca «MENÚ» arriba a la izquierda (o F12) y luego «Pantalla completa»: la caja ocupa toda la pantalla, sin la barra de Windows.", "Para volver, toca «MENÚ» › «Salir de pantalla completa» o mantén apretada la tecla Esc.", "La caja lo recuerda en ese equipo: al abrirla otra vez entra sola en pantalla completa con el primer clic o el primer producto que escanees."] },
+  { k: ["sorteo", "sorteos", "rifa", "canasta", "canastas", "anfora", "tickets del sorteo"], t: "Hacer un sorteo por las compras", go: "aj.cobros", s: ["Entra a Ajustes › Cobros y puntos y prende «Dar tickets de sorteo por la compra».", "Pon el premio, desde cuánto de compra se gana un ticket, y la fecha y la hora del sorteo.", "Toca «Imprimir uno de prueba» para ver cómo sale en tu ticketera.", "Al cobrar, si la compra llega al monto, salen los tickets numerados: el cliente se queda una parte y la otra va al ánfora con su nombre y celular.", "Si anulas o devuelves una venta, ahí mismo te dice qué números ya no valen."] },
   { k: ["redondear", "redondeo", "centimos", "redondea"], t: "Redondear el total", go: "aj.cobros", s: ["La caja redondea el total sola a los 10 céntimos más cercanos: S/ 1.92 → S/ 1.90 y S/ 1.95 → S/ 2.00.", "En el ticket y en el comprobante sale como «Redondeo».", "Se apaga o se prende en Ajustes › Cobros y puntos › Redondeo."] },
   { k: ["vitrina", "afiche", "oferta", "promocion", "anuncio", "aviso", "imagen", "publicidad", "cartel", "dibuja", "2x1", "combo", "lista de precios", "pizarra", "estilo", "ideas"], t: "Afiches para la vitrina", go: "aj.venta", s: ["Pídemelo aquí: «haz una oferta de Inca Kola a 2.90 hasta el domingo», «2x1 en yogur», «lleva 3 paga 2 en atún», «lista de precios de frutas», «oferta de papaya 3.50, mango 5 y plátano 2» o «aviso: hoy cerramos a las 9 pm».", "Elige el estilo con un toque: Clásico, A mano, Súper, Pizarra, Encarte, Verde, Fiestas Patrias, Navidad o Día de la Madre. También puedes decirlo: «… estilo pizarra».", "Si la oferta baja el precio, marca «Cobrar … en la caja» y la caja cobra ese precio hasta la fecha del afiche.", "Escribe «¿qué oferta hago?» y te propongo afiches con lo que vence pronto o no se vende.", "Los afiches se turnan solos y entre uno y otro salen las fotos de la tienda, como en las cajas de los súper. En Ajustes › Pantalla de venta ves todas: ocultar, ordenar, editar y cada cuántos segundos cambian. «Dibuja …» hace un dibujo con IA (necesita internet y el extra de IA)."] },
   { k: ["soporte", "contacto", "ayuda humana", "hablar con alguien"], t: "Hablar con una persona", go: "aj.nube", s: ["En Ajustes › Nube puedes darle permiso a soporte por 24 horas o 7 días.", "También puedes escribir por WhatsApp al 904 623 137."] }
@@ -8099,6 +8212,7 @@ function guEstreno() {
   DB.sales = []; DB.moves = []; DB.shifts = []; DB.closes = []; DB.periods = []; DB.prev = [];
   DB.seq = 0; DB.pseq = 0; DB.zseq = 0; DB.opening = {}; DB.counts = {};
   Object.values(DB.cfg.series || {}).forEach((s) => { s.n = 0; });
+  delete DB.cfg.sorN; // los tickets de sorteo de práctica tampoco cuentan
   DB.tickets = [newTicket(1)]; DB.cur = 0; DB.tseq = 1;
   const u = me() || DB.users[0];
   DB.shifts.push({ id: uid(), u: u.id, un: u.name, t0: Date.now(), d0: dkey(), open, t1: 0 });
@@ -8402,7 +8516,8 @@ VIEWS.aj = function viewSettings(v) {
       ${yqCard()}
       <div class="card"><h2>Redondeo</h2>${tog("cfg.redAuto", C.redAuto !== false, "Redondear el total solo", "A los 10 céntimos más cercanos: S/ 1.92 → S/ 1.90 y S/ 1.95 → S/ 2.00. Sale en el comprobante como «Redondeo».")}</div>
       <div class="card"><h2>Programa de puntos</h2>${tog("cfg.pts.on", C.pts.on, "Dar puntos a clientes registrados", "Acumulan al comprar y los canjean como descuento")}
-      ${C.pts.on ? `<div class="two">${fld("Puntos por cada S/ 1", inp("cfg.pts.per", C.pts.per, { num: true }))}${fld("Valor de 1 punto (S/)", inp("cfg.pts.val", C.pts.val, { num: true }), `100 puntos = ${money(100 * C.pts.val)}`)}</div>${fld("Puntos mínimos para canjear", inp("cfg.pts.min", C.pts.min, { num: true }))}` : ""}</div>`;
+      ${C.pts.on ? `<div class="two">${fld("Puntos por cada S/ 1", inp("cfg.pts.per", C.pts.per, { num: true }))}${fld("Valor de 1 punto (S/)", inp("cfg.pts.val", C.pts.val, { num: true }), `100 puntos = ${money(100 * C.pts.val)}`)}</div>${fld("Puntos mínimos para canjear", inp("cfg.pts.min", C.pts.min, { num: true }))}` : ""}</div>
+      ${sorCard()}`;
   else if (t === "venta") body = `<div class="card"><h2>Pantalla de venta</h2>
       ${fld("Cómo se ve la venta", `<div class="seg">${[["scan", "Escáner (minimarket)"], ["tiles", "Fichas con fotos"], ["vit", "Vitrina (prueba)"]].map(([k, n]) => `<button class="${(C.view === "tiles" ? "tiles" : C.view === "vit" ? "vit" : "scan") === k ? "on" : ""}" data-a="setv" data-k="cfg.view" data-v="${k}">${n}</button>`).join("")}</div>`, "Escáner: sin fotos, muestra lo último que pasaste. Fichas: productos con foto para tocar. Vitrina (prueba): mosaico de fotos y búsqueda con foto, con otro ticket")}
       ${fld("Tamaño de las fichas de productos", `<div class="seg">${[["s", "Pequeñas"], ["m", "Medianas"], ["l", "Grandes (táctil)"]].map(([k, n]) => `<button class="${C.tile === k ? "on" : ""}" data-a="setv" data-k="cfg.tile" data-v="${k}">${n}</button>`).join("")}</div>`)}
@@ -8653,11 +8768,13 @@ function applySetting(t) {
   const key = t.dataset.set; let v = t.value.trim();
   const numeric = /\.(igv|tables|lock|per|val|min|n|pre|len|baud|paper)$/.test(key);
   if (numeric) { v = /\.n$|tables|lock|pre|len|baud|paper/.test(key) ? Math.max(0, parseInt(v, 10) || 0) : Math.max(0, num(v)); }
+  if (key.startsWith("cfg.sorteo.")) { v = sorSet(key, v); if (t.type !== "date" && t.tagName === "INPUT") t.value = v; }
   if (key === "biz.name" && !v) v = "Mi negocio";
   if (key.endsWith(".s")) v = v.toUpperCase().slice(0, 4);
   if (key === "cfg.yapeNum" || key === "cfg.plinNum") v = v.replace(/\D/g, "");
   setK(key, v); save(); toast("Guardado"); paintNav();
   if (/tables|pts|igvOn|docDef|scale\.(baud|fmt)/.test(key)) render();
+  else if (key.startsWith("cfg.sorteo.")) sorPaint(key);
 }
 // Cobro con flechas. En los medios de pago ← → pasan al anterior/siguiente en orden (y queda elegido); ↓ baja a los
 // billetes o al botón de cobrar. Ahí las flechas se mueven a lo que está al lado/arriba/abajo, y ↑ desde la fila de
