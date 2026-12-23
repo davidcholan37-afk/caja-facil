@@ -8519,6 +8519,7 @@ html[data-theme=dark] .t3-b:is(.ch,.t3-tm .t3-b).on,html[data-theme=dark] .t3-tm
 .t3-ini{margin-top:12px;padding:22px 18px;border:1px solid var(--tl);border-radius:4px;background:var(--tp)}.t3-ini > div{max-width:600px;margin:0 auto}.t3-ini h2{margin:0;font:700 24px/1.2 var(--f)}.t3-ini h3{margin:18px 0 8px;font:700 16px/1.2 var(--f)}.t3-ini p{margin:8px 0 0;padding:0;color:var(--tm);font-size:16px;line-height:1.5}
 .t3-tm{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.t3-tm .t3-b{min-height:64px;padding:6px 8px}
 .t3-b.gr{width:100%;min-height:56px;margin-top:16px;font-size:18px}
+@media (max-width:959px){.t3-cv{display:flex;flex-direction:column}.t3-ley{position:static;order:-1;justify-content:center;padding:8px 0 0}}
 @media (min-width:960px){
 .t3-md{grid-template-columns:minmax(0,1fr) 380px;height:calc(100dvh - var(--tld,0px) - 190px);min-height:420px}
 .t3-lz{min-height:0}.t3-cv{flex:1;min-height:0}#t3cv{position:absolute;inset:0;height:100%}
