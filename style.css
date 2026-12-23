@@ -6252,3 +6252,5 @@ html:not([data-theme=dark]) body.vit #view#view#view#view#view#view#view#view#vi
 html:not([data-theme=dark]) body:not(.vit) #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .bigtot #cartTotal[data-n="9"]{font-size:62px!important;letter-spacing:-3.7px!important}
 html:not([data-theme=dark]) body:not(.vit) #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .bigtot #cartTotal[data-n="10"]{font-size:55px!important;letter-spacing:-3.2px!important}
 html:not([data-theme=dark]) body:not(.vit) #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .bigtot #cartTotal:is([data-n="11"],[data-n="12"],[data-n="13"]){font-size:47px!important;letter-spacing:-2.7px!important}}
+@media (min-width:960px){html.payin:not([data-theme=dark]) body #modal#modal#modal#modal#modal#modal#modal#modal#modal .sheet.paym.pq .paybody > #payok:last-child{margin-bottom:6px!important}
+html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .pvq{gap:0!important}}
