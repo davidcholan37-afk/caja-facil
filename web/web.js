@@ -1,4 +1,4 @@
-/* Caja Fácil · página de ventas: el video de la portada, la venta de prueba y el ticket del precio. Sin librerías. */
+/* Caja Fácil · página de ventas: el video de la portada, el menú, las pestañas y la venta de prueba. Sin librerías. */
 (function () {
   "use strict";
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -15,15 +15,52 @@
     }, { threshold: .25 }).observe(v);
   })();
 
-  /* El ticket del precio se imprime una vez, al llegar. */
+  /* Menú: en celular ocupa la pantalla; en computadora se abre debajo de su nombre y se cierra al tocar fuera o con Esc. */
   (function () {
-    var p = $(".printer"); if (!p || !IO || calm) return;
-    document.documentElement.classList.add("js");
-    var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { p.classList.add("in"); io.disconnect(); } }, { threshold: .25 });
-    io.observe(p);
+    var m = $("#menu"), b = $(".burger"), dd = [].slice.call(document.querySelectorAll(".dd")), pc = matchMedia("(min-width:960px)");
+    if (!m || !b) return;
+    var cierra = function (menos) { dd.forEach(function (d) { if (d !== menos) d.open = false; }); };
+    var movil = function (on) { m.classList.toggle("on", on); b.setAttribute("aria-expanded", on); document.body.style.overflow = on ? "hidden" : ""; if (!on) cierra(); };
+    b.addEventListener("click", function () { movil(!m.classList.contains("on")); });
+    dd.forEach(function (d) { d.addEventListener("toggle", function () { if (d.open) cierra(d); }); });
+    document.addEventListener("click", function (e) { if (e.target.closest("#menu a")) movil(false); else if (pc.matches && !e.target.closest(".dd")) cierra(); });
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape") return;
+      var d = dd.filter(function (x) { return x.open; })[0];
+      if (pc.matches && d) { cierra(); $("summary", d).focus(); } else if (m.classList.contains("on")) { movil(false); b.focus(); }
+    });
+    pc.addEventListener && pc.addEventListener("change", function () { movil(false); });
   })();
 
-  /* Haz una venta aquí mismo: suma, cobra y da el vuelto como la caja. Nada sale de esta página. */
+  /* Productos: las ocho partes se vuelven pestañas. Cada una tiene su enlace (#ver-caja), así el menú y el pie llevan directo. */
+  (function () {
+    var tabs = [].slice.call(document.querySelectorAll(".tab")), tira = $(".tabs"), caja = $(".paneles"); if (!tabs.length || !caja) return;
+    var panel = function (t) { return $(t.getAttribute("href")); };
+    document.documentElement.classList.add("js");
+    tira.setAttribute("role", "tablist"); tira.setAttribute("aria-label", "Partes de la caja");
+    tabs.forEach(function (t) { var p = panel(t); t.setAttribute("role", "tab"); t.setAttribute("aria-controls", p.id); p.setAttribute("role", "tabpanel"); p.setAttribute("aria-labelledby", t.id); });
+    function pon(t, foco) {
+      tabs.forEach(function (x) { var y = x === t; x.setAttribute("aria-selected", y); x.tabIndex = y ? 0 : -1; panel(x).classList.toggle("on", y); });
+      tira.scrollTo({ left: t.offsetLeft - (tira.clientWidth - t.offsetWidth) / 2, behavior: calm || !foco ? "auto" : "smooth" });
+      if (foco) t.focus({ preventScroll: true });
+    }
+    function porEnlace(baja) {
+      var t = tabs.filter(function (x) { return x.getAttribute("href") === location.hash; })[0]; if (!t) return false;
+      pon(t); if (baja) tira.scrollIntoView({ block: "start" }); return true;
+    }
+    tira.addEventListener("click", function (e) { var t = e.target.closest(".tab"); if (!t) return; e.preventDefault(); caja.classList.add("vivo"); pon(t, 1); });
+    tira.addEventListener("keydown", function (e) {
+      var i = tabs.indexOf(document.activeElement), n = tabs.length, a = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: n - 1 }[e.key];
+      if (i < 0 || a === undefined) return; e.preventDefault(); caja.classList.add("vivo"); pon(tabs[(a + n) % n], 1);
+    });
+    document.addEventListener("click", function (e) { // mismo enlace otra vez: el navegador no avisa
+      var a = e.target.closest('a[href^="#ver-"]'); if (a && !a.classList.contains("tab") && a.getAttribute("href") === location.hash) { e.preventDefault(); porEnlace(1); }
+    });
+    addEventListener("hashchange", function () { porEnlace(1); });
+    pon(tabs[0]); if (porEnlace()) requestAnimationFrame(function () { tira.scrollIntoView({ block: "start" }); });
+  })();
+
+  /* Venta de prueba: suma, cobra y da el vuelto como la caja. Nada sale de esta página. */
   (function () {
     var sec = $("#prueba"), tk = $("#tk"), voz = $("#tk-voz"); if (!sec || !tk) return; sec.hidden = false;
     var P = { leche: ["Leche", 450, 1], arroz: ["Arroz", 480, 1], pan: ["Pan francés", 30, 5], aceite: ["Aceite", 1090, 1], tomate: ["Tomate", 420, .5, 1], palta: ["Palta", 1000, .5, 1] }; // precio en céntimos, cuánto suma cada toque, 1 = por kilo

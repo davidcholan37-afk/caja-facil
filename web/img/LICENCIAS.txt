@@ -1,5 +1,7 @@
 Imágenes de la página de ventas de Caja Fácil
-- Pantallas (arqueo, numeros, fiado, proveedores, personal, cel-*, guia, ../video/venta*): Caja Fácil con una bodega inventada.
-- p-tomate.webp: Grocery Store Dataset de Marcus Klasson, licencia MIT, recortada.
-- p-leche, p-arroz, p-pan, p-aceite, p-palta y oferta-900: fotos que David hizo con ChatGPT (dic 2026).
-- fonts/letrero.woff2: recorte de Archivo (SIL Open Font License). fonts/cajamono.woff2: recorte de Liberation Mono Bold (SIL Open Font License).
+- Pantallas (t-*, arqueo-*, cel-*, compartir-caja, ../video/venta*): Caja Fácil con una bodega inventada.
+- n-fruteria-732 y p-tomate: Grocery Store Dataset de Marcus Klasson, licencia MIT, recortadas.
+- n-bodega-732, n-minimarket-732, p-leche, p-arroz, p-pan, p-aceite y p-palta: fotos que David hizo con ChatGPT (dic 2026).
+- hero-tienda-900 y bodega-*: foto de una bodega.
+- Íconos de index.html: Tabler Icons (licencia MIT).
+- fonts/cajamono.woff2: recorte de Liberation Mono Bold (SIL Open Font License).

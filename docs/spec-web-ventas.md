@@ -103,7 +103,7 @@ Página de producto para dueños de bodegas de Lima, con lenguaje de lanzamiento
 
 ---
 
-# v3 «La página es la caja» (23 dic 2026)
+# v3 «La página es la caja» (23 dic 2026, descartada el mismo día)
 
 - **Por qué:** 16 pantallas de celular, capturas de octubre, fiado y proveedores repetidos, «Yape y Plin» (la caja ya no cobra con Plin), soporte «solo para mirar» (ya puede ayudar a cambiar cosas) y nada de lo nuevo.
 - **Lectura:** página de venta para dueños de bodega de Lima que llegan del celular; confianza primero; el lenguaje es el de la propia caja. Diales: variedad 6, movimiento 3, densidad 4.
@@ -111,3 +111,11 @@ Página de producto para dueños de bodegas de Lima, con lenguaje de lanzamiento
 - **Movimiento:** solo el video, las teclas que se hunden y el ticket del precio que se imprime una vez. Con «reducir movimiento» el video queda en foto con controles.
 - **No se dice:** testimonios, número de clientes ni ahorros que no se han medido. Cuando un cliente dé permiso, va una frase suya con foto debajo de la portada.
 - **Se prueba con** `web/rev.js` (8 tamaños: contraste, cortes, dedo, enlaces, peso), `web/dem.js` (la venta de prueba) de la rama `pruebas-guardadas`.
+
+# v4 «Empresa grande» (23 dic 2026, reemplaza a la v3)
+David: «hazlo más profesional, investiga cómo se ven las webs de empresas importantes de Estados Unidos y cópiate».
+
+- **Qué se miró:** Square, Shopify POS, Toast y Stripe. Se copió la estructura y la sobriedad; nada de sus marcas, textos ni fotos.
+- **Qué hacía poco profesional a la v3:** teclas con relieve por toda la página, letra angosta gritando, una celda roja gigante, la venta de prueba en segundo lugar y el precio como broma de ticket.
+- **Decisiones:** menú por función y por tipo de negocio (Square) · pantalla de la caja encima de una foto de tienda (Square) · 4 datos en vez de logos de clientes, porque todavía no hay permiso de ninguno · tarjetas por tipo de tienda (Shopify) · las 8 partes en pestañas con su pantalla (Toast) · líneas finas y un solo azul (Stripe) · pie de 4 columnas.
+- **Pruebas:** guiones `rev.js` (8 tamaños), `dem.js` (venta de prueba) y `men.js` (menú, pestañas, enlaces, teclado) en la rama `pruebas-guardadas`, carpeta `web/`.
