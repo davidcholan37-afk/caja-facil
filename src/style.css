@@ -8450,3 +8450,8 @@ html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#v
 @media (min-width:960px) and (max-height:700px){
 html:not([data-theme=dark]) body #modal#modal#modal#modal#modal#modal#modal#modal#modal .sheet.mnu .mk{height:40px!important;margin-bottom:3px!important}
 }
+/* Hoja del día: el botón de registrar lleva dos renglones, y ámbar mientras falte completar algo */
+@media (min-width:960px){
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .hjfin #hjok{height:auto!important;min-height:56px!important;padding:8px 14px!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .hjfin #hjok.falta{border-color:#6E4200!important;background:#8A5300!important}
+}
