@@ -19,6 +19,7 @@ VIEWS.venta = function viewSale(v) {
       </div>
       <div class="chips cats" id="cats"></div>
       <div class="grid t-${DB.cfg.tile}" id="grid"></div>
+      <div id="yptray">${ypTrayHtml()}</div>
       <div class="xkeys" role="group" aria-label="Teclas de caja"><button class="xk" data-a="pickcli"><kbd>F1</kbd>Cliente</button><button class="xk" data-a="qeditsel"><kbd>F6</kbd>Cantidad</button><button class="xk red" data-a="anulakey"><kbd>F4</kbd>Anular</button><button class="xk" data-a="tools"><kbd>Ctrl K</kbd>Más</button></div>
       <div class="brandrow"><b>${esc(DB.biz.name || "Caja Fácil")}</b>${curShift() ? `<i class="cstat">Caja abierta</i>` : ""}<i class="cstat net ${navigator.onLine ? "" : "off"}" id="net">${navigator.onLine ? "En línea" : "Sin internet"}</i><span>${esc((me() || {}).name || "")}</span></div>
       <div class="fkeys"><button class="fk fun" data-a="tools" title="Todas las funciones (Ctrl K)">${svg("mas")}<span>Funciones</span><kbd>Ctrl K</kbd></button>
@@ -29,7 +30,7 @@ VIEWS.venta = function viewSale(v) {
   <div class="cartbar" id="cartbar" hidden></div>`;
   paintSale(); focusQ();
 };
-function paintSale() { if (typeof topBar === "function") topBar(); if (ui.tab !== "venta" || !$("#grid")) return; paintCats(); paintGrid(); paintCart(); }
+function paintSale() { if (typeof topBar === "function") topBar(); if (ui.tab !== "venta" || !$("#grid")) return; paintCats(); paintGrid(); paintCart(); ypPinta(); }
 // Más vendidos (30 días). Se recuerda mientras no cambien las ventas: antes recorría toda la historia en cada pintada.
 // Tras una venta nueva (mismo día, la lista solo creció) suma solo esa venta a la cuenta guardada (antes recorría 30 días).
 let topMemo = { k: "", v: [], m: null, n: 0, day: "", lid: null };
@@ -539,7 +540,7 @@ function paintPay() {
   else if (p.method === "efectivo") body = `<div class="bills"><button class="bill exact" data-a="cashgo" data-v="${due}" data-enter><small>Exacto</small><b class="num">${money(due)}</b><em>Sin vuelto</em></button>${cashOpts(due).map((v) => `<button class="bill ${billCls(v)}" data-a="cashgo" data-v="${v}"><small>${BILLS.includes(v) ? "Billete" : "Paga con"}</small><b class="num">S/ ${v}</b><em class="num">Vuelto ${money(r2(v - due))}</em></button>`).join("")}</div>
       ${p.other ? `<div class="other"><label class="fld"><span>Otro monto</span><input class="inp num big" id="recv" data-in="recv" inputmode="decimal" enterkeyhint="done" placeholder="${due.toFixed(2)}" value="${esc(p.recv)}" ${p.recv === "" ? "autofocus" : ""}></label><div class="vuelto" id="vuelto"></div></div>
       <button class="btn lg" id="payok" data-a="payok">Cobrar en efectivo</button>` : `<button class="link" data-a="payother" style="margin:0 0 6px">Paga con otro monto</button>`}`;
-  else if (p.method === "yape" || p.method === "plin") body = `${payTo(p.method)}<button class="btn lg go ${p.method}" id="payok" data-a="payok">Ya llegó el ${METHODS[p.method]}: cobrar ${money(due)}</button>`;
+  else if (p.method === "yape" || p.method === "plin") { const Y = p.method === "yape" ? ypCobro(due) : { h: "", t: "" }; body = `${Y.t ? "" : payTo(p.method)}${Y.h}<button class="btn lg go ${p.method}" id="payok" data-a="payok"${Y.t ? " data-enter" : ""}>${Y.t || `Ya llegó el ${METHODS[p.method]}: cobrar ${money(due)}`}</button>`; }
   else if (p.method === "credito") body = `${creditBlock()}<button class="btn lg" id="payok" data-a="payok" ${c ? "" : "disabled"}>Anotar ${money(due)} al crédito</button>`;
   else body = `<label class="fld"><span>${p.method === "tarjeta" ? "Pasa la tarjeta en tu POS. N° de operación (opcional)" : p.method === "bcp" ? "Cobra con BCP. N° de operación (opcional)" : p.method === "culqi" ? "Cobra con Culqi (enlace, QR o POS). N° de operación (opcional)" : "N° de operación de la transferencia (opcional)"}</span><input class="inp" id="pref" value="${esc(p.ref)}" placeholder="Ej: 004512" autocomplete="off" autofocus></label>
       <button class="btn lg${p.method === "culqi" || p.method === "bcp" ? " go " + p.method : ""}" id="payok" data-a="payok">Cobrar ${money(due)} con ${p.method === "culqi" || p.method === "bcp" ? METHODS[p.method] : METHODS[p.method].toLowerCase()}</button>`;
@@ -616,6 +617,7 @@ function confirmPay() {
   const ref = p.ref || "";
   const go2 = () => {
     const s = finalizeSale(pays, given, { ref });
+    if (p.yp && pays.some((x) => x.m === "yape")) ypUsa(p.yp, s); // 63-yape
     beep(true); closeModal(); ui.done = s.id; ui.doneTk = DB.cart; ui.doneN = DB.cart.items.length; ui.q = ""; const qi = $("#q"); if (qi) qi.value = "";
     if (!DESK()) document.body.classList.add("cart-open");
     paintSale(); paintNav();

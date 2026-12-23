@@ -166,15 +166,17 @@ function pmChgUI(s, fromSale) {
     <p class="muted sm" style="margin-top:10px">La caja se acomoda sola: ${cur === "efectivo" ? "ese monto ya no se cuenta como efectivo del cajón" : "el monto pasa al medio que elijas"}.</p>
     <div class="btns"><button class="btn sec" data-a="${fromSale ? "seercpt" : "sale"}" data-id="${s.id}">Volver</button></div>`);
 }
+function pmChgDo(s, m, sup) {
+  const de = paysOf(s)[0].m; s.pays = [{ m, amt: s.total }];
+  if (m === "efectivo") { s.recv = s.total; s.change = 0; } else { s.recv = 0; s.change = 0; }
+  s.pmChg = (s.pmChg || []).concat({ t: Date.now(), de, a: m, u: (me() || {}).name, by: sup.name });
+  log("Medio de pago cambiado", `${docShort(s)} ${money(s.total)} · ${METHODS[de]} → ${METHODS[m]}${sup.id !== ui.user ? " · autorizó " + sup.name : ""}`);
+  save(s.date);
+}
 act({
   pmchg: (el) => { const s = saleById(el.dataset.id); if (s && !REM) pmChgUI(s, !!el.dataset.f); },
   pmchgok: (el) => { const s = saleById(el.dataset.id), m = el.dataset.m; if (!s || !PM_CH.includes(m)) return; const why = pmChgWhy(s); if (why) return toast(why, true);
-    need("anular", (sup) => { const de = paysOf(s)[0].m;
-      s.pays = [{ m, amt: s.total }];
-      if (m === "efectivo") { s.recv = s.total; s.change = 0; } else { s.recv = 0; s.change = 0; }
-      s.pmChg = (s.pmChg || []).concat({ t: Date.now(), de, a: m, u: (me() || {}).name, by: sup.name });
-      log("Medio de pago cambiado", `${docShort(s)} ${money(s.total)} · ${METHODS[de]} → ${METHODS[m]}${sup.id !== ui.user ? " · autorizó " + sup.name : ""}`);
-      save(s.date); toast(`Listo: ahora dice ${METHODS[m]}`); render(); showReceipt(s, !!el.dataset.f); }, "Cambiar medio de pago " + docShort(s)); },
+    need("anular", (sup) => { pmChgDo(s, m, sup); toast(`Listo: ahora dice ${METHODS[m]}`); render(); showReceipt(s, !!el.dataset.f); }, "Cambiar medio de pago " + docShort(s)); },
 });
 act({
   vtab: (el) => { ui.vtab = el.dataset.t; render(); },
