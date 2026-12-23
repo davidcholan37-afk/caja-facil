@@ -468,7 +468,7 @@ function startPay(method, split) {
 function openPay(method, split) {
   ui.pay = { method: METHODS[method] && method !== "puntos" ? method : "efectivo", recv: "", split: !!split, parts: [], ref: "", pts: 0 };
   document.body.classList.remove("cart-open");
-  paintPay();
+  paintPay(); ypYa(); if (!ui.pay || !modalOpen()) return; // 63-yape: ya había llegado ese Yape
   // «*Maria» con productos: se anota al crédito sin tocar nada más (fiarAhora). Vale solo un momento, así no se dispara después.
   const auto = ui.fiarYa && Date.now() - ui.fiarYa < 60000; ui.fiarYa = 0;
   if (auto && ui.pay.method === "credito" && !split && cli(DB.cart.client)) confirmPay();
@@ -928,7 +928,7 @@ act({
   },
   tkmdoc: (el) => { closeModal(); A.doc(el); },
   tknew: () => { if (!DB.cart.items.length) { toast("Este ticket ya está vacío: úsalo"); return; } newTicketNow(); paintSale(); focusQ(); toast("Ticket nuevo. El anterior quedó en espera"); },
-  tk: (el) => { const i = +el.dataset.i; if (i === DB.cur) return; DB.cur = i; ui.sel = null; saveCart(); paintSale(); focusQ(); },
+  tk: (el) => { const i = +el.dataset.i; if (i === DB.cur) return; DB.cur = i; ui.sel = null; saveCart(); paintSale(); focusQ(); if (DB.cart.yw && DB.cart.items.length) startPay("yape"); }, // esperaba su Yape: directo al cobro
   tkname: () => promptBox({ title: "Nombre del ticket", text: "Ayuda a reconocerlo cuando hay varios en espera. Ej: señora de azul.", label: "Nombre", value: DB.cart.name, max: 24 }, (v) => { DB.cart.name = v; save(); paintSale(); }),
   cat: (el) => { ui.cat = el.dataset.c; paintCats(); paintGrid(); focusQ(); },
   opencart: () => document.body.classList.add("cart-open"),

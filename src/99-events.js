@@ -215,6 +215,11 @@ document.addEventListener("keydown", (e) => {
     e.preventDefault(); ui.pay.other = true; ui.pay.recv = e.key; paintPay();
     const i = $("#recv"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } return;
   }
+  // Cobro con Yape y el cliente demora: al pasar el siguiente producto (lector o código), esta cuenta queda en espera sola y se atiende
+  // al que sigue (David, 22 dic 2026: «que sea rápido, no poner muchos botones»; 63-yape).
+  if (open && ui.mk === "pay" && ui.pay && !ui.pay.split && ui.pay.method === "yape" && !field && !e.ctrlKey && !e.metaKey && !e.altKey && /^\d$/.test(e.key)) {
+    e.preventDefault(); A.yppend(); const q = $("#q"); if (q) { q.focus(); q.value = e.key; q.dispatchEvent(new Event("input", { bubbles: true })); } return;
+  }
   const FM = { F2: "efectivo", F8: "yape", F9: "efectivo", F10: "yape" }; // F9 efectivo y F10 Yape (pedido de David, 3 dic 2026; F2 y F8 siguen igual)
   if (FM[e.key]) {
     e.preventDefault();

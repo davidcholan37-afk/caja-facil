@@ -1,7 +1,7 @@
 /* ===================== 63 · YAPES POR ASIGNAR: el aviso de Yape llega a la caja y espera su venta (PRUEBA) ===================== */
 // David, 22 dic 2026: «si hay mucha gente y yapean pero no está el producto en el sistema, ¿cómo hacemos?». Cada Yape que llega queda
 // en `DB.yps` = [{id, t, date, amt, name, code, st, sale}] esperando su venta (st "" = espera, "ok" = ya tiene venta, "no" = no era
-// una venta). Etapa 1: la caja avisa y propone; nunca cobra sola, siempre confirma el cajero. Los Yapes entran por `yapeLlega` (hoy
+// una venta). Se cobra sola solo si no hay duda (ver `ypSolo`); si no, elige el cajero. Los Yapes entran por `yapeLlega` (hoy
 // solo en la prueba; después, desde una app en el celular Android de la tienda que lee el aviso). Sin Yapes esperando no se ve nada.
 const yps = () => DB.yps || (DB.yps = []);
 const ypEspera = (k) => yps().filter((y) => !y.st && (!k || y.date === k));
@@ -25,7 +25,7 @@ function yapeLlega(d) {
   const s = DB.sales.slice(-60).reverse().find((v) => !v.void && !v.yp && Math.abs(t - v.t) < 6e5 && paysOf(v).some((p) => p.m === "yape" && Math.abs(p.amt - y.amt) < 0.005));
   if (s) { y.st = "ok"; y.sale = s.id; s.yp = y.id; }
   yps().push(y); const viejo = addD(dkey(), -7); DB.yps = yps().filter((x) => x.date >= viejo);
-  save(y.date); if (!s) beep(true); ypPinta(); return y;
+  save(y.date); if (!s && !ypSolo(y)) beep(true); ypPinta(); return y;
 }
 function ypUsa(id, s) { const y = yps().find((x) => x.id === id); if (!y || y.st) return; y.st = "ok"; y.sale = s.id; s.yp = y.id; save(s.date); }
 // Una venta de hoy en efectivo con el mismo monto y casi a la misma hora: seguro el cajero apretó Efectivo y era este Yape.
@@ -33,9 +33,10 @@ const ypEraEfectivo = (y) => DB.sales.slice(-80).reverse().find((s) => s.date ==
 
 /* ---------- en Vender: la lista de los que esperan ---------- */
 function ypTrayHtml() {
-  const L = ypEspera().sort((a, b) => b.t - a.t); if (!L.length || !can("cobrar")) return "";
+  const L = ypEspera().sort((a, b) => b.t - a.t), o = ui.ypOk, listo = o ? `<div class="ypt ypok"><button class="ypr" data-a="sale" data-id="${o.s}"><i aria-hidden="true">✓</i><span><b>${esc(o.nom)} pagado</b><small>${esc(o.y)}</small></span><b class="num">${money(o.a)}</b></button></div>` : "";
+  if (!L.length || !can("cobrar")) return listo;
   const tot = cartLines().length ? cartTotals().total : 0, si = tot ? ypMonto(tot) : [], tk = new Map(L.filter((y) => !si.includes(y)).map((y) => [y, ypTks(y)[0]]).filter((x) => x[1])), ord = si.concat([...tk.keys()], L.filter((y) => !si.includes(y) && !tk.has(y))), max = innerHeight < 700 ? 2 : 3, busca = !!String(ui.q || "").trim();
-  return `<div class="ypt"><button class="yph" data-a="yplista"><i class="pmi m-yape" aria-hidden="true"></i><b>${L.length === 1 ? "1 Yape por asignar" : `${L.length} Yapes por asignar`}</b><span class="num">${money(r2(L.reduce((a, y) => a + y.amt, 0)))}</span></button>${busca ? "" : ord.slice(0, max).map((y) => `<button class="ypr${si.includes(y) || tk.has(y) ? " si" : ""}" data-a="ypabre" data-id="${y.id}"><span><b>${esc(ypNom(y))}</b><small>${si.includes(y) ? "Es el monto de este ticket" : tk.has(y) ? `Es el ${esc(ticketLabel(tk.get(y)))}, en espera` : hhmm(y.t)}</small></span><b class="num">${money(y.amt)}</b>${si.includes(y) ? `<kbd>F10</kbd>` : tk.has(y) ? `<kbd>Cobrar</kbd>` : ""}</button>`).join("")}</div>`;
+  return `${listo}<div class="ypt"><button class="yph" data-a="yplista"><i class="pmi m-yape" aria-hidden="true"></i><b>${L.length === 1 ? "1 Yape por asignar" : `${L.length} Yapes por asignar`}</b><span class="num">${money(r2(L.reduce((a, y) => a + y.amt, 0)))}</span></button>${busca ? "" : ord.slice(0, max).map((y) => `<button class="ypr${si.includes(y) || tk.has(y) ? " si" : ""}" data-a="ypabre" data-id="${y.id}"><span><b>${esc(ypNom(y))}</b><small>${si.includes(y) ? "Es el monto de este ticket" : tk.has(y) ? `Es el ${esc(ticketLabel(tk.get(y)))}, en espera` : hhmm(y.t)}</small></span><b class="num">${money(y.amt)}</b>${si.includes(y) ? `<kbd>F10</kbd>` : tk.has(y) ? `<kbd>Cobrar</kbd>` : ""}</button>`).join("")}</div>`;
 }
 function ypPinta() {
   const el = $("#yptray"); if (el) { const h = ypTrayHtml(); if (el._h !== h) { el._h = h; el.innerHTML = h; } if (ui.tab === "venta") paintTickets(); }
@@ -44,7 +45,7 @@ function ypPinta() {
 }
 // En el cobro con Yape: si ya llegó uno de ese monto lo dice (y con dos iguales, se elige de quién es). Si no, el botón de siempre.
 function ypCobro(due) {
-  const L = ypMonto(due), p = ui.pay; if (!L.length) { p.yp = ""; return { h: `<button class="yppd" data-a="yppend"><b>El cliente demora: dejarlo pendiente</b><small>Atiende a otro y vuelve cuando llegue su Yape</small><kbd>F5</kbd></button>`, t: "" }; }
+  const L = ypMonto(due), p = ui.pay; if (!L.length) { p.yp = ""; return { h: `<p class="ypw">Esperando el Yape…<small>¿Demora? Pasa el siguiente producto y esta cuenta queda pendiente</small></p>`, t: "" }; }
   if (!L.some((y) => y.id === p.yp)) p.yp = L[0].id;
   const y = L.find((x) => x.id === p.yp);
   return { h: `<div class="ypll"><span>${L.length > 1 ? `Llegaron ${L.length} Yapes de ${money(due)}. ¿De quién es?` : "Llegó el Yape"}</span>${L.slice(0, 4).map((x) => `<button class="${x.id === p.yp ? "on" : ""}" data-a="ypelige" data-id="${x.id}" aria-pressed="${x.id === p.yp}"><b>${esc(ypNom(x))}</b><small>${hhmm(x.t)}${x.code ? ` · código ${esc(x.code)}` : ""}</small></button>`).join("")}</div>`, t: `Cobrar ${money(due)} con el Yape de ${esc(ypNom(y).split(" ")[0])}` };
@@ -74,15 +75,37 @@ function ypListaUI(k) {
   openModal(`<h2>Yapes por asignar</h2><p class="muted" style="margin-bottom:10px">Entraron a Yape pero todavía no tienen su venta.</p><div class="ypl">${L.map((y) => `<button class="ypr" data-a="ypabre" data-id="${y.id}"><span><b>${esc(ypNom(y))}</b><small>${y.date === dkey() ? "" : dmy(y.date) + " · "}${hhmm(y.t)}</small></span><b class="num">${money(y.amt)}</b></button>`).join("")}</div>
     <div class="btns h"><button class="btn sec" data-a="close">Cerrar</button><button class="btn" data-a="yptodos" data-k="${k || ""}">Vender ${L.length === 1 ? "por monto" : `los ${L.length} por monto`} · ${money(r2(L.reduce((a, y) => a + y.amt, 0)))}</button></div>`);
 }
-// Cobra un ticket en espera con su Yape y vuelve al que se estaba atendiendo, tal como estaba.
-function ypCobraTk(y, t) {
-  const vuelve = DB.cart, i = DB.tickets.indexOf(t); if (i < 0) return;
-  DB.cur = i; const mal = stockFalta(t) || docCheck(); if (mal) { ui.sel = null; saveCart(); closeModal(); paintSale(); beep(false); return toast(mal, true); } // se queda en ese ticket para corregirlo
+// Cobra un ticket en espera con su Yape y vuelve al que se estaba atendiendo, tal como estaba. `solo` = lo hizo la caja sin que nadie
+// toque nada: no cierra la ventana abierta ni mueve el cursor, y avisa en la lista de Yapes.
+function ypCobraTk(y, t, solo) {
+  const vuelve = DB.cart, sel = ui.sel, i = DB.tickets.indexOf(t); if (i < 0) return false;
+  DB.cur = i; const mal = stockFalta(t) || docCheck();
+  if (mal) { if (solo) { DB.cur = DB.tickets.indexOf(vuelve); return false; } ui.sel = null; saveCart(); closeModal(); paintSale(); beep(false); toast(mal, true); return false; } // se queda en ese ticket para corregirlo
   if (can("caja") && !curShift()) autoShift();
   const nom = ticketLabel(t), s = finalizeSale([{ m: "yape", amt: cartTotals().total }], 0), k = DB.tickets.indexOf(vuelve);
-  if (k >= 0 && vuelve !== DB.cart) { DB.tickets = DB.tickets.filter((x) => x !== DB.cart); DB.cur = DB.tickets.indexOf(vuelve); }
-  ypUsa(y.id, s); saveCart(); closeModal(); beep(true); paintSale(); paintNav(); focusQ(); toast(`${nom} cobrado con el Yape de ${ypNom(y)}`);
-  if (DB.cfg.autoPrint) printHtml(receiptHtml(s));
+  if (k >= 0 && vuelve !== DB.cart) { DB.tickets = DB.tickets.filter((x) => x !== DB.cart); DB.cur = DB.tickets.indexOf(vuelve); ui.sel = sel; }
+  ypUsa(y.id, s); saveCart(); beep(true); ypListo(nom, y, s);
+  if (!solo) { closeModal(); paintSale(); focusQ(); } else if (vuelve === t && ui.tab === "venta") paintSale(); else ypPinta();
+  paintNav(); if (DB.cfg.autoPrint) printHtml(receiptHtml(s)); return true;
+}
+// «✓ Ticket 1 pagado · Juan» en la lista de Yapes por 15 segundos, para entregar la bolsa.
+function ypListo(nom, y, s) { ui.ypOk = { nom, y: ypNom(y), a: y.amt, s: s.id }; clearTimeout(ypListo.t); ypListo.t = setTimeout(() => { ui.ypOk = null; ypPinta(); }, 15000); }
+/* Un solo botón (David, 22 dic 2026: «quiero que sea rápido, no poner muchos botones»). El cajero aprieta Yape y ya: si el ticket pidió
+   Yape (cobro abierto o en espera con `yw`) y llega uno de ese monto exacto, la caja lo cobra sola. Solo cuando no hay duda: un único
+   ticket y un único Yape con ese monto. Con dos iguales, o si nadie apretó Yape, espera a que el cajero elija. */
+// El Yape ya había llegado (hasta 10 minutos antes) cuando el cajero aprieta Yape: también se cobra de una vez.
+function ypYa() {
+  if (DB.cfg.ypMano || REM || !ui.pay || ui.pay.split || ui.pay.method !== "yape" || ui.pay.pts) return;
+  const L = ypMonto(payDue()); if (L.length !== 1 || Date.now() - L[0].t > 6e5 || ypTks(L[0]).some((t) => t.yw)) return;
+  ui.pay.yp = L[0].id; confirmPay();
+}
+function ypSolo(y) {
+  if (DB.cfg.ypMano || !can("cobrar") || REM) return false;
+  const pide = ui.mk === "pay" && modalOpen() && ui.pay && !ui.pay.split && ui.pay.method === "yape" && !ui.pay.pts, igual = (t) => Math.abs(ticketTotal(t) - y.amt) < 0.005;
+  const L = DB.tickets.filter((t) => t.items.length && igual(t) && (t.yw || (pide && t === DB.cart)));
+  if (L.length !== 1 || ypMonto(y.amt).length !== 1) return false;
+  if (pide && L[0] === DB.cart) { ui.pay.yp = y.id; confirmPay(); return !modalOpen(); }
+  return ypCobraTk(y, L[0], true);
 }
 const ypEl = () => yps().find((y) => y.id === ui.yp && !y.st);
 act({
@@ -90,7 +113,7 @@ act({
   yprev: (el) => ypListaUI(el.dataset.k),
   ypabre: (el) => ypAbre(el.dataset.id),
   ypelige: (el) => { ui.pay.yp = el.dataset.id; paintPay(); },
-  yppend: () => { if (!DB.cart.items.length) return; const t = DB.cart, n = ticketLabel(t); closeModal(); t.yw = Date.now(); newTicketNow(); ui.done = null; paintSale(); focusQ(); toast(`${n} espera su Yape. Atiende al siguiente`); },
+  yppend: () => { if (!DB.cart.items.length) return; const t = DB.cart; closeModal(); t.yw = t.yw || Date.now(); newTicketNow(); ui.done = null; paintSale(); focusQ(); },
   ypcobtk: (el) => { const y = ypEl(), t = DB.tickets.find((x) => x.n === +el.dataset.n && y && ypTks(y).includes(x)); if (y && t) need("cobrar", () => ypCobraTk(y, t), "Cobrar esta venta"); },
   ypcobra: () => { const y = ypEl(); if (!y) return; closeModal(); startPay("yape"); if (ui.pay) { ui.pay.yp = y.id; paintPay(); } },
   ypparte: () => { const y = ypEl(); if (!y) return; closeModal(); startPay("yape", true); if (ui.pay && ui.pay.split) { ui.pay.parts = [{ m: "yape", amt: y.amt }]; ui.pay.yp = y.id; paintPay(); } },
