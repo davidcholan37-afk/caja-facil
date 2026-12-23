@@ -4090,13 +4090,18 @@ const hjCaja = () => DB.shifts.find((s) => s.id === ui.hj.sh);
 // Hasta qué minuto lo vendido es de la tarde: el corte de la noche o, si el total de la tarde se anotó después (7:15), esa hora.
 // Sin esto, lo vendido de 7:00 a 7:15 quedaba en la noche y la hoja de la tarde lo sumaba otra vez (Codex, 23 dic 2026).
 const hjCorteT = () => ui.hj.rows.v.reduce((a, x) => { const m = hjMonto(x) > 0 && hjTurno(x) === "T" ? hjHora(x.h) : null; return m != null && m >= a ? m + 1 : a; }, hjNoche() * 60);
+// Ventas y movimientos del día de la hoja, y su Yape. La noche termina en la madrugada: lo de 12 a 5 a. m. es del día en que se abrió
+// esa caja, no del día del calendario.
+function hjDia(k) {
+  const sig = addD(k, 1), dia = new Map(DB.shifts.map((s) => [s.id, s.d0])), madr = (x) => new Date(x.t).getHours() < 5;
+  const del = (x) => (x.date === k ? !(madr(x) && dia.get(x.shift) < k) : x.date === sig && madr(x) && dia.get(x.shift) === k);
+  const sales = DB.sales.filter((s) => !s.void && del(s)), mv = DB.moves.filter(del);
+  return { sales, mv, yape: r2((sumPays(sales).yape || 0) + mv.reduce((a, m) => a + (m.type === "yape" ? m.amount : 0), 0)) };
+}
 // Lo que ya tiene la caja ese día (no cambia mientras se escribe): se recuerda por `DBV`.
 function hjBase() {
   const H = ui.hj, corte = hjCorteT(), key = DBV + "|" + H.k + "|" + H.sh + "|" + corte; if (H._b && H._b.key === key) return H._b;
-  // La noche termina en la madrugada: lo vendido de 12 a 5 a. m. es del día en que se abrió esa caja, no del día del calendario.
-  const sig = addD(H.k, 1), dia = new Map(DB.shifts.map((s) => [s.id, s.d0])), madr = (x) => new Date(x.t).getHours() < 5;
-  const del = (x) => (x.date === H.k ? !(madr(x) && dia.get(x.shift) < H.k) : x.date === sig && madr(x) && dia.get(x.shift) === H.k);
-  const sh = hjCaja(), T = dayTotals(H.k), sales = DB.sales.filter((s) => (s.date === H.k || s.date === sig) && !s.void && del(s)), mv = DB.moves.filter((m) => (m.date === H.k || m.date === sig) && del(m));
+  const sh = hjCaja(), { sales, mv, yape } = hjDia(H.k);
   // s = del turno, man = de la mañana, mia = de esta caja (en la tarde, desde que abrió), otra = del turno en otra caja; de eso, E = en efectivo e Y = con Yape.
   const cero = () => ({ n: 0, y: 0, s: 0, man: 0, mia: 0, otra: 0, E: { s: 0, man: 0, mia: 0, otra: 0 }, Y: { s: 0, man: 0, mia: 0, otra: 0 } }), ya = { T: cero(), N: cero() };
   const pon = (x, a, ef, yp, q) => {
@@ -4108,7 +4113,7 @@ function hjBase() {
   const pag = (s, f) => r2(paysOf(s).reduce((x, p) => x + (f(p.m) ? p.amt : 0), 0));
   sales.forEach((s) => pon(s, pag(s, (m) => m !== "credito" && m !== "puntos"), pag(s, (m) => m === "efectivo"), pag(s, (m) => m === "yape"), "n"));
   mv.forEach((m) => { if (m.type === "yape") pon(m, m.amount, 0, m.amount, "y"); }); // «Anotar Yapes» también es venta del turno (Codex, 23 dic 2026)
-  return (H._b = { key, sh, lin: cuentaCaja(sh), exp: shiftSummary(sh).expected, yape: T.yapeAll, ya, sales, sm: DB.sm.filter((x) => x.date === H.k && x.type !== "deuda"), mv });
+  return (H._b = { key, sh, lin: cuentaCaja(sh), exp: shiftSummary(sh).expected, yape, ya, sales, sm: DB.sm.filter((x) => x.date === H.k && x.type !== "deuda"), mv });
 }
 // Ventas de un turno: lo escrito, lo que ya tiene la caja y cuánto se va a sumar. Si la caja ya tiene ventas de ese turno hay que
 // decir si la hoja es el total (se suma solo lo que falta) o son ventas aparte (se suma todo): nunca se decide solo. Si hubo ventas
@@ -4389,7 +4394,7 @@ function hjRegistra() {
 }
 function hojaLista(v) {
   const H = ui.hj, o = H.ok, sh = hjCaja(), S = shiftSummary(sh), exp = S.expected, conT = String(H.cont || "").trim() !== "", diff = sh.t1 ? sh.diff : conT ? r2(num(H.cont) - exp) : null;
-  const yd = String(H.yape || "").trim() !== "" ? r2(num(H.yape) - dayTotals(H.k).yapeAll) : null, P = diff != null && Math.abs(diff) >= 0.05 ? cajaPistas({ diff, yd, k: H.k, sh }) : [];
+  const yd = String(H.yape || "").trim() !== "" ? r2(num(H.yape) - hjDia(H.k).yape) : null, P = diff != null && Math.abs(diff) >= 0.05 ? cajaPistas({ diff, yd, k: H.k, sh }) : [];
   const ln = (t, a) => (a ? `<div class="hjk"><span>${t}</span><b class="num">${money(a)}</b></div>` : "");
   v.innerHTML = `<section class="cj hj"><header class="cjh"><button class="cjb" data-a="hjback">‹ Caja</button><h1>Hoja del día</h1><span class="hjd">${esc(fmtDate(H.k))} · ${dmy(H.k)}</span></header>
     <div class="hjokv"><div class="hjoki"><i>✓</i><div><h2>Hoja registrada</h2><p>${o.n === 1 ? "1 anotación" : `${o.n} anotaciones`} en la caja de ${esc(sh.un)}${o.nuevos.p ? ` · ${o.nuevos.p} ${o.nuevos.p === 1 ? "proveedor nuevo" : "proveedores nuevos"}` : ""}${o.nuevos.f ? ` · ${o.nuevos.f} ${o.nuevos.f === 1 ? "cliente nuevo" : "clientes nuevos"}` : ""}</p></div></div>
