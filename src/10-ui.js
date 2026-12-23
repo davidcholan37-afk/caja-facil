@@ -260,6 +260,7 @@ function printHtml(html, kind = "ticket") {
 
 /* ---------- íconos ---------- */
 const IC = {
+  ger: '<path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/><path d="m14.5 6.5 2 2 4-4.5"/>',
   venta: '<path d="M6 7h13l-1.5 8H8zM6 7 5 3H2"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>',
   ventas: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>',
   prod: '<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>',
@@ -297,7 +298,7 @@ const IC = {
 const svg = (k, cls = "") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[k] || ""}</svg>`;
 
 /* ---------- navegación ---------- */
-const TABS = [["venta", "Vender", null], ["ventas", "Ventas", null], ["prod", "Productos", null], ["cli", "Clientes", null], ["prov", "Proveedores", "caja"], ["pers", "Personal", "personal"], ["caja", "Caja", "caja"], ["rep", "Reportes", "reportes"], ["aj", "Ajustes", "ajustes"]];
+const TABS = [["venta", "Vender", null], ["ventas", "Ventas", null], ["prod", "Productos", null], ["cli", "Clientes", null], ["prov", "Proveedores", "caja"], ["pers", "Personal", "personal"], ["caja", "Caja", "caja"], ["rep", "Reportes", "reportes"], ["ger", "Gerente", "gerente"], ["aj", "Ajustes", "ajustes"]];
 const TAB_GRUPO = { prod: 1, caja: 1 }; // en el menú de la izquierda: línea antes de cada grupo
 const tabOk = (t) => { const x = TABS.find((y) => y[0] === t); return x && (!x[2] || can(x[2])) && !(REM && REM_TABS_NO[t]); };
 function paintNav() {
@@ -401,7 +402,7 @@ act({ menu: mainMenu, mnufull: () => { closeModal(); A.fulltoggle(); }, mnutheme
   window.open("numeros/", "_blank", desk ? `noopener,left=0,top=0,width=${sc.availWidth || 1024},height=${sc.availHeight || 768}` : "noopener");
 } });
 function moreMenu() {
-  const items = [["cli", "Clientes"], ["prov", "Proveedores", "caja"], ["rep", "Reportes", "reportes"], ["aj", "Ajustes", "ajustes"]].filter((x) => !x[2] || can(x[2]));
+  const items = [["cli", "Clientes"], ["prov", "Proveedores", "caja"], ["rep", "Reportes", "reportes"], ["ger", "Gerente", "gerente"], ["aj", "Ajustes", "ajustes"]].filter((x) => !x[2] || can(x[2]));
   openModal(`<h2>Más opciones</h2><div class="menu">${items.map(([t, l]) => `<button class="mi" data-a="tab" data-t="${t}"><span class="ic">${svg(t)}</span>${l}</button>`).join("")}
     ${can("costos") ? `<button class="mi" data-a="numeros"><span class="ic">${svg("num")}</span>Mis números</button>` : ""}
     <button class="mi" data-a="theme"><span class="ic">${svg("moon")}</span>${document.documentElement.dataset.theme === "dark" ? "Tema claro" : "Tema oscuro"}</button>

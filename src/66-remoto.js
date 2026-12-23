@@ -9,7 +9,7 @@ const REM_KEY = "cf-remoto"; // sessionStorage: { neg, sid, name } de la caja qu
 // así al volver a abrir entra directo a manejar su caja (pedido de David, 25 oct 2026).
 const REM_FIJO = "cf-remoto-fijo";
 const remFijoGet = () => { try { return cloudLoad().ver ? JSON.parse(localStorage.getItem(REM_FIJO) || "null") : null; } catch (e) { return null; } };
-const REM_T = ["products", "clients", "supp", "sm", "staff", "stm", "users", "moves", "shifts", "closes", "periods"]; // registros que viajan por su clave (como en la nube)
+const REM_T = ["products", "clients", "supp", "sm", "staff", "stm", "ger", "users", "moves", "shifts", "closes", "periods"]; // registros que viajan por su clave (como en la nube)
 // Caja a distancia (pedido de David, 26 oct 2026: «que aparezca caja… y todas las funciones»): gastos, ingresos, retiros,
 // Yapes anotados, abrir caja, sencillo, cambiar turno, cerrar cajas, cierre del día y del mes viajan como los productos.
 // Al aplicarlos, la caja de la tienda vuelve a calcular lo que debía haber con SUS ventas (siguió vendiendo).
@@ -71,7 +71,7 @@ function remDiff() {
   REM.cfg.forEach((_, p) => { if (!(p in cd)) cu.push(p); });
   return { r, kx: kxOut, log: lg.map((e) => ({ a: e.a, x: e.x, u: e.u })), c, cu, n: r.length + kxOut.length + Object.keys(c).length + cu.length };
 }
-const REM_NOM = { products: ["producto", "productos"], clients: ["cliente", "clientes"], supp: ["proveedor", "proveedores"], sm: ["deuda de proveedor", "deudas de proveedor"], staff: ["trabajador", "trabajadores"], stm: ["pago al personal", "pagos al personal"], users: ["usuario", "usuarios"], moves: ["movimiento de caja", "movimientos de caja"], shifts: ["turno de caja", "turnos de caja"], closes: ["cierre del día", "cierres del día"], periods: ["cierre de mes", "cierres de mes"] };
+const REM_NOM = { products: ["producto", "productos"], clients: ["cliente", "clientes"], supp: ["proveedor", "proveedores"], sm: ["deuda de proveedor", "deudas de proveedor"], staff: ["trabajador", "trabajadores"], stm: ["pago al personal", "pagos al personal"], ger: ["decisión de Luis", "decisiones de Luis"], users: ["usuario", "usuarios"], moves: ["movimiento de caja", "movimientos de caja"], shifts: ["turno de caja", "turnos de caja"], closes: ["cierre del día", "cierres del día"], periods: ["cierre de mes", "cierres de mes"] };
 function remResumen(d) {
   const by = {}, partes = [];
   d.r.forEach((x) => { (by[x.t] = by[x.t] || new Set()).add(x.k); });
