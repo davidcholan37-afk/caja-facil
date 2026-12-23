@@ -386,7 +386,7 @@ const FS_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5a1 1 0
 function mainMenu() {
   if (modalOpen() && $("#modal .sheet.mnu")) return closeModal(); // tocar «MENÚ» otra vez lo cierra
   const u = me(), dark = document.documentElement.dataset.theme === "dark";
-  const row = ([id, label]) => `<button class="mk${ui.tab === id ? " on" : ""}${TAB_GRUPO[id] ? " g" : ""}" data-a="tab" data-t="${id}"${ui.tab === id ? ' aria-current="page" autofocus' : ""}><span class="ic">${svg(id)}</span><span>${label}</span></button>`;
+  const row = ([id, label]) => `<button class="mk${ui.tab === id ? " on" : ""}${TAB_GRUPO[id] ? " g" : ""}" data-a="tab" data-t="${id}"${ui.tab === id ? ' aria-current="page" autofocus' : ""}><span class="ic">${svg(id)}</span><span>${label}</span>${id === "ger" && geCuantas() ? `<em class="gr-nn" aria-label="${geCuantas()} por decidir">${geCuantas()}</em>` : ""}</button>`;
   // «Mis números» (numeros/, app aparte vinculada a la caja) va justo después de Reportes y se abre en otra pestaña.
   const num = can("costos") ? `<button class="mk" data-a="numeros"><span class="ic">${svg("num")}</span><span>Mis números</span></button>` : "";
   // «Configurar mi caja» (guía de la primera vez, 72-guia): solo en cajas que la empezaron.

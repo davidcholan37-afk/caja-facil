@@ -8,6 +8,7 @@ const GE_FRESCO = /verdura|fruta|hortaliza|tub[eé]rculo|legumbre/i;
 const geCfg = () => DB.cfg.ger || {};
 const geCfgPon = (k, v) => { DB.cfg.ger = Object.assign({}, DB.cfg.ger, { [k]: v }); };
 const geR10 = (x) => Math.max(0.1, Math.round(x * 10 + 1e-6) / 10);
+const geMs = (x) => (x < 0 ? "−" : "") + money(Math.abs(x)); // con signo delante
 const geM0 = (x) => "S/ " + Math.round(x).toLocaleString("en-US"); // montos calculados: sin céntimos, porque no son exactos
 const geMed = (l) => { if (!l.length) return 0; const a = l.slice().sort((x, y) => x - y), m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
 const geSuma = (a, de = 0, a2 = a.length) => { let s = 0; for (let i = Math.max(0, de); i < a2; i++) s += a[i]; return s; };
@@ -104,7 +105,7 @@ function geDecide(G = geDatos()) {
   const libre = (p) => p && p.on !== false && !p.mk && !p.pack && !geMidiendo(p.id) && !usados.has(p.id);
   const top = [...G.P.values()].map((x) => ({ x, p: prod(x.id), q30: geSuma(x.q, D - 30), r30: geSuma(x.r, D - 30) })).filter((o) => o.p).sort((a, b) => b.r30 - a.r30);
   // resultado de una decisión que ya cumplió su prueba
-  DB.ger.filter((e) => e.st === "si" && e.mide && !e.fin).forEach((e) => { const R = geResultado(e, G); if (R && R.listo) out.push({ id: "fin:" + e.id, k: "fin", pid: e.pid, imp: 0, pri: 1e6, t: R.gan >= 0 ? `${e.nom}: el cambio funcionó` : `${e.nom}: el cambio no funcionó`, why: `Desde el ${dmy(e.d)} ${R.gan >= 0 ? "ganas" : "pierdes"} ${money(Math.abs(R.gan / R.n))} ${R.gan >= 0 ? "más" : "menos"} por día con ${e.nom} que antes, ya descontando si la tienda vendió más o menos.`, ev: [["Vendías al día", geNq(R.q0, R.p)], ["Vendes al día", geNq(R.q1, R.p)], ["Ganabas al día", money(R.g0)], ["Ganas al día", money(R.g1)]], hace: R.gan >= 0 ? `Dejar ${e.nom} a ${money(R.p.price)}.` : `Volver ${e.nom} a ${money(e.de)}, como antes.`, act: R.gan >= 0 ? { fin: e.id } : { fin: e.id, precio: e.de, pid: e.pid } }); });
+  DB.ger.filter((e) => e.st === "si" && e.mide && !e.fin).forEach((e) => { const R = geResultado(e, G); if (R && R.listo) out.push({ id: "fin:" + e.id, k: "fin", pid: e.pid, imp: 0, pri: 1e6, t: R.gan >= 0 ? `${e.nom}: el cambio funcionó` : `${e.nom}: el cambio no funcionó`, why: `Desde el ${dmy(e.d)} ganas ${money(Math.abs(R.gan / R.n))} ${R.gan >= 0 ? "más" : "menos"} por día con ${e.nom} que antes, ya descontando si la tienda vendió más o menos.`, ev: [["Vendías al día", geNq(R.q0, R.p)], ["Vendes al día", geNq(R.q1, R.p)], ["Ganabas al día", geMs(R.g0)], ["Ganas al día", geMs(R.g1)]], hace: R.gan >= 0 ? `Dejar ${e.nom} a ${money(R.p.price)}.` : `Volver ${e.nom} a ${money(e.de)}, como antes.`, act: R.gan >= 0 ? { fin: e.id } : { fin: e.id, precio: e.de, pid: e.pid } }); });
   // vende perdiendo
   top.forEach(({ x, p, q30 }) => {
     if (!libre(p) || !(+p.cost > 0) || q30 < 3 || ofertaOf(p) || p.mayor) return; const pr = +p.price; if (pr > p.cost) return;
@@ -259,13 +260,14 @@ function grEstado(e, G) {
 }
 function grRes(G) {
   const L = DB.ger.filter((e) => e.st !== "luego").sort((a, b) => b.t - a.t).slice(0, 80); if (!L.length) return `<div class="gr-v"><h2>Todavía no has decidido nada</h2><p>Cuando apruebes un cambio de precio o una oferta, aquí te cuento cuánto ganaste o perdiste con eso, medido 7 días.</p></div>`;
-  return `<div class="gr-t c-re"><div class="gr-th"><span>Decisión</span><span>Quién</span><span>Ganaste con eso</span><span>Cómo va</span><span></span></div>${L.map((e) => { const [g, t, c] = grEstado(e, G), des = e.st === "si" && !e.des && !e.fin && (e.de != null || e.of); return `<div class="gr-tr"><span><b>${esc(e.nom)}</b><small>${dmy(e.d).slice(0, 5)}${e.de != null && e.a != null ? ` · ${money(e.de)} → ${money(e.a)}` : ""}</small></span><span>${esc(e.un || "")}</span><span class="num ${c || ""}">${g}</span><span>${t}</span><span>${des ? `<button class="gr-b ch" data-a="grdes" data-id="${esc(e.id)}">Deshacer</button>` : ""}</span></div>`; }).join("")}</div>`;
+  return `<div class="gr-t c-re"><div class="gr-th"><span>Decisión</span><span>Quién</span><span>Ganaste con eso</span><span>Cómo va</span><span></span></div>${L.map((e) => { const [g, t, c] = grEstado(e, G), des = e.st === "si" && !e.des && !e.fin && (e.de != null || e.of); return `<div class="gr-tr ${e.pid ? "" : "tx"}"><span><b>${esc(e.nom)}</b><small>${dmy(e.d).slice(0, 5)}${e.de != null && e.a != null ? ` · ${money(e.de)} → ${money(e.a)}` : ""}</small></span><span>${esc(e.un || "")}</span><span class="num ${c || ""}">${g}</span><span>${t}</span><span>${des ? `<button class="gr-b ch" data-a="grdes" data-id="${esc(e.id)}">Deshacer</button>` : ""}</span></div>`; }).join("")}</div>`;
 }
 const grGanado = (G) => r2(DB.ger.reduce((a, e) => a + (e.st === "si" && e.fin && !e.fin.v ? e.fin.g : 0), 0));
 VIEWS.ger = function viewGer(v) {
   const U = grUI(), G = geDatos();
   if (G.n < 7) { v.innerHTML = `<div class="gr"><div class="ph"><h1>Luis, gerente</h1></div><div class="gr-v"><h2>Estoy aprendiendo de tu tienda</h2><p>Llevo ${G.n} ${G.n === 1 ? "día" : "días"} de ventas. Con 7 días empiezo a darte consejos y con 3 semanas ya puedo decirte cuánto le atino.</p></div></div>`; return; }
   const F = gePronostico(G), n = grLista(G, F).length, gan = grGanado(G), cuerpo = U.tab === "compra" ? grCompra(G) : U.tab === "pron" ? grPron(F) : U.tab === "res" ? grRes(G) : grDec(G, F);
+  ui.geN = { k: dkey(), n };
   v.innerHTML = `<div class="gr"><div class="ph"><h1>Luis, gerente</h1><span class="gr-su">Estudié ${nf0(geSuma(G.tk))} ventas de ${Math.round((G.D - G.pri) / 7)} semanas</span><button class="btn sm sec" data-a="grvoz">Escuchar</button></div>
     <div class="seg tabs2" role="tablist">${GR_TABS.map(([k, t]) => `<button role="tab" aria-selected="${U.tab === k}" class="${U.tab === k ? "on" : ""}" data-a="grtab" data-t="${k}">${t}${k === "dec" && n ? ` <em class="gr-nn">${n}</em>` : ""}</button>`).join("")}</div>
     <div class="pvsum gr-sum"><div class="card pvs"><small>Mañana se vendería</small><b class="num">${geM0((F.m.v))}</b></div><div class="card pvs"><small>Le atino en</small><b class="num">${F.T.acierto == null ? "aún no sé" : Math.round(F.T.acierto * 100) + " %"}</b></div><div class="card pvs ${n ? "big" : ""}"><small>Por decidir</small><b class="num">${n}</b></div><div class="card pvs"><small>Ganado con Luis</small><b class="num">${money(gan)}</b></div></div>
@@ -285,7 +287,7 @@ function grAprueba(d) {
   if (x.oferta && p) { e.de = p.price; e.a = x.oferta; e.of = 1; p.oferta = { p: x.oferta, hasta: x.hasta || "" }; log("Precio de oferta", `${p.name}: ${money(x.oferta)}${x.hasta ? " hasta " + dmy(x.hasta) : ""} (Luis)`); dice.push(`${p.name} está en oferta a ${money(x.oferta)}`); }
   if (x.afiche && p) { e.vit = grAfiche({ tpl: "oferta", st: "super", pid: p.id, price: x.oferta || 0, h: x.hasta || "" }); if (e.vit) dice.push("puse el afiche"); }
   if (x.lista) { e.vit = grAfiche({ tpl: "lista", st: "super", title: "Llévalos juntos", h: x.hasta || "", rows: x.lista.map((id) => { const q = prod(id); return { pid: id, name: q ? q.name : "", price: 0 }; }) }); dice.push(e.vit ? "Puse el afiche en la vitrina" : "La vitrina está llena: borra un afiche y vuelve a probar"); }
-  if (x.costos) { let n = 0; $$("[data-gc]").forEach((i) => { const q = prod(i.dataset.gc), c = num(i.value); if (q && c > 0) { q.cost = r2(c); n++; } }); if (!n) return toast("Escribe al menos un costo"); log("Costos anotados", `${n} ${n === 1 ? "producto" : "productos"} (Luis)`); dice.push(`Guardé ${n} ${n === 1 ? "costo" : "costos"}`); e.st = "no"; e.hasta = dkey(); }
+  if (x.costos) { let n = 0; $$("[data-gc]").forEach((i) => { const q = prod(i.dataset.gc), c = num(i.value); if (q && c > 0) { q.cost = r2(c); n++; } }); if (!n) return toast("Escribe al menos un costo"); log("Costos anotados", `${n} ${n === 1 ? "producto" : "productos"} (Luis)`); dice.push(`Guardé ${n} ${n === 1 ? "costo" : "costos"}`); e.st = "hecho"; }
   if (x.mide && p) { e.mide = 1; e.b = geBase(p.id); }
   geGuarda(e); log("Decisión aprobada", d.t); save(); geMemo = null; grUI().sel = "";
   if (x.ir) return go(x.ir); render(); toast(dice.length ? dice.join(" y ") + "." : "Anotado");
@@ -319,3 +321,8 @@ document.addEventListener("input", (e) => {
   else if (D.gq || D.gp) { const id = D.gq || D.gp, V = grUI().pag; (V[id] = V[id] || {})[D.gq ? "q" : "t"] = t.value; grYaUpd(); }
   else if (D.gn) { const V = grUI().pag; (V[D.gn] = V[D.gn] || {}).no = !t.checked; }
 });
+
+// Cuántas decisiones esperan (el número al lado de «Gerente» en el MENÚ). Se cuenta una vez al día, cuando la caja está tranquila.
+const geCuantas = () => (ui.geN && ui.geN.k === dkey() ? ui.geN.n : 0);
+function geCuenta() { try { if (!can("gerente") || modalOpen()) return; const G = geDatos(); ui.geN = { k: dkey(), n: G.n < 7 ? 0 : grLista(G, gePronostico(G)).length }; } catch (e) {} }
+setTimeout(function luego() { const f = () => { if (!geCuantas() && ui.geDia !== dkey()) { ui.geDia = dkey(); geCuenta(); } }; window.requestIdleCallback ? requestIdleCallback(f, { timeout: 60000 }) : f(); setTimeout(luego, 36e5); }, 45000);

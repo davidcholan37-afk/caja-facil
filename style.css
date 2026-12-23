@@ -6173,13 +6173,14 @@ html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#v
 html:not([data-theme=dark]) body:not(.vit) #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .searchbar .sbox:not(.anula)::before{content:"CÓDIGO"!important}
 html:not([data-theme=dark]) body:not(.vit) #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .searchbar .sbox::after{content:"⏎"!important;width:28px!important;padding:0!important;justify-content:center!important}}
 @media (min-width:960px) and (max-width:1099px){html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .searchbar .sbox::after{content:"⏎"!important;width:28px!important;padding:0!important;justify-content:center!important}}
-@media (min-width:960px) and (max-height:700px){html:not([data-theme=dark]) body #modal#modal#modal#modal#modal#modal#modal#modal#modal .sheet.mnu .mk{height:40px!important;margin-bottom:3px!important}}
+@media (min-width:960px) and (max-height:700px){html:not([data-theme=dark]) body #modal#modal#modal#modal#modal#modal#modal#modal#modal .sheet.mnu .mk{height:36px!important;margin-bottom:3px!important}}
 @media (min-width:960px){html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .hjfin #hjok{height:auto!important;min-height:56px!important;padding:8px 14px!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .hjfin #hjok.falta{border-color:#6E4200!important;background:#8A5300!important}}
 .gr{--ga:#1D63C4;--gt:#A65F00;--gl:#C6D1E0;--gp:#fff;--gx:#0B2340;--gm:#4E6079;--gn:var(--f);--gok:#17693A;--gma:#B3261E;padding-bottom:72px;color:var(--gx);font-family:var(--f)}
 html[data-theme=dark] .gr{--ga:#4A84D8;--gt:#B8801F;--gl:#33425A;--gp:#151E2C;--gx:#EAF0F8;--gm:#A9B7CB;--gok:#6FCF97;--gma:#FF9A91}
 .gr .num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .gr .ph{gap:10px}
+.mk .gr-nn{margin-left:auto}
 .gr-nn{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:#8A5300;color:#fff;font-style:normal;font-size:13px;line-height:20px;text-align:center}
 .gr-c{margin-top:12px}
 .gr .tabs2 i{font-style:normal}
@@ -6253,7 +6254,7 @@ html[data-theme=dark] .gr-k.k-fiesta{color:#F2B84B}
 .gr-tr{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--gl)}
 .gr-tr:last-child{border-bottom:0}
 .gr-tr b{font-size:15.5px}
-.gr-tr > span:first-child b{text-transform:uppercase}
+.gr-tr:not(.tx) > span:first-child b{text-transform:uppercase}
 .gr-tr small{display:block;color:var(--gm);font-size:13.5px}
 .gr-tr em{margin-left:6px;color:var(--gm);font-style:normal;font-size:14px}
 .gr-tr.cero{opacity:.6}
@@ -6355,3 +6356,4 @@ html:not([data-theme=dark]) .gr-s > :not(h2){margin-left:14px;margin-right:14px}
 html:not([data-theme=dark]) .gr-s > svg{width:calc(100% - 28px)}
 html:not([data-theme=dark]) .c-top .gr-tr{grid-template-columns:minmax(0,1fr) 90px 90px;min-height:0;padding:4px 8px;font-size:15px}
 html:not([data-theme=dark]) .gr-v{border:0;border-radius:0;padding:64px 20px}}
+@media (min-width:960px){html:not([data-theme=dark]) body[data-tab=ger]:not([data-tab=venta]) #toast.toast,html:not([data-theme=dark]) body[data-tab=ger]:not([data-tab=venta]) #toast{bottom:224px!important}}
