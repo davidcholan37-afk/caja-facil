@@ -4090,12 +4090,11 @@ const hjCaja = () => DB.shifts.find((s) => s.id === ui.hj.sh);
 // Lo que ya tiene la caja ese día (no cambia mientras se escribe): se recuerda por `DBV`.
 function hjBase() {
   const H = ui.hj, key = DBV + "|" + H.k + "|" + H.sh; if (H._b && H._b.key === key) return H._b;
-  const sh = hjCaja(), T = dayTotals(H.k), ya = { T: { n: 0, s: 0 }, N: { n: 0, s: 0 } }, corte = hjNoche() * 60, sales = DB.sales.filter((s) => s.date === H.k && !s.void);
-  sales.forEach((s) => {
-    const d = new Date(s.t), m = d.getHours() * 60 + d.getMinutes(), w = m >= corte || m < 300 ? "N" : m >= 720 ? "T" : ""; if (!w || s.hoja) return;
-    const a = r2(paysOf(s).filter((p) => p.m !== "credito").reduce((x, p) => x + p.amt, 0)); if (a) { ya[w].n++; ya[w].s = r2(ya[w].s + a); }
-  });
-  return (H._b = { key, sh, lin: cuentaCaja(sh), exp: shiftSummary(sh).expected, yape: T.yapeAll, ya, sales, sm: DB.sm.filter((x) => x.date === H.k && x.type !== "deuda"), mv: DB.moves.filter((m) => m.date === H.k) });
+  const sh = hjCaja(), T = dayTotals(H.k), ya = { T: { n: 0, y: 0, s: 0 }, N: { n: 0, y: 0, s: 0 } }, corte = hjNoche() * 60, sales = DB.sales.filter((s) => s.date === H.k && !s.void), mv = DB.moves.filter((m) => m.date === H.k);
+  const pon = (x, a, q) => { const d = new Date(x.t), m = d.getHours() * 60 + d.getMinutes(), w = m >= corte || m < 300 ? "N" : m >= 720 ? "T" : ""; if (w && a && !x.hoja) { ya[w][q]++; ya[w].s = r2(ya[w].s + a); } };
+  sales.forEach((s) => pon(s, r2(paysOf(s).filter((p) => p.m !== "credito").reduce((x, p) => x + p.amt, 0)), "n"));
+  mv.forEach((m) => { if (m.type === "yape") pon(m, m.amount, "y"); }); // «Anotar Yapes» también es venta del turno (Codex, 23 dic 2026)
+  return (H._b = { key, sh, lin: cuentaCaja(sh), exp: shiftSummary(sh).expected, yape: T.yapeAll, ya, sales, sm: DB.sm.filter((x) => x.date === H.k && x.type !== "deuda"), mv });
 }
 // Ventas de un turno: lo escrito, lo que ya tiene la caja y cuánto se va a sumar. Si la caja ya tiene ventas de ese turno hay que
 // decir si la hoja es el total (se suma solo lo que falta) o son ventas aparte (se suma todo): nunca se decide solo.
@@ -4203,7 +4202,7 @@ function hjTabs() {
 function hjPregunta(c) {
   if (!c.duda) return "";
   const nom = c.w === "T" ? "tarde" : "noche", b = (v, t, sub) => `<button data-a="hjmodo" data-w="${c.w}" data-v="${v}" class="${c.modo === v ? "on" : ""}" aria-pressed="${c.modo === v}"><b>${t}</b><small>${sub}</small></button>`;
-  return `<div class="hjqq ${c.modo ? "" : "duda"}"><p><b>La caja ya tiene ${money(c.ya.s)} de la ${nom}</b> en ${c.ya.n === 1 ? "1 venta" : c.ya.n + " ventas"}. La hoja dice ${money(c.hoja)}. ¿Qué es lo de la hoja?</p><div class="hjqb">${b("falta", "El total del turno", c.falta > 0 ? `Sumar solo lo que falta: ${money(c.falta)}` : "Ya está todo: no se suma nada")}${b("todo", "Ventas aparte", `Sumar todo: ${money(c.hoja)}`)}</div>
+  return `<div class="hjqq ${c.modo ? "" : "duda"}"><p><b>La caja ya tiene ${money(c.ya.s)} de la ${nom}</b> en ${[c.ya.n ? (c.ya.n === 1 ? "1 venta" : c.ya.n + " ventas") : "", c.ya.y ? (c.ya.y === 1 ? "1 Yape anotado" : c.ya.y + " Yapes anotados") : ""].filter(Boolean).join(" y ")}. La hoja dice ${money(c.hoja)}. ¿Qué es lo de la hoja?</p><div class="hjqb">${b("falta", "El total del turno", c.falta > 0 ? `Sumar solo lo que falta: ${money(c.falta)}` : "Ya está todo: no se suma nada")}${b("todo", "Ventas aparte", `Sumar todo: ${money(c.hoja)}`)}</div>
     ${c.modo === "falta" && c.falta > 0 ? `<p class="hjqm">Esos ${money(c.falta)} entraron con <button class="${c.m === "efectivo" ? "on" : ""}" data-a="hjfm" data-w="${c.w}" data-v="efectivo">Efectivo</button><button class="${c.m === "yape" ? "on" : ""}" data-a="hjfm" data-w="${c.w}" data-v="yape">Yape</button></p>` : ""}</div>`;
 }
 // Pone al día todo lo que se calcula, sin tocar los campos donde se escribe.
