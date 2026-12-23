@@ -79,10 +79,13 @@ function hojaAbrir() {
 
 /* ---------- cuentas ---------- */
 const hjCaja = () => DB.shifts.find((s) => s.id === ui.hj.sh);
+// Hasta qué minuto lo vendido es de la tarde: el corte de la noche o, si el total de la tarde se anotó después (7:15), esa hora.
+// Sin esto, lo vendido de 7:00 a 7:15 quedaba en la noche y la hoja de la tarde lo sumaba otra vez (Codex, 23 dic 2026).
+const hjCorteT = () => ui.hj.rows.v.reduce((a, x) => { const m = hjMonto(x) > 0 && hjTurno(x) === "T" ? hjHora(x.h) : null; return m != null && m >= a ? m + 1 : a; }, hjNoche() * 60);
 // Lo que ya tiene la caja ese día (no cambia mientras se escribe): se recuerda por `DBV`.
 function hjBase() {
-  const H = ui.hj, key = DBV + "|" + H.k + "|" + H.sh; if (H._b && H._b.key === key) return H._b;
-  const sh = hjCaja(), T = dayTotals(H.k), ya = { T: { n: 0, y: 0, s: 0 }, N: { n: 0, y: 0, s: 0 } }, corte = hjNoche() * 60, sales = DB.sales.filter((s) => s.date === H.k && !s.void), mv = DB.moves.filter((m) => m.date === H.k);
+  const H = ui.hj, corte = hjCorteT(), key = DBV + "|" + H.k + "|" + H.sh + "|" + corte; if (H._b && H._b.key === key) return H._b;
+  const sh = hjCaja(), T = dayTotals(H.k), ya = { T: { n: 0, y: 0, s: 0 }, N: { n: 0, y: 0, s: 0 } }, sales = DB.sales.filter((s) => s.date === H.k && !s.void), mv = DB.moves.filter((m) => m.date === H.k);
   const pon = (x, a, q) => { const d = new Date(x.t), m = d.getHours() * 60 + d.getMinutes(), w = m >= corte || m < 300 ? "N" : m >= 720 ? "T" : ""; if (w && a && !x.hoja) { ya[w][q]++; ya[w].s = r2(ya[w].s + a); } };
   sales.forEach((s) => pon(s, r2(paysOf(s).filter((p) => p.m !== "credito").reduce((x, p) => x + p.amt, 0)), "n"));
   mv.forEach((m) => { if (m.type === "yape") pon(m, m.amount, "y"); }); // «Anotar Yapes» también es venta del turno (Codex, 23 dic 2026)
