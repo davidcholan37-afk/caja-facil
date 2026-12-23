@@ -4,23 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Caja Fácil: punto de venta para bodegas y minimarkets</title>
-<meta name="description" content="Caja registradora para bodegas, minimarkets y fruterías del Perú: lector o cámara, venta por kilo, Yape y efectivo con vuelto, fiado y cierre de caja. S/ 150 al mes.">
+<meta name="description" content="Caja para bodegas, minimarkets y fruterías del Perú: venta por kilo, Yape y efectivo con vuelto, fiado, proveedores y cierre que te dice si falta plata. S/ 150 al mes.">
 <link rel="canonical" href="https://davidcholan37-afk.github.io/caja-facil/web/">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#0B2F5E">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_PE">
 <meta property="og:site_name" content="Caja Fácil">
 <meta property="og:title" content="Caja Fácil: tu bodega, al céntimo">
-<meta property="og:description" content="Lector o cámara, venta por kilo, Yape y vuelto exacto, fiado y cierre de caja. S/ 150 al mes.">
+<meta property="og:description" content="Cobras rápido, das el vuelto exacto y en la noche la caja te dice si falta plata. S/ 150 al mes.">
 <meta property="og:url" content="https://davidcholan37-afk.github.io/caja-facil/web/">
-<meta property="og:image" content="https://davidcholan37-afk.github.io/caja-facil/web/img/compartir.jpg">
+<meta property="og:image" content="https://davidcholan37-afk.github.io/caja-facil/web/img/compartir-caja.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preload" href="fonts/letrero.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="web.css?v=20261012b">
+<link rel="stylesheet" href="web.css?v=20261223">
 <script>if("scrollRestoration" in history)history.scrollRestoration="manual";</script>
 
 <script type="application/ld+json">
@@ -57,270 +58,160 @@
 
 <main id="contenido">
 
-  <!-- Portada oscura y cinematográfica: la caja iluminada -->
+  <!-- Portada: la caja de verdad, vendiendo -->
   <section class="hero" aria-labelledby="h-hero">
-    <div class="hero-copy">
-      <h1 id="h-hero">Tu bodega, al céntimo.</h1>
-      <p class="from">Caja para bodegas, minimarkets y fruterías. Desde S/ 150 al mes.</p>
-      <div class="ctas">
-        <a class="pill" href="comprar/">Comprar</a>
-        <a class="tlink" href="https://wa.me/51904623137?text=Hola%2C%20quiero%20saber%20m%C3%A1s%20de%20Caja%20F%C3%A1cil" target="_blank" rel="noopener">Escríbeme por WhatsApp</a>
-      </div>
-    </div>
-    <div class="hero-stage">
-      <div class="stage-pin">
-      <div class="stage">
-        <div class="rig">
-          <div class="mon">
-            <div class="screen">
-              <video id="demo" muted loop playsinline autoplay preload="metadata" poster="video/caja-poster.jpg" width="1280" height="720" aria-label="Video de la caja: se escanean productos, se pesa el arroz y se cobra con Yape">
-                <source src="video/caja.webm" type="video/webm">
-                <source src="video/caja.mp4" type="video/mp4">
-              </video>
-            </div>
-          </div>
-          <div class="neck"></div>
-          <div class="foot-base"></div>
-        </div>
-        <div class="orbit" aria-hidden="true" hidden>
-          <figure class="fl fl1"><img src="img/dia_yape-card-720.webp" width="720" height="488" loading="lazy" alt=""><figcaption>Cobra con Yape</figcaption></figure>
-          <figure class="fl fl2"><span class="bub"><i class="wv"><b></b><b></b><b></b><b></b><b></b></i>«anota dos atunes y cobra con Yape»</span><img src="img/dia_voz-card-720.webp" width="720" height="530" loading="lazy" alt=""><figcaption>Habla y anota <em class="nw">Nuevo</em></figcaption></figure>
-          <figure class="fl fl3"><img src="img/dia_arqueo-card-720.webp" width="720" height="702" loading="lazy" alt=""><figcaption>Cierra y cuadra</figcaption></figure>
-          <figure class="fl fl4"><img src="img/dia_prod-light-1280.webp" width="1280" height="720" loading="lazy" alt=""><figcaption>Sabe qué tienes</figcaption></figure>
-        </div>
-        <div class="floor" aria-hidden="true"></div>
-      </div>
-      </div>
-    </div>
-    <div class="showcase">
-      <div class="frames">
-        <div class="frame on" id="f-escaner" role="tabpanel" aria-labelledby="t-escaner">
-        <picture>
-          <source media="(max-width: 640px)" srcset="img/cel_escaner-light-780.webp" width="780" height="1688">
-          <img class="shot" src="img/pc_escaner-light-1280.webp" srcset="img/pc_escaner-light-1280.webp 1280w, img/pc_escaner-light-2400.webp 2400w" sizes="(min-width: 1280px) 1180px, 92vw" width="1280" height="720" alt="Modo escáner: sin fotos, muestra lo último que pasaste y accesos para productos sin código de barras">
-        </picture>
-        </div>
-        <div class="frame" id="f-fichas" role="tabpanel" aria-labelledby="t-fichas" aria-hidden="true">
-        <picture>
-          <source media="(max-width: 640px)" srcset="img/cel_fichas-light-780.webp" width="780" height="1688">
-          <img class="shot" src="img/pc_fichas-light-1280.webp" srcset="img/pc_fichas-light-1280.webp 1280w, img/pc_fichas-light-2400.webp 2400w" sizes="(min-width: 1280px) 1180px, 92vw" width="1280" height="720" loading="lazy" alt="Modo fichas con fotos: productos con su foto, precio y stock para tocar, con filtros por categoría">
-        </picture>
-        </div>
-        <div class="frame" id="f-grandes" role="tabpanel" aria-labelledby="t-grandes" aria-hidden="true">
-        <picture>
-          <source media="(max-width: 640px)" srcset="img/cel_grandes-light-780.webp" width="780" height="1688">
-          <img class="shot" src="img/pc_grandes-light-1280.webp" srcset="img/pc_grandes-light-1280.webp 1280w, img/pc_grandes-light-2400.webp 2400w" sizes="(min-width: 1280px) 1180px, 92vw" width="1280" height="720" loading="lazy" alt="Fichas grandes para pantallas táctiles: productos con fotos más grandes, fáciles de tocar">
-        </picture>
+    <div class="wrap hero-g">
+      <div class="hero-t">
+        <h1 id="h-hero">Tu bodega, al céntimo.</h1>
+        <p class="lead">Cobras rápido, das el vuelto exacto y en la noche sabes si cuadra. S/ 150 al mes.</p>
+        <div class="ctas">
+          <a class="pill" href="comprar/">Comprar</a>
+          <a class="tlink" href="https://wa.me/51904623137?text=Hola%2C%20quiero%20saber%20m%C3%A1s%20de%20Caja%20F%C3%A1cil" target="_blank" rel="noopener">Escríbeme por WhatsApp</a>
         </div>
       </div>
-      <div class="tabs" role="tablist" aria-label="Formas de ver la pantalla de venta">
-        <button type="button" role="tab" id="t-escaner" aria-controls="f-escaner" aria-selected="true" tabindex="0" data-cap="Para minimarkets: pasas el código y ves lo último que pasaste.">Escáner</button>
-        <button type="button" role="tab" id="t-fichas" aria-controls="f-fichas" aria-selected="false" tabindex="-1" data-cap="Para bodegas y fruterías: tocas la foto del producto.">Fichas con fotos</button>
-        <button type="button" role="tab" id="t-grandes" aria-controls="f-grandes" aria-selected="false" tabindex="-1" data-cap="Para pantallas táctiles: fichas grandes, fáciles de tocar.">Fichas grandes</button>
-      </div>
-      <p class="tabcap" aria-live="polite">Para minimarkets: pasas el código y ves lo último que pasaste.</p>
-    </div>
-  </section>
-
-
-  <!-- La voz, destacada -->
-  <section id="voz" class="voz" aria-labelledby="h-voz">
-    <div class="wrap voz-grid">
-      <div class="voz-copy">
-        <p class="nuevo">Nuevo</p>
-        <h2 id="h-voz">Háblale a tu caja.</h2>
-        <p class="say"><strong>Dices lo que quieres y la caja lo hace.</strong> Tú solo revisas y tocas Aceptar.</p>
-        <ul class="frases" aria-label="Ejemplos de lo que puedes decir">
-          <li>«Anota dos atunes y cobra con Yape»</li>
-          <li>«Quita uno»</li>
-          <li>«Actualiza el precio del huevo a 6.70»</li>
-          <li>«Llegaron 20 huevos»</li>
-          <li>«Cambia la categoría del limón a frutas»</li>
-        </ul>
-        <p class="voz-nota">Entiende cómo hablamos en Lima y nada se anota ni se cobra sin tu Aceptar. Es un extra que activo yo. <a class="tlink inl" href="https://wa.me/51904623137?text=Hola%2C%20quiero%20activar%20la%20voz%20en%20Caja%20F%C3%A1cil" target="_blank" rel="noopener">Pídemelo por WhatsApp</a></p>
-      </div>
-      <div class="voz-demo" aria-hidden="true">
-        <div class="orb"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
-        <p class="bub big"><i class="wv"><b></b><b></b><b></b><b></b><b></b></i>«anota dos atunes y un aceite y cobra con Yape»</p>
-        <img class="vcard" src="img/dia_voz-card-720.webp" width="720" height="530" loading="lazy" alt="">
+      <div class="equipo">
+        <video id="demo" muted loop playsinline preload="none" poster="video/venta-poster.webp" width="1152" height="864" aria-label="Video de la caja: se pasan cinco productos, se cobra en efectivo y sale el vuelto; después una venta con Yape">
+          <source src="video/venta.webm" type="video/webm">
+          <source src="video/venta.mp4" type="video/mp4">
+        </video>
       </div>
     </div>
   </section>
 
-  <!-- La historia: un día con Caja Fácil (pantalla fija en PC, lista en celular) -->
-  <section id="funciones" class="story" aria-labelledby="h-dia">
-    <canvas class="story-bg" aria-hidden="true"></canvas>
-    <div class="wrap story-head">
-      <h2 id="h-dia">Tu caja, paso a paso.</h2>
-      <p class="say center">De abrir la caja al cierre, <strong>sin cuaderno y sin calculadora.</strong></p>
-    </div>
-    <div class="wrap story-grid">
-      <div class="story-steps">
-        <article class="step on" data-i="0">
-          <p class="time">Abrir caja</p>
-          <p class="say"><strong>Abres la caja.</strong> Anotas con cuánto sencillo empiezas y ya puedes vender.</p>
-          <div class="step-img"><picture>
-          <img class="shot" src="img/dia_abrir-light-1280.webp" srcset="img/dia_abrir-light-1280.webp 1280w, img/dia_abrir-light-2400.webp 2400w" sizes="(min-width: 1280px) 1180px, 92vw" width="1280" height="720" loading="lazy" alt="Ventana Abrir caja: con cuánto efectivo empiezas, S/ 50 de sencillo">
-        </picture></div>
-        </article>
-        <article class="step" data-i="1">
-          <p class="time">Vender</p>
-          <p class="say"><strong>Vendes sin hacer cuentas.</strong> Pasas el código con el lector o la cámara. El arroz suelto va por kilo: pones el peso y la caja saca el precio.</p>
-          <div class="step-img"><picture>
-          <img class="shot" src="img/pc_escaner-light-1280.webp" srcset="img/pc_escaner-light-1280.webp 1280w, img/pc_escaner-light-2400.webp 2400w" sizes="(min-width: 1280px) 1180px, 92vw" width="1280" height="720" loading="lazy" alt="Pantalla de venta con Inca Kola, arroz por kilo a S/ 4.20 y total de S/ 16.80">
-        </picture></div>
-        </article>
-                <article class="step" data-i="2">
-          <p class="time">Voz, nuevo</p>
-          <p class="say"><strong>Hablas y la caja anota.</strong> Dices «anota dos atunes y cobra con Yape». Tú revisas y tocas Aceptar. También cambia precios y suma mercadería. Es un extra que activo yo.</p>
-          <div class="step-img"><picture>
-          <img class="shot" src="img/dia_voz-light-1280.webp" srcset="img/dia_voz-light-1280.webp 1280w, img/dia_voz-light-2400.webp 2400w" sizes="(min-width: 1280px) 1180px, 92vw" width="1280" height="720" loading="lazy" alt="La caja entendió: 2 Atún en lata, 1 Aceite y cobrar con Yape, con botones Aceptar y Cancelar">
-        </picture></div>
-        </article>
-<article class="step" data-i="3">
-          <p class="time">Cobrar</p>
-          <p class="say"><strong>Cobras como te paguen.</strong> Efectivo con el vuelto exacto, o Yape y Plin con tu número a la vista del cliente.</p>
-          <div class="step-img"><picture>
-          <img class="shot" src="img/dia_yape-light-1280.webp" srcset="img/dia_yape-light-1280.webp 1280w, img/dia_yape-light-2400.webp 2400w" sizes="(min-width: 1280px) 1180px, 92vw" width="1280" height="720" loading="lazy" alt="Ventana de cobro con Yape: S/ 16.80 y el número para yapear">
-        </picture></div>
-        </article>
-        <article class="step" data-i="4">
-          <p class="time">Cerrar caja</p>
-          <p class="say"><strong>Cierras y la caja cuadra.</strong> Cuentas billetes y monedas. La caja te dice si falta o sobra, al céntimo.</p>
-          <div class="step-img"><picture>
-          <img class="shot" src="img/dia_arqueo-light-1280.webp" srcset="img/dia_arqueo-light-1280.webp 1280w, img/dia_arqueo-light-2400.webp 2400w" sizes="(min-width: 1280px) 1180px, 92vw" width="1280" height="720" loading="lazy" alt="Arqueo de caja: caja inicial S/ 50, ventas en efectivo S/ 16.80, debe haber S/ 66.80 y la caja cuadra">
-        </picture></div>
-        </article>
-        <article class="step" data-i="5">
-          <p class="time">Productos</p>
-          <p class="say"><strong>Sabes qué tienes.</strong> Tus productos con precio y stock, desde Excel o uno por uno. La caja te avisa cuáles se están acabando.</p>
-          <div class="step-img"><picture>
-          <img class="shot" src="img/dia_prod-light-1280.webp" srcset="img/dia_prod-light-1280.webp 1280w, img/dia_prod-light-2400.webp 2400w" sizes="(min-width: 1280px) 1180px, 92vw" width="1280" height="720" loading="lazy" alt="Lista de productos: 43 productos, stock, precio por unidad o por kilo, y botones para importar, exportar y transferir">
-        </picture></div>
-        </article>
-        <article class="step" data-i="6">
-          <p class="time">Fiado</p>
-          <p class="say"><strong>Cada fiado, anotado.</strong> Lo que te debe cada cliente y sus abonos, sin cuaderno.</p>
-          <div class="step-img"><picture>
-          <img class="shot" src="img/dia_fiado-light-1280.webp" srcset="img/dia_fiado-light-1280.webp 1280w, img/dia_fiado-light-2400.webp 2400w" sizes="(min-width: 1280px) 1180px, 92vw" width="1280" height="720" loading="lazy" alt="Lista de clientes: S/ 29.00 que te deben por fiado, con Rosa Quispe S/ 16.50 y Comercial Los Andes S/ 12.50">
-        </picture></div>
-        </article>
-        <article class="step" data-i="7">
-          <p class="time">Proveedores</p>
-          <p class="say"><strong>Lo que debes, a la vista.</strong> Cuánto le debes a cada proveedor, lo que ya abonaste y cuánto queda.</p>
-          <div class="step-img"><picture>
-          <img class="shot" src="img/dia_prov-light-1280.webp" srcset="img/dia_prov-light-1280.webp 1280w, img/dia_prov-light-2400.webp 2400w" sizes="(min-width: 1280px) 1180px, 92vw" width="1280" height="720" loading="lazy" alt="Lista de proveedores: S/ 400.00 de deuda total en 2 proveedores y S/ 100.00 pagado hoy">
-        </picture></div>
-        </article>
-        <article class="step" data-i="8">
-          <p class="time">Sin internet</p>
-          <p class="say"><strong>Si se va la señal, sigues vendiendo.</strong> Cada venta queda en tu equipo y la copia en la nube se hace sola al volver.</p>
-          <div class="step-img phone"><picture>
-          <img src="img/cel_escaner-light-780.webp" width="780" height="1688" loading="lazy" alt="Caja Fácil en el celular: lo último que pasaste, productos sin código de barras y el botón Cobrar">
-        </picture></div>
-        </article>
-      </div>
-      <div class="story-screen" aria-hidden="true">
-        <div class="sframes">
-        <div class="sframe on" data-i="0"><picture>
-          <img class="shot" src="img/dia_abrir-light-1280.webp" srcset="img/dia_abrir-light-1280.webp 1280w, img/dia_abrir-light-2400.webp 2400w" sizes="(min-width: 1024px) 640px, 0px" width="1280" height="720" loading="lazy" alt="">
-        </picture></div>
-        <div class="sframe" data-i="1"><picture>
-          <img class="shot" src="img/pc_escaner-light-1280.webp" srcset="img/pc_escaner-light-1280.webp 1280w, img/pc_escaner-light-2400.webp 2400w" sizes="(min-width: 1024px) 640px, 0px" width="1280" height="720" loading="lazy" alt="">
-        </picture></div>
-                <div class="sframe" data-i="2"><picture>
-          <img class="shot" src="img/dia_voz-light-1280.webp" srcset="img/dia_voz-light-1280.webp 1280w, img/dia_voz-light-2400.webp 2400w" sizes="(min-width: 1024px) 640px, 0px" width="1280" height="720" loading="lazy" alt="">
-        </picture></div>
-<div class="sframe" data-i="3"><picture>
-          <img class="shot" src="img/dia_yape-light-1280.webp" srcset="img/dia_yape-light-1280.webp 1280w, img/dia_yape-light-2400.webp 2400w" sizes="(min-width: 1024px) 640px, 0px" width="1280" height="720" loading="lazy" alt="">
-        </picture></div>
-        <div class="sframe" data-i="4"><picture>
-          <img class="shot" src="img/dia_arqueo-light-1280.webp" srcset="img/dia_arqueo-light-1280.webp 1280w, img/dia_arqueo-light-2400.webp 2400w" sizes="(min-width: 1024px) 640px, 0px" width="1280" height="720" loading="lazy" alt="">
-        </picture></div>
-        <div class="sframe" data-i="5"><picture>
-          <img class="shot" src="img/dia_prod-light-1280.webp" srcset="img/dia_prod-light-1280.webp 1280w, img/dia_prod-light-2400.webp 2400w" sizes="(min-width: 1024px) 640px, 0px" width="1280" height="720" loading="lazy" alt="">
-        </picture></div>
-        <div class="sframe" data-i="6"><picture>
-          <img class="shot" src="img/dia_fiado-light-1280.webp" srcset="img/dia_fiado-light-1280.webp 1280w, img/dia_fiado-light-2400.webp 2400w" sizes="(min-width: 1024px) 640px, 0px" width="1280" height="720" loading="lazy" alt="">
-        </picture></div>
-        <div class="sframe" data-i="7"><picture>
-          <img class="shot" src="img/dia_prov-light-1280.webp" srcset="img/dia_prov-light-1280.webp 1280w, img/dia_prov-light-2400.webp 2400w" sizes="(min-width: 1024px) 640px, 0px" width="1280" height="720" loading="lazy" alt="">
-        </picture></div>
-        <div class="sframe ph" data-i="8"><picture>
-          <img src="img/cel_escaner-light-780.webp" width="780" height="1688" loading="lazy" alt="">
-        </picture></div>
+  <!-- Haz una venta aquí mismo: una cajita que funciona (web.js) -->
+  <section class="band prueba" id="prueba" aria-labelledby="h-prueba" hidden>
+    <div class="wrap prueba-g">
+      <div class="prueba-t">
+        <h2 id="h-prueba">Haz una venta aquí mismo.</h2>
+        <p class="txt">Toca lo que lleva tu cliente y cóbrale.</p>
+        <div class="prods" role="group" aria-label="Productos de prueba">
+          <button type="button" class="prod" data-p="leche"><img src="img/p-leche.webp" width="240" height="240" alt=""><b>Leche</b><span>S/ 4.50</span></button>
+          <button type="button" class="prod" data-p="arroz"><img src="img/p-arroz.webp" width="240" height="240" alt=""><b>Arroz</b><span>S/ 4.80</span></button>
+          <button type="button" class="prod" data-p="pan"><img src="img/p-pan.webp" width="240" height="240" alt=""><b>Pan francés</b><span>S/ 0.30</span></button>
+          <button type="button" class="prod" data-p="aceite"><img src="img/p-aceite.webp" width="240" height="240" alt=""><b>Aceite</b><span>S/ 10.90</span></button>
+          <button type="button" class="prod" data-p="tomate"><img src="img/p-tomate.webp" width="240" height="240" alt=""><b>Tomate</b><span>S/ 4.20 el kg</span></button>
+          <button type="button" class="prod" data-p="palta"><img src="img/p-palta.webp" width="306" height="240" alt=""><b>Palta</b><span>S/ 10.00 el kg</span></button>
         </div>
       </div>
+      <div class="tk" id="tk" role="group" aria-label="Ticket de prueba"></div>
+      <p class="sr" id="tk-voz" aria-live="polite"></p>
     </div>
   </section>
 
-  <!-- Y también: solo tipografía -->
-  <section class="band gray" aria-labelledby="h-mas">
+  <!-- El cierre -->
+  <section class="band" id="funciones" aria-labelledby="h-cierre">
+    <div class="wrap cierre-g">
+      <div>
+        <h2 id="h-cierre">En la noche, la caja te dice si falta plata.</h2>
+        <p class="txt">Cuentas los billetes y sale al toque si cuadra, falta o sobra. Y si falta, te da la pista: qué venta pudo ser con Yape o qué pago se repitió.</p>
+        <p class="txt"><strong>¿Tu cajero todavía apunta en papel?</strong> Pasas su hoja al final del día y la caja cuadra igual.</p>
+      </div>
+      <picture>
+        <source media="(max-width:760px)" srcset="img/arqueo-cel-930.webp" width="930" height="1245">
+        <img class="cap" src="img/arqueo-1560.webp" width="1560" height="1164" loading="lazy" alt="Cierre de caja: debe haber S/ 716.90, se contaron S/ 696.40, faltan S/ 20.50 y la pista dice que la venta de S/ 20.50 de las 7:32 p. m. está en efectivo y pudo ser con Yape">
+      </picture>
+    </div>
+  </section>
+
+  <!-- Mis números -->
+  <section class="band cielo numeros" aria-labelledby="h-num">
     <div class="wrap">
-      <h2 id="h-mas">Y también.</h2>
-      <div class="more">
-        <p class="say sm"><strong>El fiado, bajo control.</strong> Lo que te debe cada cliente y sus abonos, sin cuaderno.</p>
-        <p class="say sm"><strong>Proveedores al día.</strong> Lo que les debes, lo que ya abonaste y cuánto queda.</p>
-        <p class="say sm"><strong>Un PIN por cajero.</strong> Cada cajero entra con su PIN y tú decides qué puede hacer.</p>
-        <p class="say sm"><strong>Varias tiendas.</strong> Mira desde el celular cuánto vendió hoy cada una.</p>
-      </div>
+      <h2 id="h-num">¿Tu tienda gana o pierde?</h2>
+      <p class="txt">«Mis números» junta lo que vendiste, lo que te costó, los sueldos, el alquiler y la luz. Tu mes sale en azul o en rojo, sin hacer cuentas.</p>
+      <picture>
+        <source media="(max-width:760px)" srcset="img/numeros-cel-780.webp" width="780" height="1176">
+        <img class="cap" src="img/numeros-1280.webp" srcset="img/numeros-1280.webp 1280w, img/numeros-2048.webp 2048w" sizes="(min-width:1180px) 1100px, 94vw" width="1280" height="902" loading="lazy" alt="Mis números de diciembre: en azul, S/ 4,853.65 de ganancia después de pagar la mercadería, los gastos, el personal y los gastos fijos">
+      </picture>
     </div>
   </section>
 
-  <!-- Sin internet -->
-  <section class="band" aria-labelledby="h-off">
-    <div class="wrap offline">
-      <div class="off-copy">
-        <h2 id="h-off">Se va el internet.<br>La caja sigue.</h2>
-        <p class="say"><strong>Todo queda en tu equipo.</strong> Cada venta se guarda al instante en tu computadora o celular.</p>
-        <p class="say"><strong>Copia en la nube.</strong> Cuando vuelve la señal se respalda sola. Si se malogra tu equipo, recuperas todo.</p>
-      </div>
-      <div class="phone reveal">
-        <picture>
-          <img src="img/cel_escaner-light-780.webp" width="780" height="1688" loading="lazy" alt="Caja Fácil en el celular: lo último que pasaste, productos sin código de barras y el botón Cobrar">
-        </picture>
-      </div>
-    </div>
-  </section>
-
-  <!-- Dónde funciona -->
-  <section class="band gray where" aria-labelledby="h-donde">
+  <!-- Lo que hoy va en el cuaderno -->
+  <section class="band" aria-labelledby="h-cuaderno">
     <div class="wrap">
-      <h2 id="h-donde" class="center">Donde la necesites.</h2>
-      <div class="duo reveal">
-        <div class="duo-pc"><picture>
-          <img class="shot" src="img/pc_fichas-light-1280.webp" srcset="img/pc_fichas-light-1280.webp 1280w, img/pc_fichas-light-2400.webp 2400w" sizes="(min-width: 1024px) 860px, 92vw" width="1280" height="720" loading="lazy" alt="Caja Fácil en la computadora, con fichas con fotos">
-        </picture></div>
-        <div class="duo-cel"><picture>
-          <img src="img/cel_fichas-light-780.webp" width="780" height="1688" loading="lazy" alt="Caja Fácil en el celular, con fichas con fotos">
-        </picture></div>
+      <h2 id="h-cuaderno">Todo lo que hoy llevas en el cuaderno.</h2>
+      <div class="cuad">
+        <article class="c-oferta">
+          <img src="img/oferta-900.webp" width="900" height="1080" loading="lazy" alt="Afiche de oferta: palta a S/ 10.00 el kilo, Bodega Doña Rosa">
+          <div><h3>Tus ofertas, en la pantalla</h3><p>Subes tu afiche y se ve al costado del ticket mientras cobras.</p></div>
+        </article>
+        <article class="c-fiado">
+          <div><h3>Fiado</h3><p>Escribes «*Carmen», cobras y queda en su cuenta. Después le recuerdas la deuda por WhatsApp.</p></div>
+          <picture>
+            <source media="(max-width:760px)" srcset="img/fiado-cel-1000.webp" width="1000" height="636">
+            <img src="img/fiado-1600.webp" width="1600" height="456" loading="lazy" alt="Lista de clientes con lo que debe cada uno: Restaurante El Buen Sabor S/ 234.40, Sr. Huamán S/ 46.00, Don Teófilo S/ 43.20, Carmen Rojas S/ 42.80">
+          </picture>
+        </article>
+        <article class="c-verde">
+          <div><h3>Proveedores</h3><p>Cuánto le debes a cada uno, qué le pagaste y de qué caja salió.</p></div>
+          <img src="img/proveedores-1000.webp" width="1000" height="697" loading="lazy" alt="Proveedores: Avícola San Juan, le debes S/ 186.50; Bebidas del Norte, le debes S/ 170.00, con botones Pagar y Abonar">
+        </article>
+        <article class="c-verde">
+          <div><h3>Personal</h3><p>Sueldos y adelantos. Al pagar, el adelanto se descuenta solo.</p></div>
+          <img src="img/personal-1000.webp" width="1000" height="703" loading="lazy" alt="Personal: Julio Paredes, cajero, S/ 1200 al mes, con S/ 150.00 de adelanto; Yesenia Cruz, reponedora, S/ 50 por día">
+        </article>
+        <article class="c-voz">
+          <div><h3>Háblale a tu caja</h3><p>Tú lo dices, la caja lo anota y tú lo aceptas. Es un extra: la activo yo cuando me la pides.</p></div>
+          <ul aria-label="Ejemplos de lo que puedes decir">
+            <li>«Anota dos atunes y cobra con Yape»</li>
+            <li>«Llegaron veinte huevos»</li>
+            <li>«¿Cuánto vendí ayer?»</li>
+          </ul>
+        </article>
       </div>
-      <div class="three">
-        <p class="say sm"><strong>En tu computadora.</strong> Con lector de códigos USB, teclas rápidas y balanza.</p>
-        <p class="say sm"><strong>En tu celular o tablet.</strong> La cámara hace de lector.</p>
-        <p class="say sm"><strong>Como app.</strong> La instalas y queda con su ícono, en su propia ventana.</p>
+    </div>
+  </section>
+
+  <!-- Desde el celular -->
+  <section class="band cielo cel" aria-labelledby="h-cel">
+    <div class="wrap cel-g">
+      <div>
+        <h2 id="h-cel">Tu tienda en el celular, aunque estés de viaje.</h2>
+        <p class="txt">Cambias un precio, miras cuánto se vendió o cierras la caja desde donde estés. La caja de la tienda lo recibe sola.</p>
+        <p class="txt">Y si todavía no tienes computadora, también vendes desde el celular: la cámara lee los códigos.</p>
+      </div>
+      <div class="fonos">
+        <img src="img/cel-precio-780.webp" width="780" height="1688" loading="lazy" alt="En el celular: cambiar el precio de la palta, S/ 10.00 el kilo, con su costo">
+        <img src="img/cel-ventas-780.webp" width="780" height="1688" loading="lazy" alt="En el celular: ventas de hoy S/ 2445.20, 149 tickets, ganancia S/ 573.86">
+      </div>
+    </div>
+  </section>
+
+  <!-- Sin internet: la foto de la bodega -->
+  <section class="foto" aria-labelledby="h-off">
+    <picture>
+      <source media="(max-width:760px)" srcset="img/bodega-cel-800.webp">
+      <img src="img/bodega-1280.webp" srcset="img/bodega-1280.webp 1280w, img/bodega-2000.webp 2000w" sizes="100vw" width="1280" height="960" loading="lazy" alt="Una bodega con verduras, frutas, abarrotes y agua">
+    </picture>
+    <div class="wrap">
+      <div class="placa">
+        <h2 id="h-off">Se va el internet. La caja sigue.</h2>
+        <p class="txt">Cada venta se guarda en tu equipo. Cuando vuelve la señal, se copia sola a la nube. Si tu computadora se malogra, recuperas todo en otra.</p>
       </div>
     </div>
   </section>
 
   <!-- Cómo empiezas -->
   <section class="band" aria-labelledby="h-pasos">
-    <div class="wrap">
-      <h2 id="h-pasos">Empiezas hoy.</h2>
-      <ol class="steps">
-        <li><span class="num" aria-hidden="true">1</span><p class="say sm"><strong>Actívala.</strong> Abre Caja Fácil y entra con tu cuenta de Google. Solo el dueño, una sola vez.</p></li>
-        <li><span class="num" aria-hidden="true">2</span><p class="say sm"><strong>Carga tus productos.</strong> Uno por uno, desde Excel, o practica primero con productos de ejemplo.</p></li>
-        <li><span class="num" aria-hidden="true">3</span><p class="say sm"><strong>Vende.</strong> Tus cajeros entran con su PIN.</p></li>
+    <div class="wrap pasos-g">
+      <div class="pasos-t">
+        <h2 id="h-pasos">Empiezas hoy.</h2>
+        <p class="txt">Necesitas una computadora con Windows o un celular. Si ya tienes lector, balanza o impresora de tickets, los conectas.</p>
+      </div>
+      <ol class="pasos">
+        <li><h3>Yapeas y recibes tu código</h3><p>Me mandas tu captura por WhatsApp, te doy tu código y descargas el programa.</p></li>
+        <li><h3>La caja te ayuda a armar tu tienda</h3><p>Ya trae 135 productos típicos de bodega: quitas lo que no vendes y corriges los precios. También puedes pegar tu lista de Excel.</p>
+          <img class="cap" src="img/guia-1600.webp" width="1600" height="1094" loading="lazy" alt="Guía Configurar mi caja: nueve pasos, desde tu tienda y tus productos hasta el día de estreno"></li>
+        <li><h3>Practicas y estrenas</h3><p>Haces ventas de práctica y un cierre. Al estrenar se borran y tu caja empieza en cero.</p></li>
       </ol>
     </div>
   </section>
 
   <!-- Precio: el ticket -->
-  <section id="precio" class="band gray" aria-labelledby="h-precio">
+  <section id="precio" class="band cielo" aria-labelledby="h-precio">
     <div class="wrap price">
       <div class="price-copy">
-        <h2 id="h-precio"><span class="amount">S/ 150</span> al mes.</h2>
-        <p class="say"><strong>Todo incluido.</strong> Sin contrato y sin tarjeta.</p>
+        <h2 id="h-precio">S/ 150 al mes.</h2>
+        <p class="txt">Sin contrato y sin tarjeta. Pagas con Yape.</p>
         <div class="ctas">
           <a class="pill" href="comprar/">Comprar</a>
           <a class="tlink" href="https://wa.me/51904623137?text=Hola%2C%20quiero%20saber%20m%C3%A1s%20de%20Caja%20F%C3%A1cil" target="_blank" rel="noopener">Escríbeme por WhatsApp</a>
@@ -329,20 +220,19 @@
       <div class="printer">
         <div class="slot" aria-hidden="true"></div>
         <div class="paper">
-          <div class="ticket" role="img" aria-label="Ticket del plan mensual: ventas e inventario, caja y cierre del día, clientes y fiado, proveedores, copia en la nube y soporte por WhatsApp incluidos. Precio al mes S/ 150.00. Hoy pagas S/ 150.00.">
+          <div class="ticket" role="img" aria-label="Ticket del plan mensual. Incluye ventas y productos, caja y cierre del día, fiado y proveedores, personal, Mis números, copia en la nube y ayuda por WhatsApp. La voz se activa a pedido. Hoy pagas S/ 150.00.">
             <p class="c b">CAJA FÁCIL</p>
-            <p class="c">Punto de venta</p>
-            <p class="c dim">Plan mensual</p>
+            <p class="c">Plan mensual</p>
             <hr>
-            <p class="r"><span>Ventas e inventario</span><span>incl.</span></p>
+            <p class="r"><span>Ventas y productos</span><span>incl.</span></p>
             <p class="r"><span>Caja y cierre del día</span><span>incl.</span></p>
-            <p class="r"><span>Clientes y fiado</span><span>incl.</span></p>
-            <p class="r"><span>Proveedores</span><span>incl.</span></p>
+            <p class="r"><span>Fiado y proveedores</span><span>incl.</span></p>
+            <p class="r"><span>Personal</span><span>incl.</span></p>
+            <p class="r"><span>Mis números</span><span>incl.</span></p>
             <p class="r"><span>Copia en la nube</span><span>incl.</span></p>
-            <p class="r"><span>Soporte por WhatsApp</span><span>incl.</span></p>
+            <p class="r"><span>Ayuda por WhatsApp</span><span>incl.</span></p>
+            <p class="r"><span>Voz</span><span>a pedido</span></p>
             <hr>
-            <p class="r"><span>Precio al mes</span><span>S/ 150.00</span></p>
-            <hr class="dbl">
             <p class="r b big"><span>HOY PAGAS</span><span>S/ 150.00</span></p>
             <hr>
             <p class="c">¡Gracias por su compra!</p>
@@ -352,42 +242,31 @@
     </div>
   </section>
 
-  <!-- Preguntas -->
   <section id="preguntas" class="band" aria-labelledby="h-faq">
     <div class="wrap faq">
-      <div class="faq-head">
-        <h2 id="h-faq">Preguntas frecuentes</h2>
-        <p>¿Tienes otra duda? <a href="https://wa.me/51904623137?text=Hola%2C%20quiero%20saber%20m%C3%A1s%20de%20Caja%20F%C3%A1cil" target="_blank" rel="noopener">Escríbeme por WhatsApp</a>.</p>
-      </div>
+      <h2 id="h-faq">Preguntas frecuentes</h2>
       <dl class="qa">
-        <div><dt>¿Necesito internet para vender?</dt><dd>No. Necesitas internet para activarla, para la copia en la nube y una vez cada 15 días para revisar tu licencia. El resto del tiempo vende sin señal.</dd></div>
-        <div><dt>¿Funciona en mi celular?</dt><dd>Sí. Funciona en computadora, laptop, tablet o celular. Puedes abrirla en el navegador o instalarla como app.</dd></div>
-        <div><dt>¿Tengo que comprar un lector o una balanza?</dt><dd>No. Puedes usar la cámara del celular o escribir el código. Si ya tienes un lector USB, funciona apenas lo conectas.</dd></div>
         <div><dt>¿Emite boletas o facturas electrónicas?</dt><dd>Todavía no. Caja Fácil emite notas de venta internas. Las boletas y facturas de SUNAT las sigues emitiendo con tu sistema de siempre.</dd></div>
+        <div><dt>¿Necesito internet para vender?</dt><dd>No. Lo necesitas para activarla, para la copia en la nube y una vez cada 15 días para revisar tu licencia. El resto del tiempo vende sin señal.</dd></div>
+        <div><dt>¿Tengo que comprar un lector o una balanza?</dt><dd>No. Puedes escribir el código o usar la cámara del celular. Si ya tienes un lector USB, funciona apenas lo conectas.</dd></div>
         <div><dt>¿Qué pasa si se malogra mi computadora?</dt><dd>Entras con tu cuenta de Google en otro equipo y recuperas tus productos, ventas, clientes y caja desde la nube.</dd></div>
-        <div><dt>¿Quién puede ver mis ventas?</dt><dd>Solo tú. Si necesitas soporte, tú das permiso por 24 horas o 7 días, y solo para mirar. Más detalles en la <a href="../privacidad.html">política de privacidad</a>.</dd></div>
+        <div><dt>¿Mis cajeros ven todo?</dt><dd>No. Cada cajero entra con su clave y tú decides qué puede hacer: cobrar, anular, ver ganancias o cerrar la caja.</dd></div>
+        <div><dt>¿Quién más puede ver mis ventas?</dt><dd>Nadie, salvo que tú lo permitas. Si me pides ayuda, me das permiso por 24 horas o 7 días para ver tu caja y ayudarte a cambiar productos, precios y ajustes. Se cierra solo. Lee la <a href="../privacidad.html">política de privacidad</a>.</dd></div>
       </dl>
-    </div>
-  </section>
-
-  <!-- Cierre -->
-  <section class="end" aria-labelledby="h-end">
-    <p class="product">Caja Fácil</p>
-    <h2 id="h-end">Tu caja, lista hoy.</h2>
-    <p class="from">Desde S/ 150 al mes.</p>
-    <div class="ctas">
-      <a class="pill" href="comprar/">Comprar</a>
-      <a class="tlink" href="https://wa.me/51904623137?text=Hola%2C%20quiero%20saber%20m%C3%A1s%20de%20Caja%20F%C3%A1cil" target="_blank" rel="noopener">Escríbeme por WhatsApp</a>
     </div>
   </section>
 </main>
 
-
 <footer class="foot">
   <div class="footin">
-    <p class="fine">Caja Fácil emite notas de venta internas y no reemplaza las boletas ni facturas electrónicas de SUNAT. Precios en soles.</p>
+    <div class="fin">
+      <h2>Tu caja, lista hoy.</h2>
+      <div class="ctas">
+          <a class="pill" href="comprar/">Comprar</a>
+          <a class="tlink" href="https://wa.me/51904623137?text=Hola%2C%20quiero%20saber%20m%C3%A1s%20de%20Caja%20F%C3%A1cil" target="_blank" rel="noopener">Escríbeme por WhatsApp</a>
+        </div>
+    </div>
     <div class="footrow">
-      <a class="brand small" href="./"><span class="mark" aria-hidden="true">S/</span><span>Caja Fácil</span></a>
       <nav aria-label="Legal y contacto">
         <a href="../privacidad.html">Privacidad</a>
         <a href="../terminos.html">Términos</a>
@@ -395,10 +274,11 @@
         <a href="https://wa.me/51904623137" target="_blank" rel="noopener">WhatsApp 904 623 137</a>
       </nav>
     </div>
+    <p class="fine">Las pantallas son de Caja Fácil con una bodega de ejemplo. Emite notas de venta internas y no reemplaza las boletas ni facturas electrónicas de SUNAT. Precios en soles.</p>
     <p class="copy">© 2026 Caja Fácil. Lima, Perú.</p>
   </div>
 </footer>
 
-<script src="web.js?v=20261012b" defer></script>
+<script src="web.js?v=20261223" defer></script>
 </body>
 </html>

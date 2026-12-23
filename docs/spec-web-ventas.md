@@ -100,3 +100,14 @@ Página de producto para dueños de bodegas de Lima, con lenguaje de lanzamiento
 - Nueva sección `#voz` «Háblale a tu caja» (después de la portada): micrófono con ondas, frases que sí entiende la caja y la tarjeta real «Entendí». Dice que es un extra que activa el proveedor.
 - La tarjeta de voz es la estrella de la escena 3D (más grande, con burbuja de voz y etiqueta «Nuevo»).
 - Imágenes con la caja actual: `pc_escaner-*` (botones Efectivo/Yape/Plin de colores), `dia_yape-*` y `dia_yape-card-720`. Video de la portada regrabado con la voz: «anota dos atunes y un aceite y tres pan francés y cobra con Yape».
+
+---
+
+# v3 «La página es la caja» (23 dic 2026)
+
+- **Por qué:** 16 pantallas de celular, capturas de octubre, fiado y proveedores repetidos, «Yape y Plin» (la caja ya no cobra con Plin), soporte «solo para mirar» (ya puede ayudar a cambiar cosas) y nada de lo nuevo.
+- **Lectura:** página de venta para dueños de bodega de Lima que llegan del celular; confianza primero; el lenguaje es el de la propia caja. Diales: variedad 6, movimiento 3, densidad 4.
+- **Lo memorable:** la caja de verdad vendiendo en la portada y una cajita que funciona («Haz una venta aquí mismo»).
+- **Movimiento:** solo el video, las teclas que se hunden y el ticket del precio que se imprime una vez. Con «reducir movimiento» el video queda en foto con controles.
+- **No se dice:** testimonios, número de clientes ni ahorros que no se han medido. Cuando un cliente dé permiso, va una frase suya con foto debajo de la portada.
+- **Se prueba con** `web/rev.js` (8 tamaños: contraste, cortes, dedo, enlaces, peso), `web/dem.js` (la venta de prueba) de la rama `pruebas-guardadas`.
