@@ -54,6 +54,7 @@ document.addEventListener("change", (e) => { const t = e.target; setTimeout(() =
 function onChange(t) {
   const k = t.dataset.in;
   if (t.dataset.set) return applySetting(t);
+  if (k === "yqfile") { const f = t.files[0]; t.value = ""; if (f) yqFile(f); return; }
   if (k === "vitfile") { ui.vrepl = !!t.dataset.repl; vitLoad(t.files[0]); t.value = ""; return; }
   if ((t.id && t.id.slice(0, 3) === "vt-") || t.dataset.vtx) { save(); return; }
   if (t.dataset.perm) { const [r, p] = t.dataset.perm.split(":"), L = DB.roles[r]; if (t.checked) { if (!L.includes(p)) L.push(p); } else DB.roles[r] = L.filter((x) => x !== p); log("Permisos", `${ROLE_LABEL[r]}: ${t.checked ? "puede" : "no puede"} ${PERMS.find((x) => x[0] === p)[1]}`); save(); toast("Permiso guardado"); return; }
@@ -207,7 +208,7 @@ document.addEventListener("keydown", (e) => {
   if (ui.locked) { if (/^\d$/.test(e.key)) pinKey(e.key); else if (e.key === "Backspace") pinKey("del"); else if (e.key === "Escape" && !$("#lockCancel").hidden) $("#lockCancel").click(); return; }
   const open = modalOpen(), field = /INPUT|TEXTAREA|SELECT/.test(e.target.tagName), inQ = e.target.id === "q";
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && ui.tab === "venta") { e.preventDefault(); if (!open) A.tools(); else if ($("#modal .fgrid")) closeModal(); return; }
-  if (e.key === "Escape" && open) { e.preventDefault(); if (ui.mk === "lost") return; if (ui.mk === "cam" && cam.mode === "codigo") return A.camback(); return closeModal(); }
+  if (e.key === "Escape" && open) { e.preventDefault(); if (ui.mk === "lost") return; if (ui.mk === "cam" && cam.mode === "codigo") return A.camback(); if ($("#modal .yq.big")) return A.yqbig(); return closeModal(); }
   if (e.key === "Escape" && !open && ui.tab === "venta" && ui.done) { e.preventDefault(); return A.newsale(); }
   // Cobro: las flechas se mueven entre los medios de pago (al pasar por uno, queda elegido) y los billetes; Enter cobra con el marcado.
   if (open && ui.mk === "pay" && ui.pay && !ui.pay.split && /^Arrow(Left|Right|Up|Down)$/.test(e.key) && !(field && e.target.value) && !e.shiftKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); payNav(e.key); return; }
