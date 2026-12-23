@@ -1,0 +1,7 @@
+const { open, SEED } = require('./cj.js');
+(async () => { const X = {};
+  let { b, p, ev, shot } = await open({ seed: SEED }); await ev(`ui.tab='caja';ui.date=addD(dkey(),-1);render();1`); await shot('x_ayer');
+  await ev(`A.cjpis({dataset:{id:'h5'}});1`); await shot('x_pis'); await p.keyboard.press('Escape');
+  await ev(`ui.date=dkey();DB.shifts=DB.shifts.filter(s=>s.id!=='sh');DB.sales=DB.sales.filter(s=>s.date!==dkey());DB.moves=DB.moves.filter(s=>s.date!==dkey());DBV++;render();1`); await shot('x_cerrada');
+  await ev(`DB.shifts.push({id:'ro',u:'zz',un:'Rosa',t0:Date.now()-3.6e6,d0:dkey(),open:50,t1:0},{id:'r2',u:'zy',un:'Juan',t0:Date.now()-9e6,d0:dkey(),open:50,t1:Date.now()-4e6,counted:80,expected:71,diff:9,q:{}});DBV++;render();1`); await shot('x_otra');
+  console.log('cajero', await ev(`(()=>{const c={id:'cj',name:'Rosa',role:'cajero',pin:''};DB.users.push(c);ui.user='cj';DB.shifts.find(s=>s.id==='ro').u='cj';DBV++;render();return c.name+' cierre:'+can('cierre')+' caja:'+can('caja')})()`)); await shot('x_cajero'); await ev(`ui.user='u1';REM={neg:'n',sid:'s',name:'Don Lucho'};render();1`); await shot('x_rem'); console.log('rem', await p.evaluate(()=>[...document.querySelectorAll('.cjps button')].map(b=>b.innerText).join(' | '))); await ev(`A.hoja({});1`); console.log('hoja en rem', await ev('!!ui.hj'), await p.evaluate(()=>document.querySelector('.toast,#toast')?.innerText)); console.log('errores', p.errs.length); await b.close(); })();

@@ -1,0 +1,5 @@
+const {open}=require('/home/claude/work/ncr/cj.js');const {TIENDA}=require('./tienda.js');
+(async()=>{const o=await open({now:'2026-12-23T12:00:00-05:00'}),{p,ev}=o; for(const seed of [7,21,88]){ console.log('== semilla',seed,'ventas',await ev(TIENDA({seed})));
+ console.log(await ev(`(()=>{const t0=performance.now(),G=geDatos(),t1=performance.now(),F=gePronostico(G),t2=performance.now(),D=geDecide(G),t3=performance.now(),C=geCompra(G),t4=performance.now();
+ return ['ms',[t1-t0,t2-t1,t3-t2,t4-t3].map(x=>Math.round(x)).join('/'),'| acierto',Math.round(F.T.acierto*100),'| mañana',Math.round(F.m.v),Math.round(F.m.lo)+'-'+Math.round(F.m.hi),'real prom',Math.round(geSuma(G.tot,49)/14),'| tickets',Math.round(F.tk)].join(' ')+'\\n'+D.map(d=>'  · ['+d.k+'] '+d.t+' | S/'+d.imp+' | '+d.hace).join('\\n')+'\\n  compra: '+C.L.length+' S/'+C.tot+' '+C.L.slice(0,8).map(x=>x.p.name+' '+x.q+' (esp '+x.esp.toFixed(1)+')').join(', ')})()`)); }
+ console.log('errores',p.errs.length); await o.b.close();})().catch(e=>{console.log('EXC',e.message.slice(0,600));process.exit(1)});
