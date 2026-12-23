@@ -4093,18 +4093,21 @@ const hjCorteT = () => ui.hj.rows.v.reduce((a, x) => { const m = hjMonto(x) > 0 
 // Lo que ya tiene la caja ese día (no cambia mientras se escribe): se recuerda por `DBV`.
 function hjBase() {
   const H = ui.hj, corte = hjCorteT(), key = DBV + "|" + H.k + "|" + H.sh + "|" + corte; if (H._b && H._b.key === key) return H._b;
-  const sh = hjCaja(), T = dayTotals(H.k), sales = DB.sales.filter((s) => s.date === H.k && !s.void), mv = DB.moves.filter((m) => m.date === H.k);
-  // s = del turno, man = de la mañana, mia = de esta caja (en la tarde, desde que abrió), otra = del turno en otra caja; E = de eso, en efectivo.
-  const cero = () => ({ n: 0, y: 0, s: 0, man: 0, mia: 0, otra: 0, E: { s: 0, man: 0, mia: 0, otra: 0 } }), ya = { T: cero(), N: cero() };
-  const pon = (x, a, ef, q) => {
-    if (!a || x.hoja) return; const d = new Date(x.t), m = d.getHours() * 60 + d.getMinutes(), o = ya[m >= corte || m < 300 ? "N" : "T"], su = (f) => { o[f] = r2(o[f] + a); o.E[f] = r2(o.E[f] + ef); };
+  // La noche termina en la madrugada: lo vendido de 12 a 5 a. m. es del día en que se abrió esa caja, no del día del calendario.
+  const sig = addD(H.k, 1), dia = new Map(DB.shifts.map((s) => [s.id, s.d0])), madr = (x) => new Date(x.t).getHours() < 5;
+  const del = (x) => (x.date === H.k ? !(madr(x) && dia.get(x.shift) < H.k) : x.date === sig && madr(x) && dia.get(x.shift) === H.k);
+  const sh = hjCaja(), T = dayTotals(H.k), sales = DB.sales.filter((s) => (s.date === H.k || s.date === sig) && !s.void && del(s)), mv = DB.moves.filter((m) => (m.date === H.k || m.date === sig) && del(m));
+  // s = del turno, man = de la mañana, mia = de esta caja (en la tarde, desde que abrió), otra = del turno en otra caja; de eso, E = en efectivo e Y = con Yape.
+  const cero = () => ({ n: 0, y: 0, s: 0, man: 0, mia: 0, otra: 0, E: { s: 0, man: 0, mia: 0, otra: 0 }, Y: { s: 0, man: 0, mia: 0, otra: 0 } }), ya = { T: cero(), N: cero() };
+  const pon = (x, a, ef, yp, q) => {
+    if (!a || x.hoja) return; const d = new Date(x.t), m = d.getHours() * 60 + d.getMinutes(), o = ya[m >= corte || m < 300 ? "N" : "T"], su = (f) => { o[f] = r2(o[f] + a); o.E[f] = r2(o.E[f] + ef); o.Y[f] = r2(o.Y[f] + yp); };
     if (x.shift === sh.id) su("mia");
     if (m >= 300 && m < 720) return su("man"); // la mañana va aparte: puede estar o no en el total de la tarde
     o[q]++; su("s"); if (x.shift !== sh.id) su("otra");
   };
   const pag = (s, f) => r2(paysOf(s).reduce((x, p) => x + (f(p.m) ? p.amt : 0), 0));
-  sales.forEach((s) => pon(s, pag(s, (m) => m !== "credito" && m !== "puntos"), pag(s, (m) => m === "efectivo"), "n"));
-  mv.forEach((m) => { if (m.type === "yape") pon(m, m.amount, 0, "y"); }); // «Anotar Yapes» también es venta del turno (Codex, 23 dic 2026)
+  sales.forEach((s) => pon(s, pag(s, (m) => m !== "credito" && m !== "puntos"), pag(s, (m) => m === "efectivo"), pag(s, (m) => m === "yape"), "n"));
+  mv.forEach((m) => { if (m.type === "yape") pon(m, m.amount, 0, m.amount, "y"); }); // «Anotar Yapes» también es venta del turno (Codex, 23 dic 2026)
   return (H._b = { key, sh, lin: cuentaCaja(sh), exp: shiftSummary(sh).expected, yape: T.yapeAll, ya, sales, sm: DB.sm.filter((x) => x.date === H.k && x.type !== "deuda"), mv });
 }
 // Ventas de un turno: lo escrito, lo que ya tiene la caja y cuánto se va a sumar. Si la caja ya tiene ventas de ese turno hay que
@@ -4112,15 +4115,22 @@ function hjBase() {
 // en la mañana o en otra caja, también se pregunta qué incluye ese total (`ops`: [clave, texto, lo que ya está]) (Codex, 23 dic 2026).
 function hjTurnoCalc(w) {
   const H = ui.hj, B = hjBase(), rows = H.rows.v.filter((x) => hjMonto(x) > 0 && hjTurno(x) === w), hoja = r2(rows.reduce((a, x) => a + hjMonto(x), 0)), ya = B.ya[w];
-  const E = ya.E, ops = []; // [clave, texto, lo que ya está, de eso en efectivo]
-  if (ya.s > 0) ops.push(["falta", `El total de la ${w === "T" ? "tarde" : "noche"}`, ya.s, E.s]); if (ya.man > 0) ops.push(["dia", "El total desde la mañana", r2(ya.s + ya.man), r2(E.s + E.man)]);
-  if (ya.mia > 0 && !ops.some((o) => o[2] === ya.mia && o[3] === E.mia)) ops.push(["mia", `El total de la caja de ${B.sh.un}`, ya.mia, E.mia]);
+  const E = ya.E, Y = ya.Y, ops = []; // [clave, texto, lo que ya está, de eso en efectivo, de eso con Yape]
+  if (ya.s > 0) ops.push(["falta", `El total de la ${w === "T" ? "tarde" : "noche"}`, ya.s, E.s, Y.s]); if (ya.man > 0) ops.push(["dia", "El total desde la mañana", r2(ya.s + ya.man), r2(E.s + E.man), r2(Y.s + Y.man)]);
+  if (ya.mia > 0 && !ops.some((o) => o[2] === ya.mia && o[3] === E.mia && o[4] === Y.mia)) ops.push(["mia", `El total de la caja de ${B.sh.un}`, ya.mia, E.mia, Y.mia]);
   const de = (q) => r2(rows.filter((x) => x.m === q).reduce((a, x) => a + hjMonto(x), 0)), hE = de("efectivo"), hY = de("yape"), dos = hE > 0 && hY > 0, m = H.vmm[w] || "efectivo", pos = (n) => Math.max(0, r2(n));
-  // Lo que falta sumar: si la hoja separa efectivo y Yape, cada uno por su lado; si es un solo total, todo con el medio que se elija.
-  const resta = (o) => (dos ? { ef: pos(hE - o[3]), yp: pos(hY - (o[2] - o[3])) } : { ef: m === "efectivo" ? pos(hoja - o[2]) : 0, yp: m === "yape" ? pos(hoja - o[2]) : 0 });
+  // Lo que falta sumar. Si la hoja separa efectivo y Yape, cada uno por su lado (la tarjeta no está en la hoja: no se cuenta); si es
+  // un solo total, todo con el medio que se elija. Si la caja ya tiene más que la hoja en un medio, eso se descuenta del otro,
+  // para que el turno quede en lo que dice la hoja, y se avisa: casi siempre es una venta con el medio equivocado.
+  const resta = (o) => {
+    if (!dos) { const f = pos(hoja - o[2]); return { ef: m === "efectivo" ? f : 0, yp: m === "yape" ? f : 0, mas: pos(o[2] - hoja), en: "" }; }
+    const xE = pos(o[3] - hE), xY = pos(o[4] - hY), en = xE ? "en efectivo" : xY ? "con Yape" : "";
+    return { ef: pos(hE - o[3] - xY), yp: pos(hY - o[4] - xE), mas: xE && xY ? r2(xE + xY) : xE || xY, en: xE && xY ? "" : en };
+  };
   const v = H.vm[w] || "", op = ops.find((o) => o[0] === v), duda = hoja > 0 && ops.length > 0, modo = duda ? (op ? "falta" : v === "todo" ? "todo" : "") : "todo";
   const S = modo === "falta" ? resta(op) : modo === "todo" ? { ef: hE, yp: hY } : { ef: 0, yp: 0 };
-  return { w, rows, hoja, ya, ops, v: modo ? v : "", duda, modo, dos, resta, falta: modo === "falta" ? r2(S.ef + S.yp) : 0, m, ef: S.ef, yp: S.yp };
+  const mas = modo === "falta" && S.mas > 0.05 ? `En la ${w === "T" ? "tarde" : "noche"} la caja ya tiene ${money(S.mas)} más${S.en ? " " + S.en : ""} que la hoja${S.en ? ": puede ser una venta con el medio de pago equivocado" : ""}` : "";
+  return { w, rows, hoja, ya, ops, v: modo ? v : "", duda, modo, dos, resta, falta: modo === "falta" ? r2(S.ef + S.yp) : 0, m, ef: S.ef, yp: S.yp, mas };
 }
 function hjCalc() {
   const H = ui.hj, B = hjBase(), T = hjTurnoCalc("T"), N = hjTurnoCalc("N");
@@ -4147,7 +4157,7 @@ function hjRevisa(s, x) {
 function hjEstado() {
   const H = ui.hj; let n = 0; const err = [], av = [];
   HJ_ORD.forEach((s) => H.rows[s].forEach((x, i) => { if (hjVacia(x)) return; n++; const r = hjRevisa(s, x); if (r) (r.e ? err : av).push({ s, i, f: r.f, t: r.e || r.w }); }));
-  ["T", "N"].forEach((w) => { const c = hjTurnoCalc(w); if (c.duda && !c.modo) err.push({ s: "v", w, t: `Responde lo de la ${w === "T" ? "tarde" : "noche"}` }); });
+  ["T", "N"].forEach((w) => { const c = hjTurnoCalc(w); if (c.duda && !c.modo) err.push({ s: "v", w, t: `Responde lo de la ${w === "T" ? "tarde" : "noche"}` }); if (c.mas) av.push({ s: "v", w, mas: 1, t: c.mas }); });
   return { n, err, av };
 }
 
@@ -4223,7 +4233,7 @@ function hjPregunta(c) {
   const cu = [Y.n ? (Y.n === 1 ? "1 venta" : Y.n + " ventas") : "", Y.y ? (Y.y === 1 ? "1 Yape anotado" : Y.y + " Yapes anotados") : ""].filter(Boolean).join(" y ");
   const ya = Y.s > 0 ? `<b>La caja ya tiene ${money(Y.s)} de la ${nom}</b> en ${cu}${Y.otra ? ` (${money(Y.otra)} en otra caja)` : ""}${Y.man ? `, y ${money(Y.man)} de la mañana` : ""}` : `<b>La caja ya tiene ${money(Y.man || Y.mia)} de la mañana</b>`;
   return `<div class="hjqq ${c.modo ? "" : "duda"}"><p>${ya}. La hoja dice ${money(c.hoja)}. ¿Qué es lo de la hoja?</p><div class="hjqb">${c.ops.map((o) => { const R = c.resta(o), f = r2(R.ef + R.yp); return b(o[0], esc(o[1]), !f ? "Ya está todo: no se suma nada" : `Sumar solo lo que falta: ${c.dos ? [R.ef ? money(R.ef) + " en efectivo" : "", R.yp ? money(R.yp) + " con Yape" : ""].filter(Boolean).join(" y ") : money(f)}`); }).join("")}${b("todo", "Ventas aparte", `Sumar todo: ${money(c.hoja)}`)}</div>
-    ${c.modo === "falta" && c.falta > 0 && !c.dos ? `<p class="hjqm">Esos ${money(c.falta)} entraron con <button class="${c.m === "efectivo" ? "on" : ""}" data-a="hjfm" data-w="${c.w}" data-v="efectivo">Efectivo</button><button class="${c.m === "yape" ? "on" : ""}" data-a="hjfm" data-w="${c.w}" data-v="yape">Yape</button></p>` : ""}</div>`;
+    ${c.modo === "falta" && c.falta > 0 && !c.dos ? `<p class="hjqm">Esos ${money(c.falta)} entraron con <button class="${c.m === "efectivo" ? "on" : ""}" data-a="hjfm" data-w="${c.w}" data-v="efectivo">Efectivo</button><button class="${c.m === "yape" ? "on" : ""}" data-a="hjfm" data-w="${c.w}" data-v="yape">Yape</button></p>` : ""}${c.mas ? `<p class="hjqm">${c.mas}.</p>` : ""}</div>`;
 }
 // Pone al día todo lo que se calcula, sin tocar los campos donde se escribe.
 function hjUpd() {
@@ -4342,9 +4352,10 @@ function hjVenta({ k, t, sh, a, m, nom, c, hoja }) {
   DB.sales.push(s); return s;
 }
 function hjRegistra() {
-  const H = ui.hj, k = H.k, sh = hjCaja(), u = me(), C = hjCalc(), z = DB.closes.find((x) => x.date === k), hoja = Date.now(), tope = z ? z.t - 1000 : hoja, d0 = pk(k).getTime(); let i = 0;
-  // Sin hora: ahora (o las 10 p. m. si es de otro día). Nunca después del cierre del día, para que el Z la cuente.
-  const cuando = (x, s) => { const m = hjHora(x && x.h, s), base = m == null ? (k === dkey() ? hoja : d0 + 22 * 3600e3) : d0 + (m < 300 ? 1440 + m : m) * 60e3; return Math.min(base, tope) + i++; };
+  const H = ui.hj, k = H.k, sh = hjCaja(), u = me(), C = hjCalc(), z = DB.closes.find((x) => x.date === k), hoja = Date.now(), trasZ = !!z && sh.t0 > z.t, tope = z && !trasZ ? z.t - 1000 : hoja, d0 = pk(k).getTime(); let i = 0;
+  // Sin hora: ahora (o las 10 p. m. si es de otro día). Nunca después del cierre del día, para que el Z la cuente; pero si esa caja se
+  // abrió después del Z, tampoco antes de abrirla: el Z no la incluye (Codex, 23 dic 2026).
+  const cuando = (x, s) => { const m = hjHora(x && x.h, s), base = m == null ? (k === dkey() ? hoja : d0 + 22 * 3600e3) : d0 + (m < 300 ? 1440 + m : m) * 60e3; return Math.min(trasZ ? Math.max(base, sh.t0) : base, tope) + i++; };
   const nuevos = { p: 0, f: 0 }, quien = (s, x) => {
     const fu = s === "p" ? DB.supp : DB.clients; let o = x.id ? fu.find((y) => y.id === x.id) : fu.find((y) => norm(y.name) === norm(x.n));
     if (!o) { const name = x.n.trim(); o = s === "p" ? { id: uid(), name, phone: "", note: "", t: Date.now() } : { id: uid(), name, dt: "", doc: "", phone: "", email: "", addr: "", limit: 0, days: 0, note: "", t: Date.now() }; fu.push(o); nuevos[s]++; log(s === "p" ? "Proveedor creado" : "Cliente creado", name + " (hoja del día)"); }
@@ -4405,7 +4416,7 @@ act({
     const H = ui.hj; if (!H || H.ok) return; if (hjArchivado(H.k)) return toast(HJ_ARCH, true); const E = hjEstado(); if (!E.n) return;
     if (E.err.length) { const e = E.err[0]; H.sec = e.s; hjTabla(); toast(e.t); if (e.i != null) hjFoco(e.s, e.i, e.f || "a"); return; }
     const va = () => { if (ui.hj === H) hjRegistra(); }, ya = hojaInfo(H.k);
-    if (ya || E.av.length) return confirmBox(ya ? "Hoy ya pasaste una hoja".replace("Hoy", H.k === dkey() ? "Hoy" : "Ese día") : "Hay anotaciones que parecen repetidas", "Registrar igual", va, false, ya ? `A las ${hhmm(ya.t)} ${ya.n === 1 ? "se registró 1 anotación" : `se registraron ${ya.n} anotaciones`}. Si es la misma hoja, se contaría dos veces.${E.av.length ? "<br>" + E.av.slice(0, 3).map((a) => esc(a.t)).join("<br>") : ""}` : E.av.slice(0, 4).map((a) => esc(a.t)).join("<br>"));
+    if (ya || E.av.length) return confirmBox(ya ? "Hoy ya pasaste una hoja".replace("Hoy", H.k === dkey() ? "Hoy" : "Ese día") : E.av.every((a) => a.mas) ? "La caja tiene más que la hoja" : "Hay anotaciones que parecen repetidas", "Registrar igual", va, false, ya ? `A las ${hhmm(ya.t)} ${ya.n === 1 ? "se registró 1 anotación" : `se registraron ${ya.n} anotaciones`}. Si es la misma hoja, se contaría dos veces.${E.av.length ? "<br>" + E.av.slice(0, 3).map((a) => esc(a.t)).join("<br>") : ""}` : E.av.slice(0, 4).map((a) => esc(a.t)).join("<br>"));
     va();
   },
   // Pasa lo contado al arqueo de siempre.
