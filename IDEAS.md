@@ -20,3 +20,6 @@ Las notas de cada una están en el `CLAUDE.md` de su rama. `tienda3d` y `gerente
 ## Pruebas (esta rama)
 Scripts de Playwright. Las rutas `/home/claude/...` son del espacio donde se hicieron: hay que cambiarlas.
 `ncr/cj.js` abre la caja · `ger/tienda.js` arma la tienda inventada · `t3/` tienda en 3D · `ger/` gerente · `ncr/yp*.js` Yape · `ncr/cjm.js` y `pub/` hoja del día y cuadre · `sis/` y `qr/` cobros y pantallas.
+
+## Web de ventas nueva (rama `web-nueva`, sin publicar)
+Carpeta `web/`: guiones que toman las pantallas con una bodega inventada (`cap2.js`, `cap3.js`, `num.js`), graban el video (`vid.js`), preparan las imágenes (`mkimg.py`, `og.js`) y revisan la página (`rev.js`, `dem.js`). Falta: que David diga «publícala» y una frase o foto de un cliente con su permiso.

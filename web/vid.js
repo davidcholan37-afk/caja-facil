@@ -1,0 +1,10 @@
+const fs=require('fs');const src=fs.readFileSync('cap2.js','utf8');const HOY=(0,eval)('('+'()=>'+src.match(/const HOY=(`[\s\S]*?`);\n\(async/)[1].replace(/\$\{AF\}/g,'')+')')();
+const {T,open}=require('./pan.js');
+(async()=>{const o=await open({w:1024,h:768,ds:1.25,now:'2026-12-22T19:41:00-05:00'}),{p,ev}=o;await o.ctx.route('**/palta-rosa.webp*',r=>r.fulfill({body:fs.readFileSync('src/palta-rosa.webp'),contentType:'image/webp'}));await ev(T()+HOY);await ev("clearInterval&&1;go('venta');1");await p.waitForTimeout(2500);
+let i=0;const L=[];const F=async d=>{await p.waitForTimeout(90);const f=`v/${String(++i).padStart(3,'0')}.png`;await p.screenshot({path:f});L.push([f,d])};
+const pasa=async(c,b)=>{await p.keyboard.type(c);await F(.22);await p.keyboard.press('Enter');await p.waitForTimeout(60);await F(b||.62)};
+await F(.9);await pasa('120');await pasa('121');await pasa('2*129');await pasa('1.35*102',.8);await pasa('123',.9);
+await p.keyboard.press('F9');await F(1.5);const b=await p.evaluate(()=>[...document.querySelectorAll('.bill')].map(x=>x.innerText.replace(/\n/g,' ')));console.log(b);
+await p.evaluate(()=>{const x=[...document.querySelectorAll('.bill')].find(x=>/50/.test(x.innerText));x.id='b50'});await p.hover('#b50');await F(.35);await p.click('#b50');await p.waitForTimeout(500);await F(2.6);
+await p.keyboard.press('Enter');await p.mouse.move(300,500);await p.waitForTimeout(300);await F(.5);await pasa('135',.5);await pasa('0.8*116',.7);await p.keyboard.press('F10');await F(1.5);await p.keyboard.press('Enter');await p.waitForTimeout(500);await F(1.9);
+fs.writeFileSync('v/list.txt',L.map(([f,d])=>`file '${f.slice(2)}'\nduration ${d}`).join('\n')+`\nfile '${L[L.length-1][0].slice(2)}'\n`);console.log(i,'cuadros',L.reduce((a,x)=>a+x[1],0).toFixed(1),'s err',p.errs.length);await o.b.close()})().catch(e=>{console.log('EXC',e.message.slice(0,600));process.exit(1)});

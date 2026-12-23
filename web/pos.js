@@ -1,0 +1,8 @@
+const {chromium}=require('playwright');const fs=require('fs');const F='/home/claude/caja-facil/fonts/';const b64=f=>fs.readFileSync(f).toString('base64');
+const css=fs.readFileSync('/home/claude/caja-facil/src/style.css','utf8');const logos=[...css.matchAll(/\.tb-logo[^{]*\{[^}]*?(url\([^)]*\))/g)].map(m=>m[1]);
+(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});const p=await b.newPage({viewport:{width:900,height:1080}});
+await p.setContent(`<style>@font-face{font-family:A;src:url(data:font/woff2;base64,${b64(F+'archivo.woff2')});font-weight:400 850;font-stretch:75% 112%}body{margin:0;width:900px;height:1080px;overflow:hidden;background:#E2001A;position:relative}
+img{position:absolute;left:0;top:0;width:900px}.f{position:absolute;left:0;right:0;bottom:0;height:206px;background:#E2001A;border-top:10px solid #FFD400;display:flex;align-items:center;justify-content:center;gap:26px;box-sizing:border-box;font-family:A;color:#fff;font-style:italic}
+svg{width:104px;height:104px}small{display:block;font-size:34px;font-weight:800;letter-spacing:.08em}b{display:block;font-size:84px;line-height:.98;font-weight:850;color:#FFE500;letter-spacing:-.01em}</style>
+<img src="data:image/png;base64,${b64('src/palta.png')}"><div class="f"><svg viewBox="0 0 24 24" fill="#fff"><path d="M3 9.5h18l-2 9.7a1.6 1.6 0 0 1-1.6 1.3H6.600a1.600 1.600 0 0 1-1.600-1.300z"/><path d="M7 10 10.500 4M17 10l-3.500-6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg><div><small>BODEGA</small><b>Doña Rosa</b></div></div>`);
+await p.waitForTimeout(500);await p.screenshot({path:'src/palta-rosa.png'});await b.close();console.log(logos.length)})()
