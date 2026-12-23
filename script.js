@@ -4447,12 +4447,12 @@ function ypCobraTk(y, t, solo, mas) {
   if (can("caja") && !curShift()) autoShift();
   const nom = ticketLabel(t), s = finalizeSale([{ m: "yape", amt: cartTotals().total }], 0), k = DB.tickets.indexOf(vuelve);
   if (k >= 0 && vuelve !== DB.cart) { DB.tickets = DB.tickets.filter((x) => x !== DB.cart); DB.cur = DB.tickets.indexOf(vuelve); ui.sel = sel; }
-  ypUsa(y.id, s); (mas || []).forEach((x) => ypUsa(x.id, s)); saveCart(); beep(true); ypListo(nom + " pagado", y, s);
+  ypUsa(y.id, s); (mas || []).forEach((x) => ypUsa(x.id, s)); saveCart(); beep(true); ypListo(`${ypNom(y)} ya pagó`, y, s, 0, `${nom} · ${s.items[0].name}${s.items.length > 1 ? ` y ${s.items.length - 1} más` : ""}`);
   if (!solo) { closeModal(); paintSale(); focusQ(); } else if (vuelve === t && ui.tab === "venta") paintSale(); else ypPinta();
   paintNav(); if (DB.cfg.autoPrint) printHtml(receiptHtml(s)); return true;
 }
-// «✓ Ticket 1 pagado · Juan» en la lista de Yapes por 15 segundos, para entregar la bolsa.
-function ypListo(nom, y, s, vu) { ui.ypOk = { nom, y: ypNom(y) + (vu ? ` yapeó ${money(y.amt)}` : ""), a: vu || s.total, s: s.id }; clearTimeout(ypListo.t); ypListo.t = setTimeout(() => { ui.ypOk = null; ypPinta(); }, 15000); }
+// «✓ Juan ya pagó · Ticket 1 · Leche y 3 más» (el nombre y la bolsa, porque el que sigue también puede ser Ticket 1) en la lista de Yapes por 15 segundos, para entregar la bolsa.
+function ypListo(nom, y, s, vu, lleva) { ui.ypOk = { nom, y: lleva || `${ypNom(y)} yapeó ${money(y.amt)}`, a: vu || s.total, s: s.id }; clearTimeout(ypListo.t); ypListo.t = setTimeout(() => { ui.ypOk = null; ypPinta(); }, 15000); }
 /* Un solo botón (David, 22 dic 2026: «quiero que sea rápido, no poner muchos botones»). El cajero aprieta Yape y ya: si el ticket pidió
    Yape (cobro abierto o en espera con `yw`) y llega uno de ese monto exacto, la caja lo cobra sola. Solo cuando no hay duda: un único
    ticket y un único Yape con ese monto. Con dos iguales, o si nadie apretó Yape, espera a que el cajero elija. */

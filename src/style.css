@@ -7496,7 +7496,7 @@ body:has(#hjroot) .help-launcher{display:none!important}
 .sheet.paym .paybody:has(.ypll) .btn.go::before{flex:none}
 /* El cliente demora en yapear: ticket en espera de su Yape */
 .ypw small{display:block;margin-top:3px;font-size:13.5px;font-weight:500;line-height:1.35}
-.ypok{margin-bottom:8px;border-color:#1F7A45!important}.ypok .ypr{min-height:56px;border-top:0!important;background:#1F7A45!important;color:#fff!important}.ypok .ypr small{color:#D7F3E1!important}.ypok .ypr i{font:750 24px/1 var(--f)}.ypok:last-child{margin-bottom:0}.ypok .ypr span b{font-size:17px}
+.ypok{margin-bottom:8px;border-color:#1F7A45!important}.ypok .ypr{min-height:56px;border-top:0!important;background:#1F7A45!important;color:#fff!important}.ypok .ypr small{color:#D7F3E1!important}.ypok .ypr i{font:750 24px/1 var(--f)}.ypok:last-child{margin-bottom:0}.ypok .ypr span b{font-size:17px}.ypok .ypr small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .sheet .ypgt{display:block;height:auto;padding-block:11px;text-align:center}.ypgt b,.ypgt small{display:block}.ypgt small{margin-top:3px;font-size:13.5px;font-weight:500;opacity:.92}
 html:not(#z) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .tk.yw:not(.on){border-color:#742284!important;background:#F6EEF8!important;color:#5A1868!important}
 html:not(#z) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .tk.yl{border-color:#742284!important;background:#742284!important;color:#fff!important}
