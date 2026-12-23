@@ -7994,3 +7994,21 @@ html:not([data-theme=dark]) body #modal#modal#modal#modal#modal#modal .sheet #pe
 html:not([data-theme=dark]) body #modal#modal#modal#modal#modal#modal .sheet #pe.pe4 .opbar button:last-child{border-right:0!important}
 html:not([data-theme=dark]) body #modal#modal#modal#modal#modal#modal .sheet #pe.pe4 .opbar button.on{background:var(--mkb)!important;color:#fff!important}
 }
+/* --- «¿Quién llegó?»: la lista como las demás tablas --- */
+@media (min-width:960px){
+html:not([data-theme=dark]) body #modal#modal#modal#modal#modal#modal .sheet .llpick{gap:0!important;padding:0!important;border:1px solid var(--mk);border-radius:4px;background:#fff}
+html:not([data-theme=dark]) body #modal#modal#modal#modal#modal#modal .sheet .llpick .llp{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center;gap:12px!important;min-height:48px;padding:0 14px!important;border:0!important;border-bottom:1px solid var(--mkl)!important;border-radius:0!important;background:#fff!important;box-shadow:none!important;text-align:left}
+html:not([data-theme=dark]) body #modal#modal#modal#modal#modal#modal .sheet .llpick .llp[hidden]{display:none!important}
+html:not([data-theme=dark]) body #modal#modal#modal#modal#modal#modal .sheet .llpick .llp:last-child{border-bottom:0!important}
+html:not([data-theme=dark]) body #modal#modal#modal#modal#modal#modal .sheet .llpick .llp b{color:var(--mkt);font:700 17px/1.25 var(--mkn)!important}
+html:not([data-theme=dark]) body #modal#modal#modal#modal#modal#modal .sheet .llpick .llp small{color:var(--mk2);font:600 14px/1.2 var(--mkn)!important}
+html:not([data-theme=dark]) body #modal#modal#modal#modal#modal#modal .sheet .llpick .llp small.debe{color:var(--mka)}
+html:not([data-theme=dark]) body #modal#modal#modal#modal#modal#modal .sheet .llpick .llp:is(:hover,:focus-visible){background:var(--mkp)!important}
+html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view{background:linear-gradient(var(--mks),var(--mks)) 0 0/100% 4px no-repeat #fff!important}
+}
+/* --- teclas que habían quedado sin borde --- */
+@media (min-width:960px){
+html:not([data-theme=dark]) body #modal#modal#modal#modal#modal#modal .sheet [data-a=pmchgok],html:not([data-theme=dark]) body #modal#modal#modal#modal#modal#modal .sheet #pe :is([data-a=imgpick],[data-a=presadd],[data-a=recadd],.imgbtns .btn,label.btn,.btn.sm),html:not([data-theme=dark]) body #modal#modal#modal#modal#modal#modal .sheet label.btn{border:1px solid var(--mk)!important;border-radius:4px!important;background:#fff!important;color:var(--mkt)!important;box-shadow:none!important;min-height:44px}
+html:not([data-theme=dark]) body #modal#modal#modal#modal#modal#modal .sheet [data-a=pmchgok]{min-height:52px;padding:0 14px!important}
+html:not([data-theme=dark]) body #modal#modal#modal#modal#modal#modal .sheet #pe .opbar .opn{position:static!important;margin-left:6px;border-radius:2px!important;border:0!important;background:var(--mkp)!important;color:var(--mk)!important;box-shadow:none!important}
+}
