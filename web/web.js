@@ -44,8 +44,8 @@
       tira.scrollTo({ left: t.offsetLeft - (tira.clientWidth - t.offsetWidth) / 2, behavior: calm || !foco ? "auto" : "smooth" });
       if (foco) t.focus({ preventScroll: true });
     }
-    function porEnlace(baja) {
-      var t = tabs.filter(function (x) { return x.getAttribute("href") === location.hash; })[0]; if (!t) return false;
+    function porEnlace(h, baja) {
+      var t = tabs.filter(function (x) { return x.getAttribute("href") === h; })[0]; if (!t) return false;
       pon(t); if (baja) tira.scrollIntoView({ block: "start" }); return true;
     }
     tira.addEventListener("click", function (e) { var t = e.target.closest(".tab"); if (!t) return; e.preventDefault(); caja.classList.add("vivo"); pon(t, 1); });
@@ -53,11 +53,12 @@
       var i = tabs.indexOf(document.activeElement), n = tabs.length, a = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: n - 1 }[e.key];
       if (i < 0 || a === undefined) return; e.preventDefault(); caja.classList.add("vivo"); pon(tabs[(a + n) % n], 1);
     });
-    document.addEventListener("click", function (e) { // mismo enlace otra vez: el navegador no avisa
-      var a = e.target.closest('a[href^="#ver-"]'); if (a && !a.classList.contains("tab") && a.getAttribute("href") === location.hash) { e.preventDefault(); porEnlace(1); }
+    document.addEventListener("click", function (e) { // menú y pie: directo a su pestaña, aunque ya se haya tocado antes
+      var a = e.target.closest('a[href^="#ver-"]'); if (!a || a.classList.contains("tab") || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (porEnlace(a.getAttribute("href"), 1)) { e.preventDefault(); try { history.replaceState(null, "", a.getAttribute("href")); } catch (x) {} }
     });
-    addEventListener("hashchange", function () { porEnlace(1); });
-    pon(tabs[0]); if (porEnlace()) requestAnimationFrame(function () { tira.scrollIntoView({ block: "start" }); });
+    addEventListener("hashchange", function () { porEnlace(location.hash, 1); });
+    pon(tabs[0]); if (porEnlace(location.hash)) requestAnimationFrame(function () { tira.scrollIntoView({ block: "start" }); });
   })();
 
   /* Venta de prueba: suma, cobra y da el vuelto como la caja. Nada sale de esta página. */
