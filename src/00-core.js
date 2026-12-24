@@ -120,7 +120,7 @@ const defCfg = () => ({
   pts: { on: false, per: 1, val: 0.02, min: 100 }, lock: 3, tile: "m", view: "scan", showImg: true, needShift: false, negStock: false,
   scale: { baud: 9600, cmd: "", unit: "auto", fmt: "8N1" }, labels: { on: true, pre: 2, len: 5, kind: "peso" },
   series: { NV: { s: "NV01", n: 0 }, B: { s: "B001", n: 0 }, F: { s: "F001", n: 0 } }, docDef: "NV", lastBackup: 0,
-  sorteo: { on: false, id: "", t: "Sorteo de canastas", pr: "", min: 20, uno: false, tope: 10, hasta: "", hora: "18:00", auto: true } // 63-sorteo
+  sorteo: { on: false, id: "", t: "Sorteo de canastas", pr: "", min: 20, uno: false, tope: 10, hasta: "", hora: "18:00", auto: true, pap: false, clv: "", imp: 0 } // 63-sorteo
 });
 const blank = () => ({
   v: 5,
