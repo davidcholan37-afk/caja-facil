@@ -1,7 +1,9 @@
 # Lo usa build.sh para armar style.css desde src/style.css (src se queda igual, con sus comentarios).
 # Quita comentarios y declaraciones que nunca pueden ganar: mismo selector (texto normalizado) repetido MÁS ABAJO con la misma
 # propiedad e igual o mayor !important, en el mismo contexto (@media…) o arriba del todo. Nunca dentro del mismo bloque.
-import re,sys
+import re,sys,os
+sys.dont_write_bytecode=True; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import cssrapido
 src=open(sys.argv[1]).read()
 # tokenizar: comentarios fuera
 def strip_comments(s):
@@ -136,11 +138,11 @@ def emit(items,ind=''):
         elif it[0]=='raw': out.append(it[1]+'{'+it[2].strip()+'}')
         elif it[0]=='rule':
             r=it[2]; ds=[ (d[1] if d[0] is None else d[0]+':'+d[1]) for d in r[2] if d[3]]
-            if ds: out.append(norm(r[1])+'{'+';'.join(ds)+'}')
+            if ds: out.append(cssrapido.rapido(norm(r[1]))+'{'+';'.join(ds)+'}')
         elif it[0]=='at':
             inner=emit(it[2])
             if inner.strip(): out.append(norm(it[1])+'{'+inner+'}')
     return '\n'.join(out)
 res=emit(tree)
 open(sys.argv[2],'w').write(res)
-print('style.css:',len(src)//1024,'KB ->',len(res)//1024,'KB; reglas',len(rules),'declaraciones quitadas',removed,'tamaño',len(src),'->',len(res))
+print('style.css:',len(src)//1024,'KB ->',len(res)//1024,'KB; reglas',len(rules),'declaraciones quitadas',removed,'tamaño',len(src),'->',len(res),'· selectores abiertos',cssrapido.cuenta)

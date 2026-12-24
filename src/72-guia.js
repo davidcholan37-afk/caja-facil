@@ -63,12 +63,12 @@ function guOpen(v) {
   guCoachEnd(); guBackOff();
   ui.gu = v || "lista";
   let el = $("#guia");
-  if (!el) { el = document.createElement("div"); el.id = "guia"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Configura tu caja"); document.body.appendChild(el); }
+  if (!el) { el = document.createElement("div"); el.id = "guia"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Configura tu caja"); document.body.appendChild(el); marca("m-guia", true); }
   el.innerHTML = guShell(guHtml(ui.gu)); guFotos();
   const f = el.querySelector("[autofocus]") || el.querySelector("[data-enter]"); if (f) f.focus({ preventScroll: true });
   if (ui.gu === "tienda") guSignUpd();
 }
-function guClose() { const el = $("#guia"); if (el) el.remove(); ui.gu = ""; }
+function guClose() { const el = $("#guia"); if (el) el.remove(); marca("m-guia", false); ui.gu = ""; }
 // «Como las cajas de los súper de EE. UU.» (David, 19 dic 2026: «hazlo ver más fácil y más sistemático»): cada pantalla
 // tiene lo mismo en el mismo lugar, como el asistente de configuración de Oracle Xstore y la línea de órdenes de la
 // Toshiba ACE: barra carbón arriba con «Paso N de 9», los 9 pasos numerados siempre a la izquierda, UNA orden en la
@@ -245,10 +245,10 @@ function guCoach(name) {
   ui.gc = { name, steps, i: 0, n0: DB.sales.length, z0: DB.closes.length, key: "" };
   if (name === "practica" && ui.tab !== "venta") go("venta");
   let o = $("#gucoach");
-  if (!o) { o = document.createElement("div"); o.id = "gucoach"; o.innerHTML = `<i></i><i></i><i></i><i></i><b class="gcring"></b><div class="gctip" role="status" aria-live="polite"><div class="gcrow">${guOrb}<div><p class="gcst"></p><p class="gctx"></p></div></div><div class="gcbt"><button data-a="gucoachskip">Salir de la práctica</button></div></div>`; document.body.appendChild(o); }
+  if (!o) { o = document.createElement("div"); o.id = "gucoach"; o.innerHTML = `<i></i><i></i><i></i><i></i><b class="gcring"></b><div class="gctip" role="status" aria-live="polite"><div class="gcrow">${guOrb}<div><p class="gcst"></p><p class="gctx"></p></div></div><div class="gcbt"><button data-a="gucoachskip">Salir de la práctica</button></div></div>`; document.body.appendChild(o); marca("m-coach", true); }
   clearInterval(ui.gcT); ui.gcT = setInterval(guCoachTick, 250); guCoachTick();
 }
-function guCoachEnd() { clearInterval(ui.gcT); ui.gcT = 0; const o = $("#gucoach"); if (o) o.remove(); ui.gc = null; }
+function guCoachEnd() { clearInterval(ui.gcT); ui.gcT = 0; const o = $("#gucoach"); if (o) o.remove(); marca("m-coach", false); ui.gc = null; }
 function guCoachTick() {
   const c = ui.gc, o = $("#gucoach"); if (!c || !o) return guCoachEnd();
   let s = c.steps[c.i];

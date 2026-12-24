@@ -341,7 +341,7 @@ async function boot() {
   else { ui.user = activeUsers()[0].id; render(); if (ui.lost) lostUI(); else avisoDia(); }
   if (!REM && serialOk() && DESK()) connectScale(false);
   if (!cloudOn() && DB.sales.length && (!DB.cfg.lastBackup || Date.now() - DB.cfg.lastBackup > 7 * 864e5)) setTimeout(() => { if (!ui.locked) toast("Hace días que no descargas un respaldo. Hazlo en Ajustes › Datos.", true); }, 2500);
-  document.body.classList.add("ready");
+  document.body.classList.add("ready"); memoSoon(4000); // deja armado lo pesado de guardar, para que ya la primera venta se guarde al toque
   guAuto(); // caja recién activada: «Configura tu caja» (72-guia)
   fsArm();
   cloudBoot();

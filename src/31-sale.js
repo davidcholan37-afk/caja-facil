@@ -225,7 +225,13 @@ function supBox(raw, nprod) {
   ui.ssn = ls.length; if (ui.ssel >= ls.length) ui.ssel = ls.length - 1;
   return `<div class="supbox"><small class="sbt">Pagar a un proveedor</small>${ls.map((s, i) => { const b = suppBal(s); return `<button class="it supr${i === ui.ssel ? " ksel" : ""}" role="option" aria-selected="${i === ui.ssel}" data-a="paysup" data-id="${s.id}" data-m="${amt}"><span class="pvav" style="background:${pvCol(s.name)}">${esc(pvIni(s.name))}</span><div class="t"><b>${esc(s.name)}</b><small>${b > 0 ? "Le debes " + money(b) : "No le debes"}</small></div><span class="pp num">Pagar ${money(amt)}</span></button>`; }).join("")}</div>`;
 }
+// Lo que se ve a la derecha (vitrina, resultados o lista) se marca en su cajón para el CSS (antes: section.left:has(> #grid > .vit-home)).
 function paintGrid() {
+  paintGridIn(); const el = $("#grid"); if (!el) return;
+  const hay = (c) => { for (const x of el.children) if (x.classList.contains(c)) return true; return false; }, h = hay("vit-home");
+  el.classList.toggle("convit", h); el.parentElement.classList.toggle("convit", h); el.classList.toggle("conres", hay("vres")); el.classList.toggle("conprow", hay("prow"));
+}
+function paintGridIn() {
   const el = $("#grid"); if (!el) return;
   if (!DB.products.length) {
     el._gh = null; el.innerHTML = `<div class="empty hero" style="grid-column:1/-1"><h2>Empecemos por tus productos</h2><p>Agrégalos uno por uno, súbelos desde Excel o prueba primero con una lista de ejemplo.</p><div class="row" style="justify-content:center;gap:10px;flex-wrap:wrap">${can("precios") ? `<button class="btn" data-a="pnew">Agregar producto</button>` : ""}<button class="btn sec" data-a="sample">Cargar ejemplos</button></div></div>`;
@@ -346,6 +352,39 @@ function stPaint() {
   if (el.className !== "msg " + c) el.className = "msg " + c;
   if (el.firstChild) el.firstChild.nodeValue = t; else el.textContent = t;
 }
+// 24 dic 2026 (David: «que mañana vaya fluido»): con cada producto se rehacía TODO el ticket y el navegador volvía a calcular cada
+// línea; con 30 productos tardaba el doble que con uno. Ahora se cambian solo las piezas que cambiaron (a y b = lo que había y lo que toca).
+// Si el cursor está dentro del ticket (− +, descuento…) devuelve false y se rehace entero, como siempre.
+function ticketRetoca(el, a, b) {
+  const ae = document.activeElement; if (ae && ae !== document.body && el.contains(ae)) return false;
+  const R = $(".rhead", el), L = $(".lines", el), T = $(".tot", el), P = $(".paybox", el);
+  if (!R || !L || !T || !P || L.children.length !== a.l.length + 1) return false; // +1: la cabecera de las columnas
+  if (a.r !== b.r) R.outerHTML = b.r;
+  const x = a.l, y = b.l; let i = 0; while (i < x.length && i < y.length && x[i] === y[i]) i++;
+  if (y.length === x.length - 1 && y.slice(i).every((h, j) => h === x[i + 1 + j])) L.children[i + 1].remove(); // se quitó una línea
+  else {
+    for (let j = i; j < y.length && j < x.length; j++) if (x[j] !== y[j]) L.children[j + 1].outerHTML = y[j];
+    for (let j = x.length; j > y.length; j--) L.lastElementChild.remove();
+    if (y.length > x.length) L.insertAdjacentHTML("beforeend", y.slice(x.length).join(""));
+  }
+  // Tocar una línea (o ↑ ↓) la marca directo en la pantalla: se deja marcada solo la que toca.
+  for (const n of L.children) if (n.dataset.k) n.classList.toggle("sel", n.dataset.k === ui.sel);
+  if (a.t !== b.t) { if (/<input/.test(a.t + b.t)) T.outerHTML = b.t; else retoca(T, b.t); }
+  if (a.p !== b.p) retoca(P, b.p);
+  return true;
+}
+// Deja «n» igual que el HTML «h» cambiando solo los textos, clases y piezas distintas (los dibujos y logos no se vuelven a cargar).
+function retoca(n, h) {
+  const t = document.createElement("template"); t.innerHTML = h;
+  (function igual(a, b) {
+    if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+    for (const x of [...b.attributes]) if (a.getAttribute(x.name) !== x.value) a.setAttribute(x.name, x.value);
+    for (const x of [...a.attributes]) if (!b.hasAttribute(x.name)) a.removeAttribute(x.name);
+    let x = a.firstChild, y = b.firstChild;
+    while (y) { const y2 = y.nextSibling; if (!x) a.appendChild(y); else { const x2 = x.nextSibling; if (x.nodeType === y.nodeType && x.nodeName === y.nodeName) igual(x, y); else a.replaceChild(y, x); x = x2; } y = y2; }
+    while (x) { const x2 = x.nextSibling; x.remove(); x = x2; }
+  })(n, t.content.firstElementChild);
+}
 function paintCart() {
   const el = $("#cart"); if (!el) return;
   const t = DB.cart, T = cartTotals(), lines = T.lines, cobra = can("cobrar"), c = cli(t.client), doc = t.doc || DB.cfg.docDef || "NV";
@@ -354,15 +393,13 @@ function paintCart() {
   const bar = $("#cartbar");
   if (!(ui.done && saleById(ui.done))) ui.done = null;
   stPaint();
-  if (ui.done && saleById(ui.done)) { const h = doneHtml(saleById(ui.done)); if (el._gh !== h) { el.innerHTML = h; el._gh = h; } if (bar) bar.hidden = true; return; }
+  if (ui.done && saleById(ui.done)) { const h = doneHtml(saleById(ui.done)); if (el._gh !== h) { el.innerHTML = h; el._gh = h; } el._pz = null; if (bar) bar.hidden = true; marca("m-barra", false); return; }
   ui.done = null;
   if (!lines.length) document.body.classList.remove("cart-open");
   if (!lines.some((x) => lineKey(x.l.id, x.l.pres) === ui.sel)) ui.sel = lines.length ? lineKey(lines[lines.length - 1].l.id, lines[lines.length - 1].l.pres) : null;
   const debt = c ? balanceOf(c) : 0, pts = c && DB.cfg.pts.on ? pointsOf(c) : 0, dis = lines.length ? "" : "disabled";
   const fresh = ui.fresh; ui.fresh = null;
-  const html = `<div class="cart-in">
-    <div class="paper">
-      <div class="rhead">
+  const hR = `<div class="rhead${DB.tickets.length > 1 ? " contk" : ""}">
         <div class="rtop"><span class="rtime num">${hhmm(Date.now())}</span><button class="cart-x" data-a="closecart" aria-label="Cerrar ticket">${svg("close")}</button></div>
         <div class="rmeta">${t.mesa || t.prev ? `<b class="tkn">${esc(ticketLabel(t))}</b>` : `<button class="tkn" data-a="tkname" title="Ponerle un nombre a este ticket">${esc(ticketLabel(t))}${svg("edit")}</button>`}
           <span class="racts"><button class="ib" data-a="tknew" title="Poner en espera y atender a otro cliente (F5)">${svg("hold")}<span>En espera</span></button>${lines.length || DB.tickets.length > 1 ? `<button class="ib" data-a="clear" title="${DB.tickets.length > 1 ? "Quitar este ticket" : "Vaciar el ticket"}">${svg("trash")}<span>${DB.tickets.length > 1 ? "Quitar" : "Vaciar"}</span></button>` : ""}</span></div>
@@ -372,36 +409,44 @@ function paintCart() {
           <div class="seg" role="group" aria-label="Comprobante">${Object.keys(DOCS).map((d) => `<button class="${doc === d ? "on" : ""}" data-a="doc" data-d="${d}" title="${DOCS[d]}">${d === "NV" ? "Nota" : DOCS[d]}</button>`).join("")}</div>
           <button class="docb" data-a="tkmenu" title="Comprobante, cliente y ticket">${doc === "NV" ? "Nota" : DOCS[doc]}<i>▾</i></button>
         </div>
-      </div>
-      <div class="lines">${lines.length ? `<div class="lh" aria-hidden="true"><span>Cant.</span><span>Producto</span><span>P. unit.</span><span>Importe</span><span></span></div>` + lines.map(({ l, r }) => { const k = lineKey(l.id, l.pres); return `<div class="ln ${ui.sel === k ? "sel" : ""} ${fresh === k ? "fresh" : ""}${r.unit === "kg" ? " kg" : l.qty === 1 ? " q1" : ""}${r.name.length > 21 ? " nl" : ""}${r.name.length > 30 ? " nx" : ""}${fmtQ(l.qty).length > 4 ? fmtQ(l.qty).length > 5 ? " ql qx" : " ql" : ""}${money(r2(r.price * l.qty)).length > 9 ? " al" : ""}" data-a="sel" data-k="${k}">
+      </div>`, hL = lines.map(({ l, r }) => { const k = lineKey(l.id, l.pres), im = r.p ? pimg(r.p, "lim") : ""; return `<div class="ln ${ui.sel === k ? "sel" : ""} ${fresh === k ? "fresh" : ""}${r.unit === "kg" ? " kg" : l.qty === 1 ? " q1" : ""}${r.name.length > 21 ? " nl" : ""}${r.name.length > 30 ? " nx" : ""}${fmtQ(l.qty).length > 4 ? fmtQ(l.qty).length > 5 ? " ql qx" : " ql" : ""}${money(r2(r.price * l.qty)).length > 9 ? " al" : ""}" data-a="sel" data-k="${k}">
         <span class="qc step"><button class="sb" data-a="dec" data-k="${k}" aria-label="Quitar uno">−</button><button class="qv num" data-a="qedit" data-k="${k}" aria-label="Cambiar cantidad">${fmtQ(l.qty)}${r.unit === "kg" ? `<small class="qu"> kg</small>` : ""}</button><button class="sb" data-a="inc" data-k="${k}" aria-label="Agregar uno">+</button></span>
-        <span class="nm">${r.p ? pimg(r.p, "lim") : ""}<span><b>${esc(r.name)}</b>${r.code ? `<small>Cód. ${esc(r.code)}</small>` : ""}</span></span>
-        <button class="pu num ${l.pr != null || r.tier ? "chg" : ""}" data-a="lprice" data-k="${k}" title="${r.tier ? (r.tn === "oferta" ? "Precio de oferta" : r.tn === "pack" ? "Promo " + tierName(r) : "Precio por mayor") : "Cambiar precio"}">${cuS(money(r.price))}${r.unit === "kg" ? "<small>/kg</small>" : r.tier ? `<small>${tierTag(r)}</small>` : ""}</button>
+        <span class="nm${im.startsWith("<img") ? " conimg" : ""}">${im}<span><b>${esc(r.name)}</b>${r.code ? `<small>Cód. ${esc(r.code)}</small>` : ""}</span></span>
+        <button class="pu num ${l.pr != null || r.tier ? "chg" : ""}${r.unit === "kg" || r.tier ? " consm" : ""}" data-a="lprice" data-k="${k}" title="${r.tier ? (r.tn === "oferta" ? "Precio de oferta" : r.tn === "pack" ? "Promo " + tierName(r) : "Precio por mayor") : "Cambiar precio"}">${cuS(money(r.price))}${r.unit === "kg" ? "<small>/kg</small>" : r.tier ? `<small>${tierTag(r)}</small>` : ""}</button>
         <span class="amt num">${cuS(money(r2(r.price * l.qty)))}</span>
-        <button class="rm" data-a="rmline" data-k="${k}" aria-label="Quitar ${esc(r.name)}">${svg("close")}</button>${r.tier && r.base > r.price ? `<span class="ahs">${tierName(r)} · antes ${money(r.base)}${r.unit === "kg" ? " el kg" : " c/u"} · ahorras ${money(r2((r.base - r.price) * l.qty))}</span>` : ""}</div>`; }).join("") : `<div class="cart-empty">${svg("scan")}${celSign()}<p><b>Escanea o busca un producto</b></p></div>`}</div>
-      <div class="tot">
-        ${lines.length ? `<div class="tart"><i>Artículos</i><b class="num">${T.count}</b></div><div class="trow"><div class="trl">${ui.showDisc || t.disc ? `<label class="disc"><span>Descuento S/</span><input class="inp num" id="disc" data-in="disc" inputmode="decimal" placeholder="0.00" value="${t.disc ? t.disc : ""}"></label>` : `<b class="tdv num">0.00</b><button class="link xs" data-a="showdisc">+ Descuento</button>`}</div>
+        <button class="rm" data-a="rmline" data-k="${k}" aria-label="Quitar ${esc(r.name)}">${svg("close")}</button>${r.tier && r.base > r.price ? `<span class="ahs">${tierName(r)} · antes ${money(r.base)}${r.unit === "kg" ? " el kg" : " c/u"} · ahorras ${money(r2((r.base - r.price) * l.qty))}</span>` : ""}</div>`; }),
+  hT = `<div class="tot${lines.length ? "" : " vac"}">
+        ${lines.length ? `<div class="tart"><i>Artículos</i><b class="num">${T.count}</b></div><div class="trow"><div class="trl${ui.showDisc || t.disc ? " condis" : ""}">${ui.showDisc || t.disc ? `<label class="disc"><span>Descuento S/</span><input class="inp num" id="disc" data-in="disc" inputmode="decimal" placeholder="0.00" value="${t.disc ? t.disc : ""}"></label>` : `<b class="tdv num">0.00</b><button class="link xs" data-a="showdisc">+ Descuento</button>`}</div>
           <div class="sumx" ${DB.cfg.igvOn || T.disc ? "" : "hidden"}><span>Subtotal <b class="num">${money(T.sub)}</b></span>${DB.cfg.igvOn ? `<span>IGV ${DB.cfg.igv}% <b class="num">${money(T.igv)}</b></span>` : ""}</div></div>` : ""}
-        <div class="bigtot"><span>Total<small>${nItems(T.count)}${T.disc ? ` · descuento ${money(T.disc)}` : ""}${T.red ? ` · redondeo ${T.red > 0 ? "−" : "+"}${money(Math.abs(T.red))}` : ""}</small><em class="tt-l">Total a pagar</em><small class="tt-n">${nItems(T.count)}${T.disc ? `<i class="tt-ds"> · descuento ${money(T.disc)}</i>` : ""}</small>${T.red ? `<i class="tt-rd">Redondeo ${T.red > 0 ? "−" : "+"}${money(Math.abs(T.red))}</i>` : ""}</span><b class="num" id="cartTotal" data-n="${money(T.total).length}">${money(T.total).replace(/^S\/ /, '<i class="cur">S/ </i>')}</b></div>
-      </div>
-    </div>
-    <div class="paybox">
+        <div class="bigtot${T.red ? " conred" : ""}"><span>Total<small>${nItems(T.count)}${T.disc ? ` · descuento ${money(T.disc)}` : ""}${T.red ? ` · redondeo ${T.red > 0 ? "−" : "+"}${money(Math.abs(T.red))}` : ""}</small><em class="tt-l">Total a pagar</em><small class="tt-n">${nItems(T.count)}${T.disc ? `<i class="tt-ds"> · descuento ${money(T.disc)}</i>` : ""}</small>${T.red ? `<i class="tt-rd">Redondeo ${T.red > 0 ? "−" : "+"}${money(Math.abs(T.red))}</i>` : ""}</span><b class="num" id="cartTotal" data-n="${money(T.total).length}">${money(T.total).replace(/^S\/ /, '<i class="cur">S/ </i>')}</b></div>
+      </div>`, hP = `<div class="paybox${cobra ? " conpay" : ""}">
       ${cobra ? `<div class="paymini pay4 pay2"><button class="pm efectivo" data-a="pay" data-m="efectivo" ${dis}><small class="pc">Pagar con</small>Efectivo<span class="pmx num">${lines.length ? money(T.total) : "<small>Agrega un producto</small>"}</span><span class="kbd">F9</span><i class="pmk" aria-hidden="true">${svg("money")}</i><span class="pmc" aria-hidden="true"><small>${svg("money")}Efectivo</small><b data-n="${money(T.total).length}">${money(T.total)}</b></span></button><button class="pm yape" data-a="pay" data-m="yape" ${dis}><small class="pc">Pagar con</small>Yape<span class="kbd">F10</span><span class="pmc" aria-hidden="true"><small><img src="img/pagos/yape.png" alt="">Yape</small><b data-n="${money(T.total).length}">${money(T.total)}</b></span></button></div>`
       : `<button class="cobrar" data-a="prevsave" ${dis}><span>Guardar preventa</span><span class="kbd">F2</span></button><p class="phint">El cliente paga en caja con el número de preventa.</p>`}
-    </div></div>`;
-  if (el._gh !== html) { el.innerHTML = html; el._gh = html; } // si el ticket no cambió, no se rehace (sin parpadeo)
+    </div>`;
+  const html = `<div class="cart-in">
+    <div class="paper">
+      ${hR}
+      <div class="lines${lines.length ? " hay" : ""}">${lines.length ? `<div class="lh" aria-hidden="true"><span>Cant.</span><span>Producto</span><span>P. unit.</span><span>Importe</span><span></span></div>` + hL.join("") : `<div class="cart-empty">${svg("scan")}${celSign()}<p><b>Escanea o busca un producto</b></p></div>`}</div>
+      ${hT}
+    </div>
+    ${hP}</div>`;
+  // Si el ticket no cambió, no se rehace (sin parpadeo). Si ya tenía productos, se cambia solo la línea y los montos que cambiaron.
+  const pz = lines.length ? { r: hR, l: hL, t: hT, p: hP } : null;
+  if (el._gh !== html) { if (pz && el._pz && ticketRetoca(el, el._pz, pz)) paintCart.rt = true; else el.innerHTML = html; el._gh = html; }
+  el._pz = pz;
   paintTickets();
   // Mostrar la línea elegida en el siguiente cuadro (antes medía la pantalla en medio de pintar: lento en la NCR).
-  cancelAnimationFrame(paintCart.raf); paintCart.raf = requestAnimationFrame(() => { const sel = $(".ln.sel"); if (sel && sel.scrollIntoViewIfNeeded) sel.scrollIntoViewIfNeeded(false); else if (sel) sel.scrollIntoView({ block: "nearest" }); });
+  cancelAnimationFrame(paintCart.raf); paintCart.raf = requestAnimationFrame(() => { const sel = $(".ln.sel"); if (paintCart.rt) { paintCart.rt = false; for (let n = sel && sel.parentElement; n && n.id !== "cart"; n = n.parentElement) if (n.scrollTop) n.scrollTop = 0; } if (sel && sel.scrollIntoViewIfNeeded) sel.scrollIntoViewIfNeeded(false); else if (sel) sel.scrollIntoView({ block: "nearest" }); });
   if (bar) {
-    bar.hidden = !lines.length;
-    bar.innerHTML = `<button class="cb-open ${fresh ? "bump" : ""}" data-a="opencart"><span class="cbn num">${T.count}</span><span class="cbt">Ver ticket<b class="num">${money(T.total)}</b></span></button>${cobra ? `<button class="cb-pay" data-a="pay" data-m="efectivo">Cobrar</button>` : `<button class="cb-pay" data-a="prevsave">Guardar</button>`}`;
+    bar.hidden = !lines.length; marca("m-barra", !bar.hidden);
+    const hB = `<button class="cb-open ${fresh ? "bump" : ""}" data-a="opencart"><span class="cbn num">${T.count}</span><span class="cbt">Ver ticket<b class="num">${money(T.total)}</b></span></button>${cobra ? `<button class="cb-pay" data-a="pay" data-m="efectivo">Cobrar</button>` : `<button class="cb-pay" data-a="prevsave">Guardar</button>`}`;
+    if (bar._h !== hB) { bar.innerHTML = hB; bar._h = hB; }
   }
 }
 // Después de cobrar: el ticket muestra el vuelto bien grande hasta que empiece la siguiente venta.
 function doneHtml(s) {
   const pays = paysOf(s), cash = s.recv > 0 && pays.some((p) => p.m === "efectivo"), c = cli(s.client);
-  return `<div class="cart-in"><div class="paper done" role="status">
+  return `<div class="cart-in fin"><div class="paper done" role="status">
     <div class="rtop"><span class="rtime num">${hhmm(s.t)}</span><button class="cart-x" data-a="newsale" aria-label="Cerrar">${svg("close")}</button></div>
     <div class="stamp">${svg("check")}<span>¡Vendido!</span></div>
     <p class="dno">${DOCS[s.doc ? s.doc.type : "NV"]} ${docNo(s)}${s.cname ? ` · ${esc(s.cname)}` : ""}</p>
@@ -664,7 +709,7 @@ function finalizeSale(pays, cashGiven, extra = {}) {
   T.lines.forEach(({ l, r }) => { if (!r.quick) consume(r.p, r3(l.qty * r.f), "venta", docShort(s)); });
   if (t.prev) { const pv = DB.prev.find((x) => x.no === t.prev); if (pv) { pv.status = "cobrada"; pv.sale = s.id; save(pv.date); } }
   DB.sales.push(s);
-  freshTicketAfterSale(); save();
+  freshTicketAfterSale(); saveVenta();
   return s;
 }
 

@@ -1511,7 +1511,7 @@ button.sum:hover{box-shadow:inset 0 0 0 1px var(--hl2),var(--sh1)}
   .tool{border-radius:15px;min-width:50px;min-height:50px}
   .tool.cam,body[data-tab="venta"] .tool.cam{background:var(--grad);color:#fff;box-shadow:var(--glow)}
   .methods{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));overflow:visible}
-  body[data-tab="venta"] #view:has(#cartbar:not([hidden])){padding-bottom:calc(var(--tabs) + 100px + env(safe-area-inset-bottom))}
+  body[data-tab="venta"].m-barra #view:not(#_){padding-bottom:calc(var(--tabs) + 100px + env(safe-area-inset-bottom))}
   body.cart-open .cart{padding:calc(12px + env(safe-area-inset-top)) 10px calc(14px + env(safe-area-inset-bottom))}
   .cart .paper{border-radius:24px}
   .cart .cobrar{min-height:62px}
@@ -2054,7 +2054,7 @@ body.vit .fkeys{display:none}
 
 @media (max-width:1099px){}
 @media (min-width:1100px){body.vit .vq{right:132px}}
-@media (max-width:1099px){body:has(#cartbar:not([hidden])).vit .vit-home{height:calc(100dvh - 236px - var(--tld,0px))}}
+@media (max-width:1099px){body.m-barra:not(#_).vit .vit-home{height:calc(100dvh - 236px - var(--tld,0px))}}
 
 /* ===== Vitrina · K2 (fotos en el ticket) + pagos con vida + menú lateral ===== */
 body.vit .vit-home{height:calc(100dvh - 132px - var(--tld,0px))}
@@ -2759,28 +2759,28 @@ html body.vit[data-tab=venta] .brandrow .cstat{background:none!important;padding
    las fotos/afiches llegan hasta el borde de la pantalla, el buscador flota encima (en el mismo sitio de siempre, así no salta
    al escribir) y el nombre de la tienda va en una etiqueta oscura abajo. Al buscar (.vres) todo vuelve a la vista normal. ===== */
 @media (min-width:960px){
-  html body.vit[data-tab=venta] section.left:has(> #grid > .vit-home){position:relative;margin:-12px -14px -12px 0!important;gap:0!important}
-  html body.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .searchbar{position:absolute!important;top:12px;left:0;right:14px;z-index:3;margin:0!important}
-  html body.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .sbox,html body.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .searchbar .tool{border-color:transparent!important;box-shadow:0 10px 30px -8px rgba(0,0,0,.42)!important}
-  html body.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .brandrow{position:absolute!important;left:16px;bottom:16px;z-index:3;min-height:0!important;margin:0!important;padding:10px 16px!important;border-radius:12px;background:rgba(10,24,17,.86)!important;gap:14px!important;}
-  html body.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .brandrow b{color:#fff!important;font-size:20px!important}
-  html body.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .brandrow span,html body.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .brandrow i{color:#CFE3D6!important}
-  html body.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .brandrow i.net.off{color:#FFB4A8!important}
-  html body.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .brandrow{overflow:hidden;flex-wrap:nowrap!important}
-  html body.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .brandrow b{min-width:0;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto!important}
-  html body.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .brandrow i,html body.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .brandrow span{flex:none;white-space:nowrap}
-  html body.vit[data-tab=venta] section.left:has(> #grid > .vit-home) #grid{margin:0!important}
-  html body.vit[data-tab=venta] section.left:has(> #grid > .vit-home) #grid .vit-home{height:calc(100dvh - var(--tld,0px))!important;min-height:0!important;border-radius:0!important;border:0!important;box-shadow:none!important}
-  html body.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .vmos{gap:3px!important;padding:0!important;background:#0F1A14!important}
-  html body.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .vmos i{border-radius:0!important}
+  html body.vit[data-tab=venta] section.left.convit:not(#_){position:relative;margin:-12px -14px -12px 0!important;gap:0!important}
+  html body.vit[data-tab=venta] section.left.convit:not(#_) .searchbar{position:absolute!important;top:12px;left:0;right:14px;z-index:3;margin:0!important}
+  html body.vit[data-tab=venta] section.left.convit:not(#_) .sbox,html body.vit[data-tab=venta] section.left.convit:not(#_) .searchbar .tool{border-color:transparent!important;box-shadow:0 10px 30px -8px rgba(0,0,0,.42)!important}
+  html body.vit[data-tab=venta] section.left.convit:not(#_) .brandrow{position:absolute!important;left:16px;bottom:16px;z-index:3;min-height:0!important;margin:0!important;padding:10px 16px!important;border-radius:12px;background:rgba(10,24,17,.86)!important;gap:14px!important;}
+  html body.vit[data-tab=venta] section.left.convit:not(#_) .brandrow b{color:#fff!important;font-size:20px!important}
+  html body.vit[data-tab=venta] section.left.convit:not(#_) .brandrow span,html body.vit[data-tab=venta] section.left.convit:not(#_) .brandrow i{color:#CFE3D6!important}
+  html body.vit[data-tab=venta] section.left.convit:not(#_) .brandrow i.net.off{color:#FFB4A8!important}
+  html body.vit[data-tab=venta] section.left.convit:not(#_) .brandrow{overflow:hidden;flex-wrap:nowrap!important}
+  html body.vit[data-tab=venta] section.left.convit:not(#_) .brandrow b{min-width:0;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto!important}
+  html body.vit[data-tab=venta] section.left.convit:not(#_) .brandrow i,html body.vit[data-tab=venta] section.left.convit:not(#_) .brandrow span{flex:none;white-space:nowrap}
+  html body.vit[data-tab=venta] section.left.convit:not(#_) #grid{margin:0!important}
+  html body.vit[data-tab=venta] section.left.convit:not(#_) #grid .vit-home{height:calc(100dvh - var(--tld,0px))!important;min-height:0!important;border-radius:0!important;border:0!important;box-shadow:none!important}
+  html body.vit[data-tab=venta] section.left.convit:not(#_) .vmos{gap:3px!important;padding:0!important;background:#0F1A14!important}
+  html body.vit[data-tab=venta] section.left.convit:not(#_) .vmos i{border-radius:0!important}
   /* afiches: van entre el buscador y la etiqueta del nombre, sobre fondo oscuro, para no taparles nada */
-  html body.vit[data-tab=venta] section.left:has(> #grid > .vit-home) #grid .vit-home.vslides{background:#0F1A14!important}
-  html body.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .vslides .vsl{inset:80px 0 80px}
-  html body.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .vslides .vdots{left:auto;right:140px;bottom:26px;transform:none}
+  html body.vit[data-tab=venta] section.left.convit:not(#_) #grid .vit-home.vslides{background:#0F1A14!important}
+  html body.vit[data-tab=venta] section.left.convit:not(#_) .vslides .vsl{inset:80px 0 80px}
+  html body.vit[data-tab=venta] section.left.convit:not(#_) .vslides .vdots{left:auto;right:140px;bottom:26px;transform:none}
   /* el usuario ya se ve en el menú: en la etiqueta solo van el nombre de la tienda y el estado */
-  html body.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .brandrow span{display:none}
-  html body.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .brandrow{max-width:calc(100% - 140px)}
-  @media (max-width:1099px){html body.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .brandrow{padding:8px 12px!important;gap:10px!important;left:12px;bottom:12px}html body.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .brandrow b{font-size:16px!important}}
+  html body.vit[data-tab=venta] section.left.convit:not(#_) .brandrow span{display:none}
+  html body.vit[data-tab=venta] section.left.convit:not(#_) .brandrow{max-width:calc(100% - 140px)}
+  @media (max-width:1099px){html body.vit[data-tab=venta] section.left.convit:not(#_) .brandrow{padding:8px 12px!important;gap:10px!important;left:12px;bottom:12px}html body.vit[data-tab=venta] section.left.convit:not(#_) .brandrow b{font-size:16px!important}}
 }
 
 /* ===== Toldo de bodega arriba de toda la pantalla (pedido de David, 23 oct 2026; versión 3 «con cartel»; solo PC ≥960 px).
@@ -2813,7 +2813,7 @@ html body.vit[data-tab=venta] .brandrow .cstat{background:none!important;padding
     }
   
   /* el nombre ya va en el cartel del toldo: en la vitrina solo queda el estado (En línea / Sin internet / Caja abierta) */
-  html body.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .brandrow b{display:none!important}
+  html body.vit[data-tab=venta] section.left.convit:not(#_) .brandrow b{display:none!important}
 }
 
 /* ===== Botón «Completa» del menú (pantalla completa, 10-ui fsEnter/fsArm): cambia ícono y texto con html.fs-on ===== */
@@ -2991,7 +2991,7 @@ html[data-theme=dark] .modal.mghost{background:rgba(0,0,0,.58)}
 /* ===== Vitrina: los resultados de la búsqueda se desplazan dentro de su columna (antes los de abajo quedaban fuera
    de la pantalla y no se podían ver ni tocar) ===== */
 @media (min-width:960px){
-  html body.vit[data-tab=venta] #grid:has(> .vres){overflow-y:auto;overscroll-behavior:contain;scroll-padding:8px}
+  html body.vit[data-tab=venta] #grid.conres{overflow-y:auto;overscroll-behavior:contain;scroll-padding:8px}
   html body.vit[data-tab=venta] .vpv{top:0}
 }
 /* ===== NCR (960–1099 px) «ultra»: nada apachurrado =====
@@ -3439,7 +3439,7 @@ html[data-theme=dark] .pin{display:none!important}
 #modal .sheet.paym .methods:not(:has(.mth.plin)) .mth{flex:1 1 0}
 /* ===== Opción A «Square»: menú de solo íconos, productos a la izquierda y ticket a la derecha, fichas cuadradas de
    color con iniciales grandes (como Square), negro como color de los botones activos. Escáner y Vitrina. ===== */
-html:not([data-theme=dark]):has(body.vtk[data-tab=venta]),html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta],html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] #app,html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] #view,html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .pos{background:#F2F3F5!important}
+html:not([data-theme=dark])[data-pt=venta]:not(_._),html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta],html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] #app,html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] #view,html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .pos{background:#F2F3F5!important}
 @media (min-width:960px){
   
   html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] aside.side{background:#fff!important;box-shadow:inset -1px 0 0 #E4E6EA!important;padding:10px 8px!important}
@@ -3457,15 +3457,15 @@ html:not([data-theme=dark]):has(body.vtk[data-tab=venta]),html:not([data-theme=d
   html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] section.left .brandrow b{font:800 24px var(--f)!important;letter-spacing:-.03em;color:#111418!important}
   html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] section.left .searchbar{order:-2;position:static!important}
   html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] #cats{order:-1}
-  html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] section.left:has(> #grid > .vit-home){margin:0!important;gap:12px!important}
-  html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .brandrow span{color:#5B636D!important}
-  html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] section.left:has(> #grid > .vit-home) #grid .vit-home{height:calc(100dvh - var(--tld,0px) - 150px)!important;}
+  html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] section.left.convit:not(#_){margin:0!important;gap:12px!important}
+  html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] section.left.convit:not(#_) .brandrow span{color:#5B636D!important}
+  html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] section.left.convit:not(#_) #grid .vit-home{height:calc(100dvh - var(--tld,0px) - 150px)!important;}
   
   
-  html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .searchbar{position:static!important}
-  html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .brandrow{position:static!important;background:none!important;padding:2px 2px 0!important;max-width:none!important}
-  html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .brandrow b{color:#111418!important;font-size:24px!important}
-  html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .brandrow i{color:#1F7A49!important}
+  html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] section.left.convit:not(#_) .searchbar{position:static!important}
+  html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] section.left.convit:not(#_) .brandrow{position:static!important;background:none!important;padding:2px 2px 0!important;max-width:none!important}
+  html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] section.left.convit:not(#_) .brandrow b{color:#111418!important;font-size:24px!important}
+  html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] section.left.convit:not(#_) .brandrow i{color:#1F7A49!important}
 }
 @media (min-width:960px) and (max-width:1099px){html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .pos{grid-template-columns:minmax(0,1.02fr) minmax(0,1fr)!important}}
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .searchbar .sbox{min-height:58px!important;background:#fff!important;border:1.5px solid #E4E6EA!important;border-radius:14px!important;box-shadow:none!important}
@@ -3565,7 +3565,7 @@ html:not([data-theme=dark]) body.vtk.vtk:not(.vit)[data-tab=venta] #grid .lastp 
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .lines{counter-reset:ln}
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln{counter-increment:ln}
 
-html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .pu:not(:has(small))::after{content:" c/u";font-size:.92em}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .pu:where(:not(.consm)):not(_)::after{content:" c/u";font-size:.92em}
 
 
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln.sel .amt{color:#0F4D32!important}
@@ -3606,7 +3606,7 @@ html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot .link[data-a
 /* ===== Más detalles de boleta: borde de papel cortado abajo, «Escanea el siguiente producto» debajo de la última
    línea, Subtotal e IGV con puntitos hasta el monto, y la línea nueva con su cantidad × precio ===== */
 
-html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .lines:has(.ln)::after{align-items:center;justify-content:center;gap:8px;bottom:0;z-index:1;font:600 13px var(--f)}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .lines.hay::after{align-items:center;justify-content:center;gap:8px;bottom:0;z-index:1;font:600 13px var(--f)}
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot .sumx{min-width:190px}
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot .sumx > span{align-items:baseline;}
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot .sumx > span::after{content:"";order:1;flex:1;border-bottom:2px dotted #D5D9DE;transform:translateY(-3px)}
@@ -3616,7 +3616,7 @@ html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot .sumx > span
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln.sel .pu{color:#1D6B40!important}
 
 /* ===== Ticket solo con nombres: sin foto ni cuadrito, más espacio ===== */
-html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .nm .lim,html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .nm .lim:not(.noimg),html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .nm .pin,html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .nm:has(.lim:not(.noimg)) .pin{display:none!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .nm .lim,html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .nm .lim:not(.noimg),html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .nm .pin,html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .nm.conimg:not(._) .pin{display:none!important}
 @media (min-width:960px){
   
   
@@ -3638,7 +3638,7 @@ html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .qc .qv::afte
 
 
 @media (min-width:960px){}
-html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .lines:has(.ln)::after{white-space:pre}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .lines.hay::after{white-space:pre}
 
 /* Variante A «Boleta de papel» */
 
@@ -3730,7 +3730,7 @@ html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .paybox .paymini{grid-t
 /* Parte de abajo ordenada: sin borde cortado, aviso pegado a la última línea, una fila de Subtotal/IGV/Descuento,
    total en una barra limpia y los dos botones del mismo ancho y esquinas que el total */
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .paper{-webkit-mask:none!important;mask:none!important;border-radius:20px!important;padding-bottom:0!important}
-html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .lines:has(.ln)::after{position:static!important;font-size:12.5px!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .lines.hay::after{position:static!important;font-size:12.5px!important}
 
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot::before{left:12px!important;right:12px!important;}
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot .trow{display:flex!important;align-items:center!important;gap:10px;}
@@ -3772,10 +3772,10 @@ html[data-theme=dark] body.vtk[data-tab=venta] .paybox .paymini.pay2 .pm{display
   
   html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .bigtot > span{flex:1 1 auto}
 }
-body.vtk[data-tab=venta] .paybox:has(.pay2){width:100%}
+body.vtk[data-tab=venta] .paybox.conpay{width:100%}
 body.vtk[data-tab=venta] .paybox .paymini.pay2{width:100%}
 @media (max-width:959px){html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .paybox .paymini .pm:is(.efectivo,.yape)::after{display:none!important}html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .paybox .paymini .pm:is(.efectivo,.yape){justify-content:center!important}}
-@media (min-width:960px){html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .cart-in:has(.paper.done) .paybox{background:none!important;padding:0 12px 12px!important;margin:0!important}}
+@media (min-width:960px){html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .cart-in.fin:not(._) .paybox{background:none!important;padding:0 12px 12px!important;margin:0!important}}
 /* boleta: sin Subtotal ni IGV encima del total (pedido de David, 3 dic 2026); «+ Descuento» queda */
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot .sumx{display:none!important}
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot .trow{justify-content:flex-start!important}
@@ -3801,7 +3801,7 @@ html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln.sel .qc .qv{m
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln.sel .rm{color:#C62828!important}
 @media (min-width:960px){html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln{column-gap:10px!important}}
 @media (min-width:960px) and (max-width:1099px){html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln{column-gap:8px!important}html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln.sel .qc .sb{width:24px!important}}
-html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .lines:has(.ln)::after{padding:14px 0 10px!important;color:#ADA796!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .lines.hay::after{padding:14px 0 10px!important;color:#ADA796!important}
 /* abajo: «+ Descuento» dentro de la barra del total, junto a «Total» */
 
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot::before{border-top:1.5px dashed #DED8C8!important}
@@ -3836,7 +3836,7 @@ html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln.sel{grid-temp
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln.sel .qc{border-radius:99px!important;height:40px!important}
 
 }
-html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .lines:has(.ln)::after{background:transparent!important}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .lines.hay::after{background:transparent!important}
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot{padding:0 8px 8px!important}
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot::before{display:none!important}
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .bigtot{border-radius:18px!important;}
@@ -4055,7 +4055,7 @@ html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln.sel .qc .
 
 html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln.sel .rm{color:#C25B5B!important}
 /* aviso para seguir escaneando */
-html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .lines:has(.ln)::after{white-space:pre!important;align-items:center;justify-content:center;padding:12px!important;font:650 13px var(--f)!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .lines.hay::after{white-space:pre!important;align-items:center;justify-content:center;padding:12px!important;font:650 13px var(--f)!important}
 /* total y botones */
 
 
@@ -4242,7 +4242,7 @@ html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln.sel{backg
 html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln.sel::before{display:none!important}
 html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln.sel .qc{background:#2F8A59!important;box-shadow:none!important}
 html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln.sel .amt{color:#1F6E46!important}
-html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .lines:has(.ln)::after{margin:10px 10px 0!important;border:1px dashed #D6DFDA!important;border-radius:10px!important;background:#FAFBFA!important;color:#8A9C91!important;font-weight:550!important}
+html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .lines.hay::after{margin:10px 10px 0!important;border:1px dashed #D6DFDA!important;border-radius:10px!important;background:#FAFBFA!important;color:#8A9C91!important;font-weight:550!important}
 /* botones planos y sobrios */
 html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .paybox .paymini .pm:is(.efectivo,.yape){border-radius:12px!important;box-shadow:none!important;font:700 17px var(--f)!important}
 html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .paybox .paymini .pm.efectivo{background:#2F8A59!important}
@@ -4619,7 +4619,7 @@ html.rem #topbar .tb-c{visibility:hidden}
 @media (min-width:960px){
 
 
-html:not([data-theme=dark]) body.vtk.vit.vtk[data-tab=venta] section.left:has(> #grid > .vit-home) .vmos i:nth-child(n+7){display:block}
+html:not([data-theme=dark]) body.vtk.vit.vtk[data-tab=venta] section.left.convit:not(#_) .vmos i:nth-child(n+7){display:block}
 }
 @media (min-width:960px) and (max-width:1099px){
 
@@ -4630,21 +4630,21 @@ html:not([data-theme=dark]) body.vtk.vit.vtk[data-tab=venta] section.left:has(> 
    Sin marco ni líneas: la primera foto del día ocupa 2×2 y las demás van pegadas alrededor (9 fotos; en la NCR 7: la grande arriba a todo el ancho).
    Esquinas redondeadas por fuera y una sombra suave hacia adentro para que se vea como un solo puesto. Solo tema claro, ≥960 px. */
 @media (min-width:960px){
-html:not([data-theme=dark]) body.vtk.vit.vtk.vit[data-tab=venta] section.left:has(> #grid > .vit-home) #grid .vit-home{background:#fff!important;border-radius:24px!important;overflow:hidden!important;border:0!important;box-shadow:0 1px 2px rgba(16,24,20,.06),0 18px 36px -24px rgba(16,24,20,.5)!important}
-html:not([data-theme=dark]) body.vtk.vit.vtk.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .vmos{grid-template-columns:repeat(4,1fr)!important;grid-template-rows:repeat(3,1fr)!important;gap:0!important;padding:0!important;border-radius:24px!important;background:transparent!important;box-shadow:none!important;overflow:hidden}
-html:not([data-theme=dark]) body.vtk.vit.vtk.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .vmos i{border-radius:0!important;box-shadow:none!important}
-html:not([data-theme=dark]) body.vtk.vit.vtk.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .vmos i:first-child{grid-column:span 2;grid-row:span 2}
-html:not([data-theme=dark]) body.vtk.vit.vtk.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .vmos i:nth-child(n+10){display:none!important}
-html:not([data-theme=dark]) body.vtk.vit.vtk.vit[data-tab=venta] section.left:has(> #grid > .vit-home) #grid .vit-home::after{content:"";position:absolute;inset:0;border-radius:24px;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06),inset 0 0 60px rgba(0,0,0,.16)}
+html:not([data-theme=dark]) body.vtk.vit.vtk.vit[data-tab=venta] section.left.convit:not(#_) #grid .vit-home{background:#fff!important;border-radius:24px!important;overflow:hidden!important;border:0!important;box-shadow:0 1px 2px rgba(16,24,20,.06),0 18px 36px -24px rgba(16,24,20,.5)!important}
+html:not([data-theme=dark]) body.vtk.vit.vtk.vit[data-tab=venta] section.left.convit:not(#_) .vmos{grid-template-columns:repeat(4,1fr)!important;grid-template-rows:repeat(3,1fr)!important;gap:0!important;padding:0!important;border-radius:24px!important;background:transparent!important;box-shadow:none!important;overflow:hidden}
+html:not([data-theme=dark]) body.vtk.vit.vtk.vit[data-tab=venta] section.left.convit:not(#_) .vmos i{border-radius:0!important;box-shadow:none!important}
+html:not([data-theme=dark]) body.vtk.vit.vtk.vit[data-tab=venta] section.left.convit:not(#_) .vmos i:first-child{grid-column:span 2;grid-row:span 2}
+html:not([data-theme=dark]) body.vtk.vit.vtk.vit[data-tab=venta] section.left.convit:not(#_) .vmos i:nth-child(n+10){display:none!important}
+html:not([data-theme=dark]) body.vtk.vit.vtk.vit[data-tab=venta] section.left.convit:not(#_) #grid .vit-home::after{content:"";position:absolute;inset:0;border-radius:24px;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06),inset 0 0 60px rgba(0,0,0,.16)}
 }
 @media (min-width:960px) and (max-width:1099px){
-html:not([data-theme=dark]) body.vtk.vit.vtk.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .vmos{grid-template-columns:repeat(2,1fr)!important;grid-template-rows:repeat(4,1fr)!important}
-html:not([data-theme=dark]) body.vtk.vit.vtk.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .vmos i:first-child{grid-column:span 2;grid-row:span 1}
-html:not([data-theme=dark]) body.vtk.vit.vtk.vit[data-tab=venta] section.left:has(> #grid > .vit-home) .vmos i:nth-child(n+8){display:none!important}
+html:not([data-theme=dark]) body.vtk.vit.vtk.vit[data-tab=venta] section.left.convit:not(#_) .vmos{grid-template-columns:repeat(2,1fr)!important;grid-template-rows:repeat(4,1fr)!important}
+html:not([data-theme=dark]) body.vtk.vit.vtk.vit[data-tab=venta] section.left.convit:not(#_) .vmos i:first-child{grid-column:span 2;grid-row:span 1}
+html:not([data-theme=dark]) body.vtk.vit.vtk.vit[data-tab=venta] section.left.convit:not(#_) .vmos i:nth-child(n+8){display:none!important}
 }
 
 /* ===== Sin «Escanea el siguiente producto» (David, 5 dic 2026: «no es necesario») ===== */
-html body.vtk[data-tab=venta] .cart .lines:has(.ln)::after,html:not([data-theme=dark]) body.vtk.vtk.vtk.vtk[data-tab=venta] .cart .lines:has(.ln)::after{content:none!important;display:none!important}
+html body.vtk[data-tab=venta] .cart .lines.hay::after,html:not([data-theme=dark]) body.vtk.vtk.vtk.vtk[data-tab=venta] .cart .lines.hay::after{content:none!important;display:none!important}
 
 /* ===== Arriba: «Letrero de súper» (David, 5 dic 2026: de 5 opciones (toldo con letrero de luz, toldo rojo, pizarra, cajón de madera, letrero de súper; en `toldo2/` del scratchpad) eligió la E «pero mejórala más bonito»).
    Reemplaza al toldo: fachada verde con brillo arriba, focos que alumbran el nombre, franja blanca y amarilla abajo, y el logo de canasta (SVG) junto al nombre de la tienda.
@@ -5039,7 +5039,7 @@ html:not([data-theme=dark]) body #view#view .cart .ln:not(.sel) .qc{justify-self
   
   html:not([data-theme=dark]) body.vit[data-tab=venta] #view#view section.left #grid .vit-home{height:100%!important;min-height:0!important}
   /* Grises: fondo, menú y ticket */
-  html:not([data-theme=dark]):root:has(body[data-tab]),html:not([data-theme=dark]) body[data-tab][data-tab].vtk.vtk.vtk,html:not([data-theme=dark]) body[data-tab][data-tab] #app#app,html:not([data-theme=dark]) body main#view#view#view{background:#D3D8DC!important}
+  html:not([data-theme=dark]):root[data-pt]:not(_),html:not([data-theme=dark]) body[data-tab][data-tab].vtk.vtk.vtk,html:not([data-theme=dark]) body[data-tab][data-tab] #app#app,html:not([data-theme=dark]) body main#view#view#view{background:#D3D8DC!important}
   html:not([data-theme=dark]) body[data-tab] #app#app>aside.side.side{background:#E3E6E9!important;box-shadow:inset -1px 0 0 #C9CED3!important}
   
   
@@ -5141,7 +5141,7 @@ html[data-theme=dark] body #tks .tk.esp{box-shadow:inset 0 0 0 2px #E0A800!impor
   html:not([data-theme=dark]) body #view#view#view#view .cart .rhead #tks .tk small .cu{display:none}
   html:not([data-theme=dark]) body #view#view#view#view .cart .rhead #tks .tk.on small{display:none!important}
   html:not([data-theme=dark]) body #view#view#view#view .cart .rhead .cl{order:1;flex:none;max-width:150px}
-  html:not([data-theme=dark]) body #view#view#view#view .cart .rhead .cl:has(.av.none)>span:not(.av){display:none!important}
+  html:not([data-theme=dark]) body #view#view#view#view .cart .rhead .cl:not(.set):not(._)>span:not(.av){display:none!important}
   html:not([data-theme=dark]) body #view#view#view#view .cart .rhead .cl>span:not(.av){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   html:not([data-theme=dark]) body #view#view#view#view .cart .rhead .seg{order:2;flex:none;height:32px!important;padding:2px!important}
   html:not([data-theme=dark]) body #view#view#view#view .cart .rhead .seg button{height:28px!important;padding:0 7px!important;font-size:12.5px!important}
@@ -5177,7 +5177,7 @@ html[data-theme=dark] body #tks .tk.esp{box-shadow:inset 0 0 0 2px #E0A800!impor
   html:not([data-theme=dark]) body #view#view#view#view#view .cart .rhead .cl:not(.set){display:none!important}
   html:not([data-theme=dark]) body #view#view#view#view#view .cart .rhead .racts{display:contents!important}
   html:not([data-theme=dark]) body #view#view#view#view#view .cart .rhead .tkn{display:none!important}
-  html:not([data-theme=dark]) body #view#view#view#view#view .cart .rhead:not(:has(#tks)) .tkn{display:inline-flex!important;order:0;align-items:center;gap:6px;}
+  html:not([data-theme=dark]) body #view#view#view#view#view .cart .rhead:where(:not(.contk)):not(#_) .tkn{display:inline-flex!important;order:0;align-items:center;gap:6px;}
   html:not([data-theme=dark]) body #view#view#view#view#view .cart .rhead .tkn svg{width:14px;height:14px;opacity:.7}
   html:not([data-theme=dark]) body #view#view#view#view#view .cart .rhead #tks{order:1;flex:0 1 auto!important;gap:5px!important}
   
@@ -5302,7 +5302,7 @@ html:not([data-theme=dark]) body #topbar#topbar .tb-menu{gap:8px;}
 /* la ventana del Menú (opción A de 2, David 6 dic 2026: «a los clientes les puede parecer un poco difícil como ya estaban
    acostumbrados al anterior»): sale por la izquierda, debajo de la franja, como el menú de antes (mismo orden, dibujos y
    grupos) pero en un panel oscuro con teclas de registradora. La franja queda encima: «MENÚ» lo vuelve a cerrar. */
-html:not([data-theme=dark]) body:has(#modal:not([hidden]) .sheet.mnu) #topbar{z-index:61!important}
+html:not([data-theme=dark]) body.m-mnu:not(#_._._) #topbar{z-index:61!important}
 html:not([data-theme=dark]) body #modal:has(.sheet.mnu){backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(24,28,32,.42)!important}
 html:not([data-theme=dark]) body #modal .sheet.mnu{position:fixed!important;left:0!important;top:var(--tld,42px)!important;bottom:0!important;right:auto!important;margin:0!important;max-width:none!important;height:auto!important;max-height:none!important;color:#E9ECEF;display:flex!important;flex-direction:column!important;overflow-y:auto!important;animation:mnuIn 200ms var(--ease-out,cubic-bezier(.23,1,.32,1))!important}
 @keyframes mnuIn{from{transform:translateX(-100%)}}
@@ -5365,7 +5365,7 @@ html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #view#view#view #grid .
 html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #view#view#view #grid .vres .vft{flex:none;display:flex!important;align-items:center;gap:14px;height:40px;padding:0 16px;font:500 13px var(--f)}
 html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #view#view#view #grid .vres .vft .vfn{margin-right:auto;color:#fff;font-weight:700}
 html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #view#view#view #grid .vres .vft kbd{padding:3px 7px;margin-right:5px;}
-html:not([data-theme=dark]) body.vtk.vit[data-tab=venta]:has(#grid .vres) #helpLauncher{opacity:0!important;pointer-events:none!important}
+
 }
 @media (min-width:960px) and (max-width:1099px){
 html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #view#view#view #grid .vres .vhd,html:not([data-theme=dark]) body.vtk.vit[data-tab=venta] #view#view#view #grid .vres .vr{padding:0 12px!important}
@@ -6379,21 +6379,21 @@ html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#v
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxc{margin-top:auto;align-self:flex-start;padding:4px 0;border:0;background:none;color:#134A9A;cursor:pointer}
 /* a la derecha: sin las 4 teclas mientras se ve el vuelto; «Nueva venta» como tecla verde */
 
-html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .cart-in:has(.paper.done) .paybox{background:none!important;border:0!important;box-shadow:none!important}
-html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .cart-in:has(.paper.done) .paybox .phint{display:none!important}
-html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .cart-in:has(.paper.done) .paybox .cobrar.next{width:100%!important;height:100%!important;min-height:0!important;margin:0!important;display:grid!important;grid-template-columns:auto minmax(0,1fr) auto!important;align-items:center!important;gap:14px!important;padding:0 20px!important;color:#fff!important;text-align:left!important;font:800 25px var(--f)!important;letter-spacing:.05em!important;text-transform:uppercase!important}
-html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .cart-in:has(.paper.done) .paybox .cobrar.next .nvi{display:grid!important;place-items:center;width:44px;height:44px;border-radius:3px;background:rgba(255,255,255,.16)}
-html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .cart-in:has(.paper.done) .paybox .cobrar.next .nvi svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .cart-in:has(.paper.done) .paybox .cobrar.next .nvt{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .cart-in:has(.paper.done) .paybox .cobrar.next .nvt small{display:block!important;margin-top:3px;white-space:normal;line-height:1.3!important;font:600 12px Archivo,var(--f);color:#D6F2DF;overflow:hidden;text-overflow:ellipsis}
-html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .cart-in:has(.paper.done) .paybox .cobrar.next .kbd{position:static!important;font:800 13px Archivo,var(--f)!important;padding:6px 10px!important;border-radius:3px!important;background:#0F4D25!important;color:#fff!important;opacity:1!important}
-html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .cart-in:has(.paper.done) .paybox .cobrar.next:active{transform:scale(.97)}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .cart-in.fin:not(._) .paybox{background:none!important;border:0!important;box-shadow:none!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .cart-in.fin:not(._) .paybox .phint{display:none!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .cart-in.fin:not(._) .paybox .cobrar.next{width:100%!important;height:100%!important;min-height:0!important;margin:0!important;display:grid!important;grid-template-columns:auto minmax(0,1fr) auto!important;align-items:center!important;gap:14px!important;padding:0 20px!important;color:#fff!important;text-align:left!important;font:800 25px var(--f)!important;letter-spacing:.05em!important;text-transform:uppercase!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .cart-in.fin:not(._) .paybox .cobrar.next .nvi{display:grid!important;place-items:center;width:44px;height:44px;border-radius:3px;background:rgba(255,255,255,.16)}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .cart-in.fin:not(._) .paybox .cobrar.next .nvi svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .cart-in.fin:not(._) .paybox .cobrar.next .nvt{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .cart-in.fin:not(._) .paybox .cobrar.next .nvt small{display:block!important;margin-top:3px;white-space:normal;line-height:1.3!important;font:600 12px Archivo,var(--f);color:#D6F2DF;overflow:hidden;text-overflow:ellipsis}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .cart-in.fin:not(._) .paybox .cobrar.next .kbd{position:static!important;font:800 13px Archivo,var(--f)!important;padding:6px 10px!important;border-radius:3px!important;background:#0F4D25!important;color:#fff!important;opacity:1!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .cart-in.fin:not(._) .paybox .cobrar.next:active{transform:scale(.97)}
 }
 @media (min-width:960px) and (max-width:1099px){
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxn b{font-size:112px}html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxn b[data-n="5"]{font-size:100px}html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxn b[data-n="6"]{font-size:86px}html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxn b:is([data-n="7"],[data-n="8"],[data-n="9"]){font-size:70px}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxs span{padding:8px 12px}
 }
-@media (prefers-reduced-motion:reduce){html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxa button:active,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .cart-in:has(.paper.done) .paybox .cobrar.next:active{transform:none}}
+@media (prefers-reduced-motion:reduce){html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .dxa button:active,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .cart-in.fin:not(._) .paybox .cobrar.next:active{transform:none}}
 
 /* ===== Nombres de productos en MAYÚSCULAS (David, 10 dic 2026: «las mayúsculas a todos los productos también»; el resto del
    sistema queda como está). Solo se ven en mayúsculas: lo guardado no cambia (al escribir en la ficha sale como lo escribes).
@@ -6473,107 +6473,107 @@ html.payin:not([data-theme=dark]) body #modal#modal#modal .sheet.paym.spl .spfoo
 html.payin:not([data-theme=dark]) body #modal#modal#modal .sheet.paym.spl .spfoot #payok:disabled{background:#D5DFEC!important;color:#6B7580!important;box-shadow:none!important}
 html.payin:not([data-theme=dark]) body #modal#modal#modal .sheet.paym.spl .spfoot #payok[data-enter]::after{content:"Enter";display:inline-block;margin-left:8px;padding:3px 5px;border-radius:3px;font:700 11px/1 Archivo,var(--f);vertical-align:1px;background:rgba(255,255,255,.18)}
 
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)){padding:0 18px!important;border:0!important;border-radius:6px!important;background:#fff!important;box-shadow:0 0 0 1px #8D99A6,0 24px 48px -20px rgba(20,28,38,.55)!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) > :first-child:not(h2,.qhead,.chead,.weigh,.llhd){margin-top:18px!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) > :last-child:not(.btns){margin-bottom:18px!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) > h2:first-child{position:sticky;top:0;z-index:5;display:flex;align-items:center;min-height:46px;margin:0 -18px 14px!important;padding:10px 18px!important;background:#0B2F5E!important;color:#fff!important;font:800 13px/1.35 var(--f)!important;letter-spacing:.09em;text-transform:uppercase}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) > :is(.qhead,.chead):first-child,html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) > .weigh > .wtop:first-child{display:flex!important;align-items:center!important;gap:12px!important;margin:0 -18px 14px!important;padding:12px 18px!important;border:0!important;border-radius:0!important;background:#0B2F5E!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) > .weigh{margin:0!important;padding:0!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) :is(.qhead,.chead,.wtop) h2{margin:0!important;color:#fff!important;font:800 17px/1.2 var(--f)!important;letter-spacing:0}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) :is(.qhead,.chead,.wtop) p.muted{margin:2px 0 0!important;color:#B8C4D0!important;font:500 13px var(--f)!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) :is(.qhead,.chead,.wtop) p.muted b{color:#fff!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) :is(.qhead .qimg,.wtop .wimg){width:48px!important;height:48px!important;border-radius:4px!important;box-shadow:0 0 0 2px rgba(255,255,255,.14)!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .chead .av.big{border-radius:4px!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) p.muted{color:#4A5560!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) h3.fh{margin:14px 0 6px!important;color:#3A4C66!important;font:800 11.5px var(--f)!important;letter-spacing:.08em;text-transform:uppercase}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .fld > span{margin:0 0 5px!important;color:#3A4C66!important;font:800 12px/1.3 var(--f)!important;letter-spacing:.06em;text-transform:uppercase}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) :is(input.inp,select.inp,textarea.inp){min-height:46px!important;border:0!important;border-radius:4px!important;background:#fff!important;color:#0A1B33!important;box-shadow:inset 0 0 0 1px #AFC0D8!important;font:600 16px var(--f)!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) textarea.inp{min-height:90px!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_){padding:0 18px!important;border:0!important;border-radius:6px!important;background:#fff!important;box-shadow:0 0 0 1px #8D99A6,0 24px 48px -20px rgba(20,28,38,.55)!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) > :first-child:not(h2,.qhead,.chead,.weigh,.llhd){margin-top:18px!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) > :last-child:not(.btns){margin-bottom:18px!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) > h2:first-child{position:sticky;top:0;z-index:5;display:flex;align-items:center;min-height:46px;margin:0 -18px 14px!important;padding:10px 18px!important;background:#0B2F5E!important;color:#fff!important;font:800 13px/1.35 var(--f)!important;letter-spacing:.09em;text-transform:uppercase}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) > :is(.qhead,.chead):first-child,html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) > .weigh > .wtop:first-child{display:flex!important;align-items:center!important;gap:12px!important;margin:0 -18px 14px!important;padding:12px 18px!important;border:0!important;border-radius:0!important;background:#0B2F5E!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) > .weigh{margin:0!important;padding:0!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) :is(.qhead,.chead,.wtop) h2{margin:0!important;color:#fff!important;font:800 17px/1.2 var(--f)!important;letter-spacing:0}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) :is(.qhead,.chead,.wtop) p.muted{margin:2px 0 0!important;color:#B8C4D0!important;font:500 13px var(--f)!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) :is(.qhead,.chead,.wtop) p.muted b{color:#fff!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) :is(.qhead .qimg,.wtop .wimg){width:48px!important;height:48px!important;border-radius:4px!important;box-shadow:0 0 0 2px rgba(255,255,255,.14)!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .chead .av.big{border-radius:4px!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) p.muted{color:#4A5560!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) h3.fh{margin:14px 0 6px!important;color:#3A4C66!important;font:800 11.5px var(--f)!important;letter-spacing:.08em;text-transform:uppercase}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .fld > span{margin:0 0 5px!important;color:#3A4C66!important;font:800 12px/1.3 var(--f)!important;letter-spacing:.06em;text-transform:uppercase}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) :is(input.inp,select.inp,textarea.inp){min-height:46px!important;border:0!important;border-radius:4px!important;background:#fff!important;color:#0A1B33!important;box-shadow:inset 0 0 0 1px #AFC0D8!important;font:600 16px var(--f)!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) textarea.inp{min-height:90px!important}
 
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) input.inp.num{font-family:Archivo,var(--f)!important;font-weight:700!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) input.inp.big{min-height:54px!important;font-size:24px!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .inp::placeholder{color:#8A95A1!important;font-weight:500!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) label.pvq{border:0!important;border-radius:4px!important;background:#fff!important;box-shadow:inset 0 0 0 1px #AFC0D8!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) label.pvq:focus-within{box-shadow:inset 0 0 0 2px #134A9A!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) label.pvq input{box-shadow:none!important;background:transparent!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) :is(.ck input,input[type=checkbox]){accent-color:#134A9A}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) details.box{border:0!important;border-radius:4px!important;background:#F3F6FB!important;box-shadow:inset 0 0 0 1px #C3D0E2!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) > .btns{margin:16px -18px 0!important;padding:12px 18px!important;background:#F3F6FB!important;border-top:1px solid #D5DFEC!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) > .btns.h{grid-template-columns:minmax(120px,.72fr) minmax(0,1fr)!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .btns .btn{white-space:nowrap}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) > .btns + .btns{margin-top:0!important;padding-top:0!important;border-top:0!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) > .btns:last-child{position:sticky;bottom:0;z-index:5}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) > .btns ~ :not(.btns){margin:0 -18px!important;padding:0 18px 14px!important;background:#F3F6FB!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .btn{border:0!important;border-radius:4px!important;font-family:var(--f)!important;font-weight:700!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .btns .btn{min-height:50px!important;font-size:16px!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .btn.sec{background:#fff!important;color:#0A1B33!important;box-shadow:inset 0 0 0 1px #AFC0D8!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .btn:not(.sec,.red,.link,:disabled){background:#134A9A!important;color:#fff!important;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .btn.red:not(:disabled){background:#C0262D!important;color:#fff!important;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .btn:disabled{background:#D5DFEC!important;color:#6B7580!important;box-shadow:none!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .btns .btn[data-enter]:not(:disabled)::after{content:"Enter";display:inline-block;margin-left:8px;padding:3px 5px;border-radius:3px;font:700 11px/1 Archivo,var(--f);vertical-align:1px;background:rgba(255,255,255,.18)}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .btns .btn[data-a=close]::after{content:"Esc";display:inline-block;margin-left:8px;padding:3px 5px;border-radius:3px;font:700 11px/1 Archivo,var(--f);vertical-align:1px;background:#E3EBF6;color:#3A424B}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .seg{gap:4px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .seg button{min-height:44px!important;border:0!important;border-radius:4px!important;background:#fff!important;color:#0A1B33!important;box-shadow:inset 0 0 0 1px #AFC0D8!important;font:700 15px var(--f)!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .seg button.on{background:#134A9A!important;color:#fff!important;box-shadow:none!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .methods{gap:6px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .methods .mth{min-height:46px!important;border:0!important;border-radius:4px!important;background:#fff!important;color:#0A1B33!important;box-shadow:inset 0 0 0 1px #AFC0D8!important;font:700 15px var(--f)!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .methods .mth.on{background:#E2ECF8!important;color:#134A9A!important;box-shadow:inset 0 0 0 2px #134A9A,inset 5px 0 0 #134A9A!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) :is(.vuelto,.wtot){display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px;min-height:58px;margin:14px 0 0!important;padding:8px 16px!important;border:0!important;border-radius:4px!important;background:#0B2F5E!important;color:#fff!important;box-shadow:none!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) :is(.vuelto,.wtot) span{color:#9FB9DA!important;font:800 12px var(--f)!important;letter-spacing:.07em;text-transform:uppercase}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) :is(.vuelto,.wtot) b{color:#fff!important;font:700 28px/1 Archivo,var(--f)!important;letter-spacing:-.01em}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .two{gap:10px!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .list:not(:empty){gap:0!important;border-radius:4px!important;background:#fff!important;box-shadow:inset 0 0 0 1px #C3D0E2!important;overflow:hidden}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .list .it{min-height:52px!important;margin:0!important;border:0!important;border-radius:0!important;background:#fff!important;box-shadow:inset 0 -1px 0 #E1E5EA!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .list .it:nth-child(even){background:#F3F6FB!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .list .it:focus-visible{outline:0!important;background:#E2ECF8!important;box-shadow:inset 5px 0 0 #134A9A,inset 0 -1px 0 #E1E5EA!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .list .it .av{border-radius:4px!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .list .it .t b{color:#0A1B33!important;font:700 15px var(--f)!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .list .it .t small{color:#3A4C66!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .step{border-radius:4px!important;background:#fff!important;box-shadow:inset 0 0 0 1px #AFC0D8!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .step button{border-radius:3px!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .step .num{font-family:Archivo,var(--f)!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .fgrid{gap:6px!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) input.inp.num{font-family:Archivo,var(--f)!important;font-weight:700!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) input.inp.big{min-height:54px!important;font-size:24px!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .inp::placeholder{color:#8A95A1!important;font-weight:500!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) label.pvq{border:0!important;border-radius:4px!important;background:#fff!important;box-shadow:inset 0 0 0 1px #AFC0D8!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) label.pvq:focus-within{box-shadow:inset 0 0 0 2px #134A9A!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) label.pvq input{box-shadow:none!important;background:transparent!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) :is(.ck input,input[type=checkbox]){accent-color:#134A9A}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) details.box{border:0!important;border-radius:4px!important;background:#F3F6FB!important;box-shadow:inset 0 0 0 1px #C3D0E2!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) > .btns{margin:16px -18px 0!important;padding:12px 18px!important;background:#F3F6FB!important;border-top:1px solid #D5DFEC!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) > .btns.h{grid-template-columns:minmax(120px,.72fr) minmax(0,1fr)!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .btns .btn{white-space:nowrap}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) > .btns + .btns{margin-top:0!important;padding-top:0!important;border-top:0!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) > .btns:last-child{position:sticky;bottom:0;z-index:5}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) > .btns ~ :not(.btns){margin:0 -18px!important;padding:0 18px 14px!important;background:#F3F6FB!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .btn{border:0!important;border-radius:4px!important;font-family:var(--f)!important;font-weight:700!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .btns .btn{min-height:50px!important;font-size:16px!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .btn.sec{background:#fff!important;color:#0A1B33!important;box-shadow:inset 0 0 0 1px #AFC0D8!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .btn:not(.sec,.red,.link,:disabled){background:#134A9A!important;color:#fff!important;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .btn.red:not(:disabled){background:#C0262D!important;color:#fff!important;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .btn:disabled{background:#D5DFEC!important;color:#6B7580!important;box-shadow:none!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .btns .btn[data-enter]:not(:disabled)::after{content:"Enter";display:inline-block;margin-left:8px;padding:3px 5px;border-radius:3px;font:700 11px/1 Archivo,var(--f);vertical-align:1px;background:rgba(255,255,255,.18)}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .btns .btn[data-a=close]::after{content:"Esc";display:inline-block;margin-left:8px;padding:3px 5px;border-radius:3px;font:700 11px/1 Archivo,var(--f);vertical-align:1px;background:#E3EBF6;color:#3A424B}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .seg{gap:4px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .seg button{min-height:44px!important;border:0!important;border-radius:4px!important;background:#fff!important;color:#0A1B33!important;box-shadow:inset 0 0 0 1px #AFC0D8!important;font:700 15px var(--f)!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .seg button.on{background:#134A9A!important;color:#fff!important;box-shadow:none!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .methods{gap:6px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .methods .mth{min-height:46px!important;border:0!important;border-radius:4px!important;background:#fff!important;color:#0A1B33!important;box-shadow:inset 0 0 0 1px #AFC0D8!important;font:700 15px var(--f)!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .methods .mth.on{background:#E2ECF8!important;color:#134A9A!important;box-shadow:inset 0 0 0 2px #134A9A,inset 5px 0 0 #134A9A!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) :is(.vuelto,.wtot){display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px;min-height:58px;margin:14px 0 0!important;padding:8px 16px!important;border:0!important;border-radius:4px!important;background:#0B2F5E!important;color:#fff!important;box-shadow:none!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) :is(.vuelto,.wtot) span{color:#9FB9DA!important;font:800 12px var(--f)!important;letter-spacing:.07em;text-transform:uppercase}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) :is(.vuelto,.wtot) b{color:#fff!important;font:700 28px/1 Archivo,var(--f)!important;letter-spacing:-.01em}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .two{gap:10px!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .list:not(:empty){gap:0!important;border-radius:4px!important;background:#fff!important;box-shadow:inset 0 0 0 1px #C3D0E2!important;overflow:hidden}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .list .it{min-height:52px!important;margin:0!important;border:0!important;border-radius:0!important;background:#fff!important;box-shadow:inset 0 -1px 0 #E1E5EA!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .list .it:nth-child(even){background:#F3F6FB!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .list .it:focus-visible{outline:0!important;background:#E2ECF8!important;box-shadow:inset 5px 0 0 #134A9A,inset 0 -1px 0 #E1E5EA!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .list .it .av{border-radius:4px!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .list .it .t b{color:#0A1B33!important;font:700 15px var(--f)!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .list .it .t small{color:#3A4C66!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .step{border-radius:4px!important;background:#fff!important;box-shadow:inset 0 0 0 1px #AFC0D8!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .step button{border-radius:3px!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .step .num{font-family:Archivo,var(--f)!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .fgrid{gap:6px!important}
 
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .fgrid .fb svg{stroke:#134A9A!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .fgrid .fb kbd{border-radius:2px!important;}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .fgrid .fb:focus-visible{outline:0!important;}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .fgrid .fb svg{stroke:#134A9A!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .fgrid .fb kbd{border-radius:2px!important;}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .fgrid .fb:focus-visible{outline:0!important;}
 
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .presl{gap:0!important;border-radius:4px!important;box-shadow:inset 0 0 0 1px #C3D0E2!important;overflow:hidden}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .presl .pres{min-height:56px!important;margin:0!important;border:0!important;border-radius:0!important;background:#fff!important;box-shadow:inset 0 -1px 0 #E1E5EA!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .presl .pres:last-child{box-shadow:none!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .presl .pres .num{color:#134A9A!important;font:700 18px Archivo,var(--f)!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .presl .pres:focus-visible{outline:0!important;background:#E2ECF8!important;box-shadow:inset 5px 0 0 #134A9A!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .sumrow{gap:0!important;border-radius:4px!important;box-shadow:inset 0 0 0 1px #C3D0E2!important;overflow:hidden}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .sumrow .sum{border:0!important;border-radius:0!important;background:#fff!important;box-shadow:inset -1px 0 0 #E1E5EA!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .sumrow .sum b{color:#0A1B33!important;font:700 22px Archivo,var(--f)!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .sumrow .sum span{color:#3A4C66!important;font:800 11px var(--f)!important;letter-spacing:.06em;text-transform:uppercase}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .rcpt{border-radius:2px!important;box-shadow:inset 0 0 0 1px #D5DFEC!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .link{color:#134A9A!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) :focus-visible{outline-color:#134A9A!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .inp:is(:focus,:focus-visible){outline:0!important;box-shadow:inset 0 0 0 2px #134A9A,0 0 0 3px rgba(31,95,173,.2)!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)).weighm{width:470px!important;max-width:calc(100vw - 32px)!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) > .llhd:first-child{margin:0 -18px 12px!important;padding:10px 18px!important;border:0!important;border-radius:0!important;}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .llhd h2{color:#fff!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .llhd small{color:#B8C4D0!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .llhd .link{color:#9FC3F0!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .llhd .pvav{border-radius:4px!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .lllab{color:#3A4C66!important;font-weight:800!important;text-transform:uppercase;letter-spacing:.05em;font-size:11.5px!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .lllab small{text-transform:none;letter-spacing:0;font-weight:500}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .llbox{border:0!important;border-radius:4px!important;background:#fff!important;box-shadow:inset 0 0 0 1px #AFC0D8!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .llbox:focus-within{box-shadow:inset 0 0 0 2px #134A9A,0 0 0 3px rgba(31,95,173,.2)!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .llbox input{font-family:Archivo,var(--f)!important;font-weight:700!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .llc{border:0!important;border-radius:4px!important;background:#fff!important;color:#0A1B33!important;box-shadow:inset 0 0 0 1px #AFC0D8!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .llc.on{background:#E2ECF8!important;color:#134A9A!important;box-shadow:inset 0 0 0 2px #134A9A!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .llc.on small{color:#134A9A!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .llres{border-radius:4px!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .pmchg .btn.sec{min-height:50px!important;justify-content:flex-start!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .presl{gap:0!important;border-radius:4px!important;box-shadow:inset 0 0 0 1px #C3D0E2!important;overflow:hidden}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .presl .pres{min-height:56px!important;margin:0!important;border:0!important;border-radius:0!important;background:#fff!important;box-shadow:inset 0 -1px 0 #E1E5EA!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .presl .pres:last-child{box-shadow:none!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .presl .pres .num{color:#134A9A!important;font:700 18px Archivo,var(--f)!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .presl .pres:focus-visible{outline:0!important;background:#E2ECF8!important;box-shadow:inset 5px 0 0 #134A9A!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .sumrow{gap:0!important;border-radius:4px!important;box-shadow:inset 0 0 0 1px #C3D0E2!important;overflow:hidden}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .sumrow .sum{border:0!important;border-radius:0!important;background:#fff!important;box-shadow:inset -1px 0 0 #E1E5EA!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .sumrow .sum b{color:#0A1B33!important;font:700 22px Archivo,var(--f)!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .sumrow .sum span{color:#3A4C66!important;font:800 11px var(--f)!important;letter-spacing:.06em;text-transform:uppercase}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .rcpt{border-radius:2px!important;box-shadow:inset 0 0 0 1px #D5DFEC!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .link{color:#134A9A!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) :focus-visible{outline-color:#134A9A!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .inp:is(:focus,:focus-visible){outline:0!important;box-shadow:inset 0 0 0 2px #134A9A,0 0 0 3px rgba(31,95,173,.2)!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_).weighm{width:470px!important;max-width:calc(100vw - 32px)!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) > .llhd:first-child{margin:0 -18px 12px!important;padding:10px 18px!important;border:0!important;border-radius:0!important;}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .llhd h2{color:#fff!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .llhd small{color:#B8C4D0!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .llhd .link{color:#9FC3F0!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .llhd .pvav{border-radius:4px!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .lllab{color:#3A4C66!important;font-weight:800!important;text-transform:uppercase;letter-spacing:.05em;font-size:11.5px!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .lllab small{text-transform:none;letter-spacing:0;font-weight:500}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .llbox{border:0!important;border-radius:4px!important;background:#fff!important;box-shadow:inset 0 0 0 1px #AFC0D8!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .llbox:focus-within{box-shadow:inset 0 0 0 2px #134A9A,0 0 0 3px rgba(31,95,173,.2)!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .llbox input{font-family:Archivo,var(--f)!important;font-weight:700!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .llc{border:0!important;border-radius:4px!important;background:#fff!important;color:#0A1B33!important;box-shadow:inset 0 0 0 1px #AFC0D8!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .llc.on{background:#E2ECF8!important;color:#134A9A!important;box-shadow:inset 0 0 0 2px #134A9A!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .llc.on small{color:#134A9A!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .llres{border-radius:4px!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .pmchg .btn.sec{min-height:50px!important;justify-content:flex-start!important}
 }
 @media (min-width:960px){
 @media (hover:hover) and (pointer:fine){}
 
 @media (hover:hover) and (pointer:fine){
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .list .it:hover,html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .presl .pres:hover,html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .methods .mth:not(.on):hover,html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .seg button:not(.on):hover,html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .btn.sec:hover{background:#F2F7FD!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .list .it:hover,html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):not(:has(> #pe,> .arqv,> .arqfin,> .vzbox,> .remfresh)) .presl .pres:hover{box-shadow:inset 5px 0 0 #134A9A,inset 0 -1px 0 #E1E5EA!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .list .it:hover,html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .presl .pres:hover,html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .methods .mth:not(.on):hover,html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .seg button:not(.on):hover,html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .btn.sec:hover{background:#F2F7FD!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .list .it:hover,html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .presl .pres:hover{box-shadow:inset 5px 0 0 #134A9A,inset 0 -1px 0 #E1E5EA!important}
 }
 }
 @media (min-width:1100px){
@@ -6669,7 +6669,7 @@ html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#v
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .lines .ln.sel .rm svg{stroke:currentColor!important}
 /* abajo: casillas hundidas (ARTÍCULOS, DESCUENTO, TOTAL A PAGAR) */
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .tot{display:grid!important;grid-template-rows:minmax(0,1fr) minmax(0,1fr)!important;grid-template-areas:"art tot" "dsc tot"!important;min-height:0!important;margin:0!important;border:0!important;border-radius:0!important;position:relative!important;color:#13215A!important}
-html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .tot:not(:has(.trow)) .bigtot{grid-column:1/3!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .tot.vac .bigtot{grid-column:1/3!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .tot :is(.tart,.trow,.bigtot){min-width:0!important;margin:0!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .tart{grid-area:art!important;}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .tart i{font:800 11.5px/1 Archivo,var(--f)!important;letter-spacing:.09em!important;text-transform:uppercase!important;color:#3E5675!important;font-style:normal!important}
@@ -6677,7 +6677,7 @@ html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#v
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .trow{grid-area:dsc!important;position:static!important;justify-content:flex-start!important;}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .trow .sumx{display:none!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .trow .trl{position:static!important}
-html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .trow .trl:not(:has(.disc))::before{content:"Descuento";}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .trow .trl:not(.condis)::before{content:"Descuento";}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .trow .link{padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;position:static!important;}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .trow .link::after{content:"+";}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .trow .disc{margin:0!important;position:static!important}
@@ -6755,7 +6755,7 @@ html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#v
 }
 @media (min-width:960px){
 /* Ticket vacío: del mismo celeste, sin la franja de números ni el cuadro blanco (foto de la NCR, 17 dic 2026) */
-html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .lines:has(> .cart-empty){display:flex!important;flex-direction:column!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .lines:not(.hay){display:flex!important;flex-direction:column!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .lines > .cart-empty{flex:1!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:14px!important;min-height:0!important;height:auto!important;margin:0!important;padding:24px!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .lines > .cart-empty svg{width:56px!important;height:56px!important;padding:12px!important;box-sizing:content-box!important;background:#E8EFF9!important;border:1px solid #6F88AD!important;border-radius:4px!important;box-shadow:inset 0 2px 3px rgba(19,33,90,.16)!important;color:#13215A!important;stroke:#13215A!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .lines > .cart-empty::before,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .lines > .cart-empty::after{display:none!important}
@@ -6969,7 +6969,7 @@ html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#v
 .gcbt{display:flex;justify-content:flex-end;margin-top:10px}.gcbt button{border:0;background:none;color:#B9CDEB;font:500 13px Geist,var(--f);cursor:pointer;padding:4px}
 @media (prefers-reduced-motion:reduce){}
 @media (max-width:959px){#gupr{bottom:auto;top:0;border-radius:0 0 6px 6px}}
-body:has(#guia) :is(#helpLauncher,#gupr,#guback),body:has(#gucoach) #helpLauncher{display:none!important}
+body:where(.m-guia):not(#_) :is(#helpLauncher,#gupr,#guback),body:where(.m-coach):not(#_) #helpLauncher{display:none!important}
 @media (max-width:959px){.gbtn2 kbd{display:none}}
 /* ===== Guía «Configura tu caja» como las cajas de los súper de EE. UU. (David, 19 dic 2026: «hazlo ver más fácil y más
    sistemático»; 72-guia guShell): como el asistente de configuración de Oracle Xstore y la línea de órdenes de la Toshiba
@@ -7063,8 +7063,8 @@ div.gxst{cursor:default}button.gxst:hover{background:#F1F4F7}
 }
 @media (max-width:959px){.gxb kbd{display:none}}
 @media (prefers-reduced-motion:reduce){}
-body:has(#guia) #toast{left:calc(50% + 132px);bottom:92px;right:auto}
-@media (max-width:900px){body:has(#guia) #toast{left:50%}}
+body:where(.m-guia):not(#_) #toast{left:calc(50% + 132px);bottom:92px;right:auto}
+@media (max-width:900px){body:where(.m-guia):not(#_) #toast{left:50%}}
 .gxname{grid-template-columns:minmax(0,1fr) 320px}
 .gxname .gusign{max-width:calc(100% - 24px)}.gxname .gusign b{font-size:25px}
 @media (max-width:900px){.gxname{grid-template-columns:minmax(0,1fr)}.gxname .gusignw{min-height:130px}}
@@ -7567,9 +7567,9 @@ html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv 
 html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv > h2,html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv > .cols2 > div:last-child > p.muted,html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqfin) > .arqfin::before{background:#0B2F5E}
 html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .kv.strong,html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .strong{background:#0B2F5E!important}
 /* en la hoja, el botón de Luis taparía «Registrar» */
-body:has(#hjroot) .help-launcher{display:none!important}
+body:where(.m-hoja):not(#_) .help-launcher{display:none!important}
 /* en computadora Luis va en la barra de Caja: flotando tapaba los montos de la derecha */
-@media (min-width:960px){body[data-tab=caja]:has(.cjlu) .help-launcher{display:none!important}}
+@media (min-width:960px){body[data-tab=caja].m-cjlu .help-launcher{display:none!important}}
 .cjlu i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#1F63B8;color:#fff;font:700 12px/1 var(--f);font-style:normal}
 /* celular */
 @media (max-width:959px){
@@ -7861,7 +7861,7 @@ html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#v
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view .dxt{font:600 17px/1.2 var(--f)!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view .dxq{color:var(--mk2)!important;font:600 15px/1.2 var(--f)!important;letter-spacing:0!important;text-transform:none!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view .dxc{font:700 15px/1.2 var(--f)!important;letter-spacing:0!important;text-transform:none!important}
-html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view .cart-in:has(.paper.done) .paybox .cobrar.next .nvt{font:800 24px/1 var(--mkn)!important;}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view .cart-in.fin:not(._) .paybox .cobrar.next .nvt{font:800 24px/1 var(--mkn)!important;}
 /* --- tablas sueltas en la hoja (kardex, pagos a proveedores): la misma cabecera --- */
 html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view .filters{display:grid!important;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 160px 160px;gap:8px!important;margin:0!important;border-bottom:1px solid var(--mkl)}
 html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view .rpper .filters,html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view .filters:not(:has(.kxbox)){grid-template-columns:200px 200px}
@@ -7944,7 +7944,7 @@ html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#v
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view #grid .qk>i.num{border:0!important;border-radius:2px!important;background:var(--mk)!important;color:#fff!important;box-shadow:none!important;font:700 12px/18px var(--mkn)!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view #grid .qk>b{font:700 13px/1.2 var(--mkn)!important;font-stretch:84%!important;letter-spacing:0!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view #grid .qk>span.num{color:var(--mk2)!important;font-family:var(--mkn)!important;font-weight:600!important}
-html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view #grid.scanlist:has(>.prow){display:block!important;padding:0!important;}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view #grid.scanlist.conprow{display:block!important;padding:0!important;}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view #grid .prow{width:100%;margin:0!important;padding:0 12px!important;min-height:56px;border:0!important;border-bottom:1px solid var(--mkl)!important;border-radius:0!important;background:#fff!important;box-shadow:none!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view #grid .prow .pin{display:none!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view #grid .prow .pp{color:var(--mkt)!important;font-family:var(--mkn)!important;font-size:18px!important}
@@ -8108,11 +8108,11 @@ html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#v
 /* total en casillas hundidas */
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart .tot{height:112px!important;padding:8px 10px!important;gap:10px!important;grid-template-columns:218px minmax(0,1fr)!important;background:var(--ct)!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart .tot :is(.tart,.trow,.bigtot){background:none!important;padding:0!important;border:0!important}
-html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart .tot:not(:has(.tart)){grid-template-columns:minmax(0,1fr)!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart .tot.vac{grid-template-columns:minmax(0,1fr)!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart .tot :is(.tart,.trow),html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .trow :is(.trl,.disc.disc){display:flex!important;align-items:center!important;gap:0!important;height:100%!important;min-height:0!important;width:auto!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .trow :is(.trl,.disc.disc){flex:1!important;min-width:0!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .trow{min-width:0!important;overflow:hidden}
-html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .tart i,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .trow .trl:not(:has(.disc))::before,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .trow .disc span{flex:none!important;width:92px!important;padding:0!important;font:700 15px/1.05 var(--f)!important;font-stretch:100%!important;letter-spacing:0!important;text-transform:none!important;color:var(--ctt)!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .tart i,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .trow .trl:not(.condis)::before,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .trow .disc span{flex:none!important;width:92px!important;padding:0!important;font:700 15px/1.05 var(--f)!important;font-stretch:100%!important;letter-spacing:0!important;text-transform:none!important;color:var(--ctt)!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .tart b,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .trow .tdv,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .trow .disc input{flex:1!important;min-width:0!important;height:36px!important;margin:0!important;padding:0 10px!important;border:0!important;border-radius:0!important;background:#fff!important;box-shadow:var(--cin)!important;font:700 23px/36px var(--fm)!important;letter-spacing:-1px!important;text-align:right!important;color:var(--cx)!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .trow .disc input{width:0!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .trow .disc span{white-space:normal!important}
@@ -8126,7 +8126,7 @@ html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#v
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .bigtot #cartTotal[data-n="10"]{font-size:64px!important;letter-spacing:-3.8px!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .bigtot #cartTotal[data-n="11"]{font-size:57px!important;letter-spacing:-3.3px!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .bigtot #cartTotal:is([data-n="12"],[data-n="13"],[data-n="14"]){font-size:48px!important;letter-spacing:-2.7px!important}
-html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .bigtot:has(.tt-rd) #cartTotal{padding-top:18px!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .bigtot.conred #cartTotal{padding-top:18px!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .bigtot .tt-rd{z-index:1!important;left:114px!important;top:9px!important;bottom:auto!important;font:700 13px/1 var(--f)!important;font-stretch:100%!important;color:var(--cm)!important}
 
 /* === derecha: código, oferta, teclas y cobro === */
@@ -8218,8 +8218,8 @@ html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#v
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart .dxv b .cur{letter-spacing:-2px!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart .dxa button{border:1px solid var(--ckb)!important;border-radius:var(--cr)!important;background:var(--ck)!important;box-shadow:var(--cre)!important;color:var(--cx)!important;font:700 14px/1.1 var(--f)!important;font-stretch:100%!important;letter-spacing:0!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart .dxa button:active{background:var(--ck)!important;box-shadow:var(--cpr)!important}
-html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart-in:has(.paper.done) .paybox .cobrar.next{border:1px solid #0E6A34!important;border-radius:var(--cr)!important;background:var(--cg)!important;box-shadow:var(--cgs)!important}
-html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart-in:has(.paper.done) .paybox .cobrar.next *{font-family:var(--f)!important;font-stretch:100%!important;letter-spacing:0!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart-in.fin:not(._) .paybox .cobrar.next{border:1px solid #0E6A34!important;border-radius:var(--cr)!important;background:var(--cg)!important;box-shadow:var(--cgs)!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart-in.fin:not(._) .paybox .cobrar.next *{font-family:var(--f)!important;font-stretch:100%!important;letter-spacing:0!important}
 
 /* === las demás pantallas: mismas bandas, mismo acabado === */
 html:not([data-theme=dark]) body[data-tab][data-tab][data-tab][data-tab][data-tab]:not([data-tab=venta]),html:not([data-theme=dark]) body[data-tab][data-tab][data-tab][data-tab][data-tab]:not([data-tab=venta]) #app#app#app#app#app{background:var(--cw)!important}
@@ -8401,7 +8401,7 @@ html:not([data-theme=dark]) body #modal#modal#modal#modal#modal#modal#modal#moda
 html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .hjc > :first-child,html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .hjc h2{background:var(--ch)!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .searchbar .sbox input#q::placeholder{font-size:15px!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .searchbar .sbox::after{display:flex!important;align-items:center!important;align-self:center!important;line-height:1!important}
-html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view #grid.scanlist:has(.vres){background:var(--cw)!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view #grid.scanlist.conres{background:var(--cw)!important}
 /* letra secundaria más oscura: en el monitor de la NCR la gris se lavaba */
 html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cj,html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .hj{--m:#1C3357!important;--t:#081631!important}
 html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view :is(.cjdh,.hjexp){background:var(--ct)!important}
@@ -8502,7 +8502,7 @@ html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#v
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .searchbar .sbox::before{border:0!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .searchbar .sbox::after{border-radius:5px!important;box-shadow:inset 0 1px 0 #fff,0 1px 0 #9FB4D2!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view #grid{border:0!important}
-html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view #grid:has(> .vit-home){background:none!important}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view #grid.convit{background:none!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view #grid .vit-home{border-radius:7px!important;overflow:hidden!important;box-shadow:0 0 0 1px #8AA3C7!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view #grid .vsbar{border-bottom:3px solid #FFD33D!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .xkeys{height:52px!important}

@@ -17,12 +17,18 @@ function cloudLoad() {
   return cloud.st;
 }
 let cloudStoreT = 0; // guardado pendiente (ver cloudStoreSoon)
-function cloudStore() { if (cloudStoreT) { try { (window.cancelIdleCallback || clearTimeout)(cloudStoreT); } catch (e) {} clearTimeout(cloudStoreT); cloudStoreT = 0; } try { localStorage.setItem(CLOUD_KEY, JSON.stringify(cloud.st)); } catch (e) {} }
+function cloudStore() { clearTimeout(cloudStoreT); cloudStoreT = 0; try { localStorage.setItem(CLOUD_KEY, JSON.stringify(cloud.st)); } catch (e) {} }
 // Guardar el estado de la nube sin trabar la caja (lo vio Codex, 13 dic 2026): con 6 600 productos y 30 000 ventas, el mapa de
 // firmas (`h`) pesa ~1 MB y se escribía en localStorage varias veces 5 s después de cada venta y cada 2 minutos. Lo que no
 // es la sesión de Google se guarda una vez, cuando la caja está libre (o al cerrar). Si se pierde, la próxima subida solo
 // vuelve a mandar registros que ya estaban (la nube los reemplaza igual): no se daña nada.
-function cloudStoreSoon() { if (cloudStoreT) return; const run = () => { cloudStoreT = 0; cloudStore(); }; cloudStoreT = window.requestIdleCallback ? requestIdleCallback(run, { timeout: 8000 }) : setTimeout(run, 1500); }
+// 24 dic 2026: escribirlo toma ~60 ms en una PC lenta y caía justo cuando se pasaba el siguiente producto; ahora espera a que nadie
+// toque la caja por 2,5 s (o 1 minuto como mucho, en la hora punta).
+function cloudStoreSoon() {
+  if (cloudStoreT) return; const t0 = Date.now();
+  const run = () => { if (Date.now() - toque < 2500 && Date.now() - t0 < 60000) { cloudStoreT = setTimeout(run, 1000); return; } cloudStore(); };
+  cloudStoreT = setTimeout(run, 1500);
+}
 window.addEventListener("pagehide", () => { if (cloudStoreT) cloudStore(); });
 // Deja pasar lo que esté esperando (el lector de códigos, un clic) entre tanda y tanda de trabajo largo. MessageChannel
 // no se frena como setTimeout cuando la ventana está detrás.
