@@ -1,0 +1,5 @@
+// imprime como lo haría David: Ajustes › Imprimir los tickets › (Hoja de prueba | Imprimir)
+const {open,SEED}=require('/home/claude/work/ncr/cj.js');const [,,OUT,MU='1',DARK='0',H='1']=process.argv;
+(async()=>{const o=await open({w:1366,h:768,dark:DARK==='1',now:'2026-12-24T16:40:00-05:00',seed:SEED+`;DB.cfg.helada=null;Object.assign(DB.cfg.sorteo,{on:true,id:'demo',pap:true,clv:'demo-demo-demo-1',pr:'3 canastas navideñas',hasta:'2026-12-31',hora:'18:00'});`}),{p,ev}=o;await p.waitForTimeout(600);
+await ev(`window.__pr=0;window.print=()=>{window.__pr++};ui.tab='aj';ui.atab='cobros';ui.done=null;render();1`);await p.waitForTimeout(200);await p.click('[data-a=sorhojas]');await p.waitForTimeout(150);if(MU==='1')await p.click('[data-a=sorprueba]');else{await p.fill('#sohn',H);await p.press('#sohn','Enter');}
+await p.waitForFunction(()=>window.__pr===1,null,{timeout:20000});await p.pdf({path:OUT,preferCSSPageSize:true,printBackground:false});console.log(OUT,'errores',p.errs.length);await o.b.close();})().catch(e=>{console.log('EXC',e.message.slice(0,500));process.exit(1)});

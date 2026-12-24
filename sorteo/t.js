@@ -30,7 +30,7 @@ await ev(`showReceipt(saleById(${v1}),false);1`);ok(/ya no valen/.test(await p.t
 await ev(`closeModal();DB.cfg.sorteo.min=50;1`);ok(await ev(`sorValen(saleById(${v2}))`)===1,'cambiar la regla no cambia los ya dados');await ev(`DB.cfg.sorteo.min=20;save();1`);
 // se guarda y sigue la cuenta al reabrir
 await p.waitForTimeout(700);await p.reload();await p.waitForTimeout(1600);await ev(`window.__pr=[];window.print=()=>window.__pr.push(document.querySelector('#print').innerHTML);1`);r=await vende(20);ok(r.sor.a===20,'al cerrar y abrir sigue la cuenta (0020)',r.sor);
-ok(await ev(`(()=>{const d=remCfgDoc();return !('cfg.sorN' in d)&&!!d['cfg.sorteo']})()`),'a distancia viaja la regla, no la numeración');
+ok(await ev(`(()=>{const d=remCfgDoc();return !('cfg.sorN' in d)&&d['cfg.sorteo.min']===DB.cfg.sorteo.min&&'cfg.sorteo.pr' in d})()`),'a distancia viaja la regla, no la numeración');
 // otro sorteo
 await ev(`ui.done=null;ui.tab='aj';ui.atab='cobros';render();1`);await p.click('[data-a=sornew]');await p.waitForTimeout(150);await p.keyboard.press('Enter');await p.waitForTimeout(250);c=await ev(`[sorLast(),DB.cfg.sorteo.hasta,DB.cfg.sorteo.id]`);ok(c[0]===0&&c[1]===''&&c[2],'otro sorteo vuelve a 0',c);
 await ev(`DB.cfg.sorteo.hasta='2026-12-31';1`);r=await vende(20);ok(r.sor.a===1,'y empieza en 0001',r.sor);ok(await ev(`sorBtn(saleById(${v2}),'x')`)==='','los del sorteo anterior ya no se imprimen');
