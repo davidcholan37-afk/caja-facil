@@ -201,7 +201,7 @@ function remSchedule(ms = 1200) { if (!REM) return; clearTimeout(remState.timer)
 async function remSorteo() {
   const c = sorC(); let t;
   try { t = (await sb(`registros?select=s:datos->cfg->sorteo,n:datos->cfg->sorN&negocio_id=eq.${REM.neg}&tienda=eq.${encodeURIComponent(REM.sid)}&tipo=eq.config&borrado=eq.false`))[0]; } catch (e) { toast("Sin conexión con la nube: hace falta para seguir la numeración de la tienda", true); return false; }
-  const s = (t && t.s) || {};
+  const s = (t && t.s) || {}; remState.simp = (s.id || "") === c.id ? +s.imp || 0 : 0; // hasta dónde imprimió la tienda, según la nube
   // ¿El sorteo nuevo lo empezó este equipo y todavía no llega (o recién llegó y la tienda aún no sube su copia)?
   const mio = REM.cfg.get("cfg.sorteo.id") !== JSON.stringify(c.id) || remState.sent.some((x) => x.sor === c.id && (!x.ok || Date.now() - x.ok < 6e5));
   if ((s.id || "") !== c.id) { if (mio) return true; toast("En la tienda empezaron otro sorteo. Sal y vuelve a entrar", true); return false; }
@@ -209,6 +209,21 @@ async function remSorteo() {
   if (+s.imp > (+c.imp || 0)) { c.imp = +s.imp; REM.cfg.set("cfg.sorteo.imp", JSON.stringify(c.imp)); }
   if (t.n && t.n.k === c.id && +t.n.n > sorLast()) DB.cfg.sorN = t.n;
   return true;
+}
+// Los números se reservan en la nube y recién entonces se imprimen, para que la tienda y la laptop nunca saquen los mismos (Codex, PR #24).
+// "" = reservados; "red" = no se pudo; "choque" = la tienda imprimió en ese mismo momento.
+const remEspera = (ms) => new Promise((r) => setTimeout(r, ms));
+async function remReserva(antes) {
+  const c = sorC(), yo = c.imp;
+  for (let i = 0; i < 24 && remState.busy; i++) await remEspera(250);
+  await remSend();
+  if (REM.cfg.get("cfg.sorteo.imp") !== JSON.stringify(yo) || !(await remSorteo())) return "red";
+  return remState.simp > antes && remState.simp !== yo ? "choque" : "";
+}
+// En la tienda, antes de imprimir: que lleguen las hojas que el dueño sacó desde otro equipo (6 s como mucho).
+async function remTrae() {
+  for (let i = 0; i < 24 && remState.pull; i++) await remEspera(250);
+  await Promise.race([remPull(), remEspera(6000)]);
 }
 async function remSend() {
   if (!REM) return;

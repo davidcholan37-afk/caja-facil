@@ -332,6 +332,23 @@ function sorSet(key, v) {
 }
 function sorPaint(key) { if (ui.tab !== "aj") return; if (key === "cfg.sorteo.uno" || key === "cfg.sorteo.pap") return render(); const p = $("#sorprev"); if (p) p.innerHTML = sorPrev(); }
 
+// Los números no salieron: vuelven a estar libres. A distancia se dice de qué hojas se habla, para no borrar otras que la tienda imprimió después.
+function sorSuelta(antes, de = sorC().imp) { const c = sorC(); if (REM) c.no = { de, t: Date.now() }; c.imp = antes; save(); sorPaint(); }
+// Primero se reservan los números y después se imprimen: así la tienda y la laptop del dueño nunca sacan los mismos.
+async function sorSaca({ de, h, n }, antes) {
+  const c = sorC(), yo = c.imp = Math.max(antes, de + n - 1); save();
+  if (REM) {
+    const r = await remReserva(antes);
+    if (r) { sorSuelta(Math.max(antes, remState.simp || 0), yo); return toast(r === "red" ? "No se pudieron reservar los números en la nube: no se imprimió nada" : "En la tienda imprimieron en ese mismo momento: no se imprimió nada. Vuelve a tocar «Imprimir los tickets»", true); }
+  }
+  if (!(await sorImprime(de, h))) return sorSuelta(antes, yo);
+  log("Sorteo", `Hojas de tickets: ${sorRango(de, n)}`); save(); if (!REM) cloudSchedule(300); sorPaint(); // que la laptop lo vea pronto
+  // la caja no sabe si cancelaron la impresión: si nadie contesta, los da por impresos (así no salen dos veces los mismos números)
+  ui.sorNo = { de, n, antes };
+  openModal(`<h2>¿Salieron bien los tickets?</h2><p style="margin:0 0 6px"><b>${sorRango(de, n)}</b></p><p class="muted">Si cancelaste o la impresora falló, toca «No salieron» para volver a imprimirlos.</p>
+    <div class="btns h"><button class="btn sec" data-a="sornosal">No salieron</button><button class="btn" data-a="close" data-enter autofocus>Sí, salieron</button></div>`);
+}
+
 Object.assign(A, {
   sorprint: (el) => {
     const s = saleById(el.dataset.id); if (!s || !sorMio(s) || !sorValen(s) || s.sor.p) return;
@@ -348,21 +365,18 @@ Object.assign(A, {
     sorHojasUI();
   },
   sorhojasok: async () => {
+    const v = sorHojasIn(), { id } = sorC(), antes = +sorC().imp || 0, cambio = () => sorC().id !== id || (+sorC().imp || 0) !== antes;
     if (REM) {
-      const a = sorHojasIn().de, i = sorC().imp; if (!(await remSorteo()) || !$("#sohd")) return;
-      if (sorC().imp !== i || sorHojasIn().de !== a) { sorHojasUI(); return toast("La tienda avanzó mientras tanto: mira desde qué número sigue", true); }
+      if (!(await remSorteo()) || !$("#sohd")) return;
+      if (cambio() || sorHojasIn().de !== v.de) { sorHojasUI(); return toast("La tienda avanzó mientras tanto: mira desde qué número sigue", true); }
+      closeModal(); return sorSaca(v, antes);
     }
-    const { de, h, n } = sorHojasIn(), c = sorC(), antes = +c.imp || 0; closeModal();
-    sorImprime(de, h).then((ok) => {
-      if (!ok) return;
-      c.imp = Math.max(antes, de + n - 1); log("Sorteo", `Hojas de tickets: ${sorRango(de, n)}`); save(); sorPaint();
-      // la caja no sabe si cancelaron la impresión: si nadie contesta, los da por impresos (así no salen dos veces los mismos números)
-      ui.sorNo = { de, n, antes };
-      openModal(`<h2>¿Salieron bien los tickets?</h2><p style="margin:0 0 6px"><b>${sorRango(de, n)}</b></p><p class="muted">Si cancelaste o la impresora falló, toca «No salieron» para volver a imprimirlos.</p>
-        <div class="btns h"><button class="btn sec" data-a="sornosal">No salieron</button><button class="btn" data-a="close" data-enter autofocus>Sí, salieron</button></div>`);
-    });
+    closeModal(); if (!cloudOn()) return sorSaca(v, antes);
+    if (!navigator.onLine) return confirmBox("Sin internet no puedo ver si el dueño ya imprimió estos números desde otro equipo. Si lo hizo, saldrían repetidos. ¿Imprimir igual?", "Imprimir igual", () => sorSaca(v, antes));
+    await remTrae(); if (cambio()) { A.sorhojas(); return toast("Desde otro equipo imprimieron mientras tanto: mira desde qué número sigue", true); }
+    sorSaca(v, antes);
   },
-  sornosal: () => { const x = ui.sorNo; ui.sorNo = null; closeModal(); if (!x) return; if (REM) sorC().no = { de: sorC().imp, t: Date.now() }; sorC().imp = x.antes; log("Sorteo", `No salieron las hojas: ${sorRango(x.de, x.n)}`); save(); sorPaint(); },
+  sornosal: () => { const x = ui.sorNo; ui.sorNo = null; closeModal(); if (!x) return; sorSuelta(x.antes); log("Sorteo", `No salieron las hojas: ${sorRango(x.de, x.n)}`); save(); },
   sorprueba: () => sorImprime(1, 1, true),
   sorrev: () => sorRevUI(),
   sorrevok: () => {

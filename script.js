@@ -5058,6 +5058,23 @@ function sorSet(key, v) {
 }
 function sorPaint(key) { if (ui.tab !== "aj") return; if (key === "cfg.sorteo.uno" || key === "cfg.sorteo.pap") return render(); const p = $("#sorprev"); if (p) p.innerHTML = sorPrev(); }
 
+// Los números no salieron: vuelven a estar libres. A distancia se dice de qué hojas se habla, para no borrar otras que la tienda imprimió después.
+function sorSuelta(antes, de = sorC().imp) { const c = sorC(); if (REM) c.no = { de, t: Date.now() }; c.imp = antes; save(); sorPaint(); }
+// Primero se reservan los números y después se imprimen: así la tienda y la laptop del dueño nunca sacan los mismos.
+async function sorSaca({ de, h, n }, antes) {
+  const c = sorC(), yo = c.imp = Math.max(antes, de + n - 1); save();
+  if (REM) {
+    const r = await remReserva(antes);
+    if (r) { sorSuelta(Math.max(antes, remState.simp || 0), yo); return toast(r === "red" ? "No se pudieron reservar los números en la nube: no se imprimió nada" : "En la tienda imprimieron en ese mismo momento: no se imprimió nada. Vuelve a tocar «Imprimir los tickets»", true); }
+  }
+  if (!(await sorImprime(de, h))) return sorSuelta(antes, yo);
+  log("Sorteo", `Hojas de tickets: ${sorRango(de, n)}`); save(); if (!REM) cloudSchedule(300); sorPaint(); // que la laptop lo vea pronto
+  // la caja no sabe si cancelaron la impresión: si nadie contesta, los da por impresos (así no salen dos veces los mismos números)
+  ui.sorNo = { de, n, antes };
+  openModal(`<h2>¿Salieron bien los tickets?</h2><p style="margin:0 0 6px"><b>${sorRango(de, n)}</b></p><p class="muted">Si cancelaste o la impresora falló, toca «No salieron» para volver a imprimirlos.</p>
+    <div class="btns h"><button class="btn sec" data-a="sornosal">No salieron</button><button class="btn" data-a="close" data-enter autofocus>Sí, salieron</button></div>`);
+}
+
 Object.assign(A, {
   sorprint: (el) => {
     const s = saleById(el.dataset.id); if (!s || !sorMio(s) || !sorValen(s) || s.sor.p) return;
@@ -5074,21 +5091,18 @@ Object.assign(A, {
     sorHojasUI();
   },
   sorhojasok: async () => {
+    const v = sorHojasIn(), { id } = sorC(), antes = +sorC().imp || 0, cambio = () => sorC().id !== id || (+sorC().imp || 0) !== antes;
     if (REM) {
-      const a = sorHojasIn().de, i = sorC().imp; if (!(await remSorteo()) || !$("#sohd")) return;
-      if (sorC().imp !== i || sorHojasIn().de !== a) { sorHojasUI(); return toast("La tienda avanzó mientras tanto: mira desde qué número sigue", true); }
+      if (!(await remSorteo()) || !$("#sohd")) return;
+      if (cambio() || sorHojasIn().de !== v.de) { sorHojasUI(); return toast("La tienda avanzó mientras tanto: mira desde qué número sigue", true); }
+      closeModal(); return sorSaca(v, antes);
     }
-    const { de, h, n } = sorHojasIn(), c = sorC(), antes = +c.imp || 0; closeModal();
-    sorImprime(de, h).then((ok) => {
-      if (!ok) return;
-      c.imp = Math.max(antes, de + n - 1); log("Sorteo", `Hojas de tickets: ${sorRango(de, n)}`); save(); sorPaint();
-      // la caja no sabe si cancelaron la impresión: si nadie contesta, los da por impresos (así no salen dos veces los mismos números)
-      ui.sorNo = { de, n, antes };
-      openModal(`<h2>¿Salieron bien los tickets?</h2><p style="margin:0 0 6px"><b>${sorRango(de, n)}</b></p><p class="muted">Si cancelaste o la impresora falló, toca «No salieron» para volver a imprimirlos.</p>
-        <div class="btns h"><button class="btn sec" data-a="sornosal">No salieron</button><button class="btn" data-a="close" data-enter autofocus>Sí, salieron</button></div>`);
-    });
+    closeModal(); if (!cloudOn()) return sorSaca(v, antes);
+    if (!navigator.onLine) return confirmBox("Sin internet no puedo ver si el dueño ya imprimió estos números desde otro equipo. Si lo hizo, saldrían repetidos. ¿Imprimir igual?", "Imprimir igual", () => sorSaca(v, antes));
+    await remTrae(); if (cambio()) { A.sorhojas(); return toast("Desde otro equipo imprimieron mientras tanto: mira desde qué número sigue", true); }
+    sorSaca(v, antes);
   },
-  sornosal: () => { const x = ui.sorNo; ui.sorNo = null; closeModal(); if (!x) return; if (REM) sorC().no = { de: sorC().imp, t: Date.now() }; sorC().imp = x.antes; log("Sorteo", `No salieron las hojas: ${sorRango(x.de, x.n)}`); save(); sorPaint(); },
+  sornosal: () => { const x = ui.sorNo; ui.sorNo = null; closeModal(); if (!x) return; sorSuelta(x.antes); log("Sorteo", `No salieron las hojas: ${sorRango(x.de, x.n)}`); save(); },
   sorprueba: () => sorImprime(1, 1, true),
   sorrev: () => sorRevUI(),
   sorrevok: () => {
@@ -5771,7 +5785,7 @@ function remSchedule(ms = 1200) { if (!REM) return; clearTimeout(remState.timer)
 async function remSorteo() {
   const c = sorC(); let t;
   try { t = (await sb(`registros?select=s:datos->cfg->sorteo,n:datos->cfg->sorN&negocio_id=eq.${REM.neg}&tienda=eq.${encodeURIComponent(REM.sid)}&tipo=eq.config&borrado=eq.false`))[0]; } catch (e) { toast("Sin conexión con la nube: hace falta para seguir la numeración de la tienda", true); return false; }
-  const s = (t && t.s) || {};
+  const s = (t && t.s) || {}; remState.simp = (s.id || "") === c.id ? +s.imp || 0 : 0; // hasta dónde imprimió la tienda, según la nube
   // ¿El sorteo nuevo lo empezó este equipo y todavía no llega (o recién llegó y la tienda aún no sube su copia)?
   const mio = REM.cfg.get("cfg.sorteo.id") !== JSON.stringify(c.id) || remState.sent.some((x) => x.sor === c.id && (!x.ok || Date.now() - x.ok < 6e5));
   if ((s.id || "") !== c.id) { if (mio) return true; toast("En la tienda empezaron otro sorteo. Sal y vuelve a entrar", true); return false; }
@@ -5779,6 +5793,21 @@ async function remSorteo() {
   if (+s.imp > (+c.imp || 0)) { c.imp = +s.imp; REM.cfg.set("cfg.sorteo.imp", JSON.stringify(c.imp)); }
   if (t.n && t.n.k === c.id && +t.n.n > sorLast()) DB.cfg.sorN = t.n;
   return true;
+}
+// Los números se reservan en la nube y recién entonces se imprimen, para que la tienda y la laptop nunca saquen los mismos (Codex, PR #24).
+// "" = reservados; "red" = no se pudo; "choque" = la tienda imprimió en ese mismo momento.
+const remEspera = (ms) => new Promise((r) => setTimeout(r, ms));
+async function remReserva(antes) {
+  const c = sorC(), yo = c.imp;
+  for (let i = 0; i < 24 && remState.busy; i++) await remEspera(250);
+  await remSend();
+  if (REM.cfg.get("cfg.sorteo.imp") !== JSON.stringify(yo) || !(await remSorteo())) return "red";
+  return remState.simp > antes && remState.simp !== yo ? "choque" : "";
+}
+// En la tienda, antes de imprimir: que lleguen las hojas que el dueño sacó desde otro equipo (6 s como mucho).
+async function remTrae() {
+  for (let i = 0; i < 24 && remState.pull; i++) await remEspera(250);
+  await Promise.race([remPull(), remEspera(6000)]);
 }
 async function remSend() {
   if (!REM) return;
