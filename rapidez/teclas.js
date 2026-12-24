@@ -1,0 +1,7 @@
+// Costo de cada tecla en el buscador (300 teclas, sin acelerar ni frenar): estilo, acomodo y total por tecla, en varias condiciones
+const { open } = require('./lib.js'); const W = ms => new Promise(r => setTimeout(r, ms));
+(async () => { for (const root of process.argv.slice(2)) { const o = await open({ root }), { p, ev, key, met } = o; await ev(`document.querySelector('#q').focus();1`); await W(300);
+  const med = async (n, prep) => { if (prep) await ev(prep + ';1'); await W(400); const a = await met(); for (let i = 0; i < 150; i++) { await key(String(i % 10)); if (i % 13 === 12) { await ev(`document.querySelector('#q').value='';1`); } await W(22); } await W(600); const b = await met(), d = k => ((b[k] - a[k]) * 1000 / 150).toFixed(2); console.log(root.split('/').slice(-2)[0].padEnd(6), n.padEnd(34), 'por tecla: total', d('TaskDuration'), 'js', d('ScriptDuration'), 'estilo', d('RecalcStyleDuration'), 'acomodo', d('LayoutDuration'), 'veces', ((b.RecalcStyleCount - a.RecalcStyleCount) / 150).toFixed(2), ((b.LayoutCount - a.LayoutCount) / 150).toFixed(2)); };
+  await med('normal'); await med('normal otra vez');
+  if (process.env.MAS) { await med('sin hoja de estilos', `[...document.styleSheets].forEach(s=>s.disabled=true)`); await ev(`[...document.styleSheets].forEach(s=>s.disabled=false);1`); }
+  await o.b.close(); } })().catch(e => { console.log('EXC', e.stack.slice(0, 600)); process.exit(1); });

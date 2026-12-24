@@ -1,0 +1,10 @@
+const { open } = require('./lib.js'); const W = ms => new Promise(r => setTimeout(r, ms));
+(async () => { const o = await open({ root: '/home/claude/work/vel/dev/' }), { ev } = o; await W(6000); console.log('recuerdo', await ev('!!memo')); await o.cpu(6);
+  const r = await ev(`(async()=>{const T={};const md=async(n,f,rep=7)=>{const a=[];for(let i=0;i<rep;i++){await new Promise(r=>setTimeout(r,60));const t=performance.now();f();a.push(performance.now()-t)}a.sort((x,y)=>x-y);T[n]=[Math.round(a[0]*10)/10,Math.round(a[a.length>>1]*10)/10]};if(!memo)memo=memoYa();const M=memo;
+   await md('chico (core sin productos)',()=>{const c=[];Object.keys(DB).forEach(k=>{if(BIG[k]||k==='products')return;c.push(JSON.stringify(DB[k]))});T.kb=Math.round(c.join().length/1024)});
+   const por={};Object.keys(DB).forEach(k=>{if(!BIG[k]&&k!=='products'){const s=JSON.stringify(DB[k])||'';if(s.length>4000)por[k]=Math.round(s.length/1024)}});T.por=por;
+   let core,mes;await md('juntar core',()=>{const c=[];Object.keys(DB).forEach(k=>{if(BIG[k])return;c.push(k==='products'?M.ps:'1')});core='{'+c.join(',')+'}'});await md('juntar mes',()=>{const m=[];Object.keys(BIG).forEach(k=>m.push('"'+k+'":['+M.big[k].s+']'));mes='{'+m.join(',')+'}'});
+   T.latin=[/^[\\x00-\\xff]*$/.test(M.ps),/^[\\x00-\\xff]*$/.test(mes)];
+   const put=(l)=>{const tx=idbRW(),st=tx.objectStore('kv');l.forEach(([k,v])=>st.put(v,k))};let i=0;await md('put mes',()=>put([['zz1',mes+(i++)]]));await md('put core',()=>put([['zz2',core+(i++)]]));await md('put los dos',()=>put([['zz1',mes+(i++)],['zz2',core+(i++)]]));await md('put chico',()=>put([['zz3','x'.repeat(3000)+(i++)]]));
+   await md('put mes en bytes',()=>{const b=new TextEncoder().encode(mes+(i++));put([['zz4',b]])});await md('put Blob',()=>{put([['zz5',new Blob([mes,String(i++)])]])});return T})()`);
+  console.log(JSON.stringify(r, null, 1)); await o.b.close(); })().catch(e => { console.log('EXC', e.stack.slice(0, 700)); process.exit(1); });

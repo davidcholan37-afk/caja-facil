@@ -1,0 +1,5 @@
+const {open}=require('./lib.js');(async()=>{const o=await open({root:process.argv[2]||'/home/claude/work/vel/pub/'});const {ev,p}=o;
+console.log('productos, ventas, ventas de dic:',await ev(`[DB.products.length,DB.sales.length,DB.sales.filter(s=>s.date.startsWith(mOf())).length].join(' ')`));
+console.log('núcleo MB',await ev(`(coreJSON().length/1048576).toFixed(2)`),'mes MB',await ev(`(monthJSON(mOf()).length/1048576).toFixed(2)`),'caja abierta',await ev(`openShifts().length`),'nube',await ev(`cloudOn()`),'errores',p.errs.length);
+for(const r of [1,6]){await o.cpu(r);await p.waitForTimeout(300);const T=await ev(`(()=>{const m=f=>{const a=[];for(let i=0;i<7;i++){const t=performance.now();f();a.push(performance.now()-t)}return a.sort((x,y)=>x-y)[3].toFixed(1)};return ['core '+m(()=>coreJSON()),'mes '+m(()=>monthJSON(mOf())),'flush '+m(()=>{dirtyCore=true;dirtyM.add(mOf());flush()})].join(' · ')})()`);console.log('CPU x'+r,T);await p.waitForTimeout(1500);}
+await p.screenshot({path:'tam.png'});await o.b.close();})().catch(e=>{console.log('EXC',e.message.slice(0,600));process.exit(1)});

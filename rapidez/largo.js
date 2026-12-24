@@ -1,0 +1,6 @@
+// Tickets largos: cuánto tarda en aparecer el producto n.º 1, 10, 20, 30, 40 (lector) y cambiar la cantidad
+const { open, med } = require('./lib.js'); const W = ms => new Promise(r => setTimeout(r, ms));
+(async () => { for (const root of process.argv.slice(2)) { const o = await open({ root }), { p, ev, key } = o; const n = root.split('/').slice(-2)[0].padEnd(6); const bars = await ev(`DB.products.filter((x,i)=>x.bar&&x.unit==='u'&&i%97===7).slice(0,60).map(x=>x.bar[0])`);
+  await ev(`window.__E=[];new PerformanceObserver(l=>l.getEntries().forEach(e=>{if(e.name==='keydown')__E.push([e.startTime,e.duration,e.processingEnd-e.processingStart])})).observe({type:'event',durationThreshold:16});document.querySelector('#q').focus();1`); await o.cpu(6); await W(1200); const R = [];
+  for (let i = 0; i < 42; i++) { await ev(`document.querySelector('#q').value='${bars[i]}';1`); const t = await ev('performance.now()'); await key('Enter'); await W(380); const E = await ev(`__E.filter(e=>e[0]>=${t}-1)`); R.push(E.length ? Math.max(...E.map(e => e[1])) : 16); }
+  const g = (a, b) => Math.round(med(R.slice(a, b))); console.log(n, 'productos 1–8:', g(0, 8), 'ms · 10–18:', g(9, 18), '· 20–28:', g(19, 28), '· 32–42:', g(31, 42)); await o.b.close(); } })().catch(e => { console.log('EXC', e.stack.slice(0, 600)); process.exit(1); });
