@@ -6194,39 +6194,20 @@ html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#v
 :is(#print.pt58,.sopv.p58) .so-a{font-size:3.5mm}
 .sopv{box-sizing:border-box;max-width:100%;margin:14px auto 0;padding:2mm;background:#fff;box-shadow:0 0 0 1px var(--hl2)}
 .sopv.p80{width:72mm}
-:is(#print,.sopa) .sorfd{position:absolute}
-#print.hojas .sp-pg{box-sizing:border-box;display:grid;grid-template-columns:99mm 99mm;grid-auto-rows:56mm;align-content:start;width:210mm;height:296mm;padding:5mm 6mm 0;break-after:page;overflow:hidden}
-#print.hojas .sp-pg:last-child{break-after:auto}
-#print.hojas .sp-pg>p{grid-column:1/-1;margin:1.5mm 0 0;font:2.5mm/1 Arial,sans-serif;text-align:center;color:#444}
-:is(#print,.sopa) .sp{box-sizing:border-box;display:grid;grid-template-columns:53mm 7mm 39mm;height:56mm;border:.2mm dashed #888;color:#000;font-family:Arial,"Liberation Sans",sans-serif;text-align:left;break-inside:avoid;overflow:hidden}
-:is(#print,.sopa) .sp-c{position:relative;padding:2.4mm 1mm 0 3mm;min-width:0;overflow:hidden}
-:is(#print,.sopa) .sp-c>*{position:relative}
-:is(#print,.sopa) .sp-c>.sp-f{position:absolute;inset:0;width:100%;height:100%}
-:is(#print,.sopa) .sp-h span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-:is(#print,.sopa) .sp-h{display:flex;align-items:center;gap:1.2mm;font-weight:700;font-size:2.9mm;line-height:1.1;text-transform:uppercase}
-:is(#print,.sopa) .sp-h svg{width:4.4mm;height:4.4mm;flex:none}
-:is(#print,.sopa) .sp-t{margin-top:.9mm;font:850 4.7mm/1.05 Archivo,Arial,sans-serif;font-stretch:88%;text-transform:uppercase;white-space:nowrap}
-:is(#print,.sopa) .sp-n{margin-top:1.3mm;font:850 11.5mm/.95 Archivo,Arial,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.2mm}
-:is(#print,.sopa) :is(.sp-n,.sp-an) small{margin-right:1.2mm;font-size:.36em;font-weight:700;letter-spacing:0}
-:is(#print,.sopa) .sp-k{display:inline-flex;align-items:center;gap:1.8mm;margin-top:1.5mm;padding:1mm 2mm;border:.5mm solid #000;background:#fff;font:700 5.8mm/1 "Caja Mono","Courier New",monospace;letter-spacing:.25mm}
-:is(#print,.sopa) .sp-k small{font:700 2.6mm/1 Arial,sans-serif;letter-spacing:0}
-:is(#print,.sopa) .sp-p{margin-top:1.6mm;font-size:2.6mm;line-height:1.25}
-:is(#print,.sopa) .sp-p b{display:block;font-size:3mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-:is(#print,.sopa) .sp-s{margin-top:1mm;font-size:2.15mm;line-height:1.25}
-:is(#print,.sopa) .sp-c>.sp-m{position:absolute;left:0;right:0;bottom:.7mm;height:1.3mm;overflow:hidden;white-space:nowrap;font:700 1.05mm/1.3mm Arial,sans-serif;letter-spacing:.06mm}
-:is(#print,.sopa) .sp-x{position:relative}
-:is(#print,.sopa) .sp-x::before{content:"";position:absolute;top:0;bottom:0;left:50%;border-left:.25mm dashed #000}
-:is(#print,.sopa) .sp-r{fill:#000;stroke:none;position:absolute;top:1.5mm;left:0;width:7mm;height:36mm}
-:is(#print,.sopa) .sp-g{position:absolute;z-index:1;left:50%;bottom:1.6mm;box-sizing:border-box;display:grid;place-items:center;width:14.5mm;height:14.5mm;margin-left:-7.25mm;border:.3mm solid #000;border-radius:50%;background:#fff;color:#777;font-size:2.1mm;line-height:1.15;text-align:center}
-:is(#print,.sopa) .sp-a{padding:2.6mm 3mm 0 3.4mm;min-width:0}
-:is(#print,.sopa) .sp-at{display:block;font-size:3mm;line-height:1.1;text-transform:uppercase}
-:is(#print,.sopa) .sp-an{margin-top:1.2mm;font:850 8.6mm/1 Archivo,Arial,sans-serif;font-variant-numeric:tabular-nums}
-:is(#print,.sopa) .sp-l{display:flex;align-items:flex-end;gap:1.2mm;height:8mm;font-size:2.7mm;line-height:1}
-:is(#print,.sopa) .sp-l::after{content:"";flex:1;border-bottom:.3mm solid #000}
-:is(#print,.sopa) .sp-a .sp-s{margin:1.6mm 0 0 5mm}
-.sopa{width:99mm;max-width:100%;margin:14px auto 0;overflow:hidden;background:#fff;box-shadow:0 0 0 1px var(--hl2)}
-@media (max-width:480px){.sopa .sp{zoom:.82}
-.sopa{width:81.2mm}}
+.sfd{position:absolute}
+:is(#print.fotos,.sopa) svg{fill:#1A1F36;stroke:none;stroke-width:1;stroke-linecap:butt;stroke-linejoin:miter;font-family:Archivo,Arial,"Liberation Sans",sans-serif;font-kerning:normal}
+:is(#print.fotos,.sopa) .sfn{font-variant-numeric:tabular-nums;font-kerning:none}
+:is(#print.fotos,.sopa) .sfo{font-family:"Caja Mono","Courier New",monospace;font-weight:700;fill:#1A1F36}
+:is(#print.fotos,.sopa) .sfm{font-weight:700}
+#print.fotos .sfp{display:block;width:297mm;height:209.8mm;break-after:page}
+#print.fotos .sfp:last-child{break-after:auto}
+.sopa{width:143mm;max-width:100%;margin:14px auto 0;background:#fff;box-shadow:0 0 0 1px var(--hl2)}
+.sopa>svg:not(.sfd){display:block;width:100%;height:auto}
+.sorpa{margin:0 0 4px;padding-left:20px;font-size:14px;line-height:1.45}
+.sorpa li+li{margin-top:5px}
+.sorro{display:flex;align-items:center;gap:14px;margin:0 0 10px}
+.sorro svg{flex:none;width:124px;height:124px;border-radius:50%;background:#fff}
+.sorro p{font-size:14px;line-height:1.4}
 .sorsg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:10px;padding:10px 14px;border:1px solid var(--hl2);border-radius:6px}
 .sorsg b{font-size:22px}
 .sorsg .link{margin-left:auto}
