@@ -405,7 +405,8 @@ async function remPull() {
     if (nuevos.length) {
       DB.remOk = nuevos.map((c) => c.id).concat((DB.remOk || []).filter((id) => !nuevos.some((c) => c.id === id))).slice(0, 400);
       const f = remState.fechas || []; remState.fechas = [];
-      save(...f); toast(`Cambios del dueño: ${nuevos.map((c) => c.resumen).join(" · ")}`);
+      save(...f); flush(); // se escribe YA (no por tandas): abajo se le dice a la nube que quedó aplicado
+      toast(`Cambios del dueño: ${nuevos.map((c) => c.resumen).join(" · ")}`);
       imgRefresh(0); // vuelve a pintar cuando no estés escribiendo
     }
     await sb(`cambios?id=in.(${l.map((c) => c.id).join(",")})`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: { aplicado: new Date().toISOString(), aplicado_por: s.dev } });

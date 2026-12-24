@@ -201,13 +201,18 @@ function toast(msg, long) {
 
 /* ---------- ventanas ---------- */
 let modalBack = null;
+// Marcas para el CSS (24 dic 2026): antes el CSS preguntaba «¿la página tiene adentro…?» con body:has(…), y por eso cada cambio
+// chico (un producto, la hora, el afiche que se turna) obligaba al navegador a recalcular TODA la pantalla. Ahora lo dice el código.
+const marca = (c, on) => { const l = document.body.classList; if (l.contains(c) !== !!on) l.toggle(c, !!on); };
+// Ventanas con su propio diseño (ficha del producto, contar la caja, voz…): las demás usan el diseño común.
+const SHEET_PROPIA = ":scope>#pe,:scope>.arqv,:scope>.arqfin,:scope>.vzbox,:scope>.remfresh";
 function openModal(html, cls = "") {
   // El foco se suelta antes solo si está dentro de la ventana que se reemplaza; si está afuera (el buscador), después de
   // poner la ventana: así el navegador calcula los estilos una sola vez y no dos (mega optimización, 8 dic 2026).
   const m = $("#modal"), ae = document.activeElement, dentro = !!(ae && ae !== document.body && m.contains(ae));
   if (dentro && ae.blur) ae.blur();
   ui.mk = "";
-  const sh = $(".sheet", m), st = m.hidden ? 0 : sh.scrollTop; sh.className = "sheet " + cls; sh.innerHTML = html; m.hidden = false; if (st) sh.scrollTop = 0;
+  const sh = $(".sheet", m), st = m.hidden ? 0 : sh.scrollTop; sh.className = "sheet " + cls; sh.innerHTML = html; if (sh.querySelector(SHEET_PROPIA)) sh.classList.add("propia"); marca("m-mnu", sh.classList.contains("mnu")); m.hidden = false; if (st) sh.scrollTop = 0;
   document.body.classList.add("noscroll");
   if (!dentro && ae && ae !== document.body && ae.blur) ae.blur();
   const f = $("[autofocus]", m); if (f && (DESK() || f.dataset.mfocus !== undefined)) setTimeout(() => { f.focus(); if (f.select && f.value) f.select(); }, 60);
@@ -224,7 +229,7 @@ function modalGhost(m) {
 }
 function closeModal() {
   const m = $("#modal"), ae = document.activeElement; if (ae && ae !== document.body && m.contains(ae)) ae.blur(); // igual que en render(): soltar el foco antes de vaciar
-  ui.hel = null; modalGhost(m); m.hidden = true; m.classList.remove("na"); $(".sheet", m).innerHTML = ""; document.body.classList.remove("noscroll");
+  ui.hel = null; modalGhost(m); m.hidden = true; m.classList.remove("na"); $(".sheet", m).innerHTML = ""; document.body.classList.remove("noscroll"); marca("m-mnu", false);
   const pg = ui.mk === "pay"; ui.pay = null; ui.mk = ""; ui.ll = null; stopScaleRead(); stopCam(); stopVoz(); if (pg) stPaint();
   if (ui.lost) setTimeout(() => { if (ui.lost && !ui.lostBusy && !modalOpen() && !ui.locked) lostUI(); }, 60); // la caja abrió vacía: la elección no se puede saltar
   const b = modalBack; modalBack = null; if (b) return b();
@@ -327,9 +332,10 @@ function render() {
   const ae = document.activeElement, vw = $("#view"); if (ae && ae !== document.body && vw && vw.contains(ae)) ae.blur();
   if (!tabOk(ui.tab)) ui.tab = REM ? "prod" : "venta";
   paintNav();
-  document.body.dataset.tab = ui.tab;
+  document.body.dataset.tab = document.documentElement.dataset.pt = ui.tab;
   document.body.dataset.tienda = (DB.biz && DB.biz.name) || "Caja Fácil"; // cartel del toldo (CSS body::before)
   VIEWS[ui.tab]($("#view"));
+  marca("m-hoja", $("#hjroot")); marca("m-cjlu", $("#view .cjlu"));
   fkPaint(); // las teclas de abajo de esta pantalla (12-marco)
   topBar();
 }

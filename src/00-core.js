@@ -229,16 +229,115 @@ const idbGetMany = (keys) => new Promise((ok, no) => {
 });
 function coreJSON() { const o = {}; Object.keys(DB).forEach((k) => { if (!BIG[k]) o[k] = DB[k]; }); return JSON.stringify(o); }
 // Mismo resultado que filtrar con mOf(fecha) === m, sin llamar a mOf por cada venta (con 30 000 ventas se notaba al cobrar).
-function monthJSON(m) {
+const deMes = (d, m, cur) => (d ? (typeof d === "string" ? d.startsWith(m) : String(d).slice(0, 7) === m) : cur === m);
+function monthObj(m) {
   const cur = mOf(), o = {};
   Object.keys(BIG).forEach((k) => { const g = BIG[k], a = DB[k], r = [];
-    for (let i = 0; i < a.length; i++) { const x = a[i], d = g(x); if (d ? (typeof d === "string" ? d.startsWith(m) : String(d).slice(0, 7) === m) : cur === m) r.push(x); }
+    for (let i = 0; i < a.length; i++) if (deMes(g(a[i]), m, cur)) r.push(a[i]);
     o[k] = r; });
-  return JSON.stringify(o);
+  return o;
 }
+const monthJSON = (m) => JSON.stringify(monthObj(m));
 function allMonths() { const s = new Set(); Object.keys(BIG).forEach((k) => DB[k].forEach((x) => s.add(mOf(BIG[k](x))))); s.add(mOf()); return [...s].sort(); }
 function lsSave(str) { try { localStorage.setItem(LSKEY, str); return true; } catch (e) { toast("No se pudo guardar: el almacenamiento está lleno. Descarga un respaldo."); return false; } }
+// ---------- Guardar sin trabar la caja (24 dic 2026, David: «que mañana vaya fluido») ----------
+// Después de CADA venta se vuelve a escribir la lista de productos y el mes entero: a fin de mes, con 6 600 productos y 5 800 ventas,
+// armar ese texto trababa la caja ~200 ms (PC lenta) justo cuando se pasa el primer producto del siguiente cliente. Ahora:
+// 1) El texto ya armado se recuerda (`memo`). Una venta solo agrega al final, así que se le suma lo nuevo y se escribe al toque: queda en el
+//    disco antes que con lo de antes. Cualquier otro save() (precio, devolución, gasto…) bota el recuerdo.
+// 2) Cuando hay que armarlo de nuevo se hace en pedazos de ~8 ms, dejando pasar las teclas y el lector entre uno y otro. Si mientras tanto
+//    algo cambia, lo armado se bota y se empieza otra vez; si pasa más de 1,5 s así, se guarda de una vez como siempre.
+// Lo que se escribe es lo mismo de siempre (mismos datos, mismas claves, todo en una sola escritura). Al cerrar la ventana se arma completo.
+const respiro = (() => { const q = [], c = new MessageChannel(); c.port1.onmessage = () => { const r = q.shift(); if (r) r(); }; return () => new Promise((r) => { q.push(r); c.port2.postMessage(0); }); })();
+const teclaEspera = () => { try { return !!(navigator.scheduling && navigator.scheduling.isInputPending && navigator.scheduling.isInputPending()); } catch (e) { return false; } };
+let toque = 0; ["keydown", "pointerdown"].forEach((t) => window.addEventListener(t, () => { toque = Date.now(); }, { capture: true, passive: true })); // última tecla o toque
+let flushJob = 0, flushV = -1, dirtyT = 0, memo = null, esVenta = false, ventaPend = false, memoT = 0, stockV = 0; // stockV sube cada vez que se mueve el stock de un producto
+// Un solo «→» de la bitácora hacía que TODO el texto del mes ocupara el doble (y tardara el doble en escribirse): esas letras van como \uXXXX,
+// que al leer es exactamente lo mismo (atob+btoa: para que el navegador lo guarde de nuevo a un byte por letra).
+const liviano = (s) => (s && /[^\x00-\xff]/.test(s) ? atob(btoa(s.replace(/[^\x00-\xff]/g, (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0")))) : s);
+const texto = (v) => liviano(JSON.stringify(v));
+// Lo mismo que texto(v), en pedazos de 60. «sigue» dice si hay que continuar (null = se dejó a medias).
+const corta = (v) => !Array.isArray(v) || v.length <= 100, pedazo = (v, i) => texto(v.slice(i, i + 60)).slice(1, -1);
+async function enTandas(v, sigue) {
+  if (corta(v)) { const s = texto(v); return (await sigue()) ? s : null; }
+  const a = []; for (let i = 0; i < v.length; i += 60) { a.push(pedazo(v, i)); if (!(await sigue())) return null; }
+  return "[" + a.join(",") + "]";
+}
+function deUna(v) { if (corta(v)) return texto(v); const a = []; for (let i = 0; i < v.length; i += 60) a.push(pedazo(v, i)); return "[" + a.join(",") + "]"; }
+function memoBase() {
+  const M = { db: DB, m: mOf(), pa: DB.products, pv: stockV, ps: "", big: {}, k: 0 };
+  Object.keys(BIG).forEach((k) => { const a = DB[k]; M.big[k] = { a, n: a.length, u: a[a.length - 1], s: "" }; });
+  return M;
+}
+async function memoArma(sigue) {
+  const M = memoBase(), o = monthObj(M.m);
+  if ((M.ps = await enTandas(DB.products, sigue)) === null) return null;
+  for (const k of Object.keys(BIG)) { const s = await enTandas(o[k], sigue); if (s === null) return null; M.big[k].s = s.slice(1, -1); }
+  return M;
+}
+// Lo mismo, de una vez (para una venta cuando no hay recuerdo que sirva: la plata no espera).
+function memoYa() {
+  const M = memoBase(), o = monthObj(M.m); M.ps = deUna(DB.products);
+  Object.keys(BIG).forEach((k) => { M.big[k].s = deUna(o[k]).slice(1, -1); });
+  return M;
+}
+// ¿Sirve el recuerdo? Solo si es de estos mismos datos y de este mes, y las listas solo crecieron por el final. (La bitácora bota lo más
+// viejo al pasar de 4 000: una lista así de corta se vuelve a armar entera.)
+const memoCrecio = (k) => { const b = memo.big[k], a = DB[k]; return b.a === a && a.length >= b.n && (!b.n || a[b.n - 1] === b.u); };
+const memoSirve = () => !!memo && memo.db === DB && memo.m === mOf() && memo.pa === DB.products && dirtyM.size === 1 && dirtyM.has(memo.m) && Object.keys(BIG).every((k) => memoCrecio(k) || DB[k].length <= 4000);
+// Escribe todo con lo recordado + lo nuevo. «otros» = meses pasados que también cambiaron.
+function memoEscribe(otros) {
+  const M = memo, core = [], mes = []; flushJob++; flushV = -1;
+  if (M.pv !== stockV) { M.pv = stockV; M.ps = deUna(DB.products); } // una venta movió el stock
+  Object.keys(DB).forEach((k) => { if (BIG[k]) return; const s = k === "products" ? M.ps : texto(DB[k]); if (s !== undefined) core.push(JSON.stringify(k) + ":" + s); });
+  Object.keys(BIG).forEach((k) => { const a = DB[k], g = BIG[k]; if (!memoCrecio(k)) M.big[k] = { a, n: 0, u: null, s: "" }; const b = M.big[k];
+    if (a.length > b.n) { const r = a.slice(b.n).filter((x) => deMes(g(x), M.m, M.m)); if (r.length) b.s += (b.s ? "," : "") + deUna(r).slice(1, -1); b.n = a.length; b.u = a[a.length - 1]; }
+    mes.push(JSON.stringify(k) + ":[" + b.s + "]"); });
+  seenPut(); dirtyCore = false; dirtyCart = false; dirtyM.clear(); dirtyT = 0; ventaPend = false;
+  escribe([["tk", cartJSON()], ["months", JSON.stringify(knownMonths)], ["core", "{" + core.join(",") + "}"], ["m:" + M.m, "{" + mes.join(",") + "}"], ...otros], []);
+  if (++M.k >= 30) { memo = null; memoSoon(); } // por si acaso, cada 30 ventas se vuelve a armar completo
+}
+// Deja listo el recuerdo (al abrir y cada 30 ventas), mejor cuando nadie toca la caja, así la siguiente venta ya se guarda al toque.
+function memoSoon(ms = 1500, t0 = Date.now()) {
+  clearTimeout(memoT); memoT = setTimeout(async () => {
+    if (memo || REM || ui.lost || !idb) return;
+    if (document.hidden || dirtyCore || dirtyM.size || (Date.now() - toque < 2000 && Date.now() - t0 < 15000)) return memoSoon(1500, t0);
+    if (monthsScan && allMonths().join() === knownMonths.join()) monthsScan = false;
+    const v = DBV, db = DB; let t = performance.now();
+    const M = await memoArma(async () => { if (performance.now() - t < 8 && !teclaEspera()) return true; await respiro(); t = performance.now(); return v === DBV && db === DB; });
+    if (memo) return; if (M && v === DBV && db === DB) memo = M; else memoSoon(1500, t0);
+  }, ms);
+}
+// Una sola escritura (o entra todo o no entra nada).
+function escribe(puts, gone) {
+  try {
+    const tx = idbRW(), st = tx.objectStore("kv");
+    puts.forEach(([k, v]) => st.put(v, k)); gone.forEach((m) => st.delete("m:" + m));
+    inflight++;
+    tx.oncomplete = () => { inflight--; if (!inflight) { try { localStorage.removeItem(LSKEY); } catch (e) {} } };
+    tx.onerror = () => { inflight--; idb = null; lsSave(JSON.stringify(DB)); };
+  } catch (e) { idb = null; lsSave(JSON.stringify(DB)); }
+}
+async function flushSuave() {
+  if (flushV === DBV && flushV >= 0) return; // ya se está armando esto mismo: al terminar escribe también el ticket de ese momento
+  // Lo chico (solo el ticket) y lo raro (otra caja, base de datos caída, un mes nuevo, la ventana escondida) se guarda como siempre, de una vez.
+  if (monthsScan && dirtyM.size === 1 && allMonths().join() === knownMonths.join()) monthsScan = false; // al abrir: los meses ya se conocen
+  if (REM || ui.lost || !idb || !(dirtyCore || dirtyM.size) || monthsScan || document.hidden || !dirtyM.has(mOf()) || [...dirtyM].some((m) => !knownMonths.includes(m))) return flush();
+  if (memoSirve()) { try { return memoEscribe([]); } catch (e) { memo = null; return flush(); } }
+  if (ventaPend && dirtyM.size === 1 && dirtyM.has(mOf())) { try { memo = memoYa(); return memoEscribe([]); } catch (e) { memo = null; return flush(); } } // una venta nunca espera más que antes
+  if (ventaPend || dirtyM.size > 2 || performance.now() - dirtyT > 1500) { flush(); return memoSoon(); }
+  const job = ++flushJob, v = flushV = DBV, db = DB, meses = [...dirtyM], otros = []; let t = performance.now();
+  const vale = () => job === flushJob && v === DBV && db === DB && !!idb;
+  const sigue = async () => { if (performance.now() - t < 8 && !teclaEspera()) return true; await respiro(); t = performance.now(); return vale(); };
+  try {
+    const M = await memoArma(sigue); if (!M) return;
+    for (const m of meses) { if (m === M.m) continue; const o = monthObj(m), a = []; for (const k of Object.keys(o)) { const s = await enTandas(o[k], sigue); if (s === null) return; a.push(JSON.stringify(k) + ":" + s); } otros.push(["m:" + m, "{" + a.join(",") + "}"]); }
+    await respiro(); if (!vale()) return;
+    memo = M; memoEscribe(otros);
+  } catch (e) { memo = null; if (dirtyCore || dirtyM.size) flush(); } finally { if (job === flushJob) flushV = -1; }
+}
 function flush(hiding) {
+  flushJob++; flushV = -1; // si se estaba guardando por tandas, se deja: esto lo escribe todo
   if (REM) { dirtyCore = false; dirtyCart = false; dirtyM.clear(); return; } // otra caja: sus cambios viajan a la nube, no a este equipo
   if (ui.lost) return; // la caja abrió vacía y antes tenía datos: no se escribe nada hasta que la persona elija (los cambios quedan pendientes)
   if (dirtyCore || dirtyM.size || dirtyCart) {
@@ -250,21 +349,17 @@ function flush(hiding) {
     if (dirtyCore || dirtyM.size) puts.push(["core", coreJSON()], ["months", JSON.stringify(months)]);
     dirtyM.forEach((m) => puts.push(["m:" + m, monthJSON(m)]));
     const gone = knownMonths.filter((m) => !months.includes(m));
-    dirtyCore = false; dirtyCart = false; dirtyM.clear(); knownMonths = months; monthsScan = false;
-    try {
-      const tx = idbRW(), st = tx.objectStore("kv");
-      puts.forEach(([k, v]) => st.put(v, k)); gone.forEach((m) => st.delete("m:" + m));
-      inflight++;
-      tx.oncomplete = () => { inflight--; if (!inflight) { try { localStorage.removeItem(LSKEY); } catch (e) {} } };
-      tx.onerror = () => { inflight--; idb = null; lsSave(JSON.stringify(DB)); };
-    } catch (e) { idb = null; lsSave(JSON.stringify(DB)); }
+    dirtyCore = false; dirtyCart = false; dirtyM.clear(); dirtyT = 0; ventaPend = false; knownMonths = months; monthsScan = false;
+    escribe(puts, gone);
   }
   if (hiding === true && idb && inflight) { try { localStorage.setItem(LSKEY, JSON.stringify(DB)); } catch (e) {} }
 }
 // save() guarda lo general y el mes actual; si se cambia algo de otro mes, se pasa su fecha.
-function saveCart() { dirtyCart = true; clearTimeout(saveT); saveT = setTimeout(flush, 30); }
+function saveCart() { dirtyCart = true; clearTimeout(saveT); saveT = setTimeout(flushSuave, 30); }
 let DBV = 0; // sube con cada cambio guardado: los índices (ventas por cliente…) se rehacen solo cuando cambia
-function save(...dates) { DBV++; dirtyCore = true; dirtyM.add(mOf()); dates.forEach((d) => d && dirtyM.add(mOf(d))); clearTimeout(saveT); saveT = setTimeout(flush, 30); }
+function save(...dates) { DBV++; if (!esVenta) memo = null; dirtyCore = true; dirtyM.add(mOf()); dates.forEach((d) => d && dirtyM.add(mOf(d))); if (!dirtyT) dirtyT = performance.now(); clearTimeout(saveT); saveT = setTimeout(flushSuave, 30); }
+// Solo para una venta recién hecha: lo único que cambió en las listas grandes es que se agregó al final (y el stock, que avisa en `stockAdd`).
+function saveVenta() { esVenta = ventaPend = true; try { save(); } finally { esVenta = false; } }
 function saveAll() { monthsScan = true; allMonths().forEach((m) => dirtyM.add(m)); save(); }
 window.addEventListener("pagehide", () => flush(true));
 document.addEventListener("visibilitychange", () => { if (document.hidden) flush(true); });
@@ -338,7 +433,7 @@ function log(a, d) {
 // Movimiento de inventario (kardex). Los productos sin control de stock no generan movimiento.
 function stockAdd(p, delta, ty, ref) {
   if (!p || p.stock == null || !delta) return;
-  p.stock = r3(p.stock + delta);
+  p.stock = r3(p.stock + delta); stockV++;
   DB.kx.push({ t: Date.now(), d: dkey(), p: p.id, ty, q: r3(delta), b: p.stock, r: ref || "", u: (me() || {}).name || "" });
 }
 // Descuenta un producto vendido (y sus insumos si tiene receta). qty en unidades base (ya multiplicado por la presentación).
