@@ -336,6 +336,7 @@ function sorPaint(key) { if (ui.tab !== "aj") return; if (key === "cfg.sorteo.un
 function sorSuelta(antes, de = sorC().imp) { const c = sorC(); if (REM) c.no = { de, t: Date.now() }; c.imp = antes; save(); sorPaint(); }
 // Primero se reservan los números y después se imprimen: así la tienda y la laptop del dueño nunca sacan los mismos.
 async function sorSaca({ de, h, n }, antes) {
+  sorSec(); // el secreto viaja junto con la reserva: si naciera después, la tienda podría sacar el suyo y estas claves no valdrían (Codex)
   const c = sorC(), yo = c.imp = Math.max(antes, de + n - 1); save();
   if (REM) {
     const r = await remReserva(antes);
