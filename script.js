@@ -4739,11 +4739,12 @@ function sorCuantos(monto, c = sorC()) {
   return +c.tope > 0 ? Math.min(n, +c.tope) : n;
 }
 const sorLast = () => { const x = DB.cfg.sorN; return x && x.k === sorC().id ? +x.n || 0 : 0; };
+const SOR_MAX = 9999; // los códigos llevan 4 cifras
 // Lo llama `finalizeSale` antes de guardar la venta.
 function sorDa(s) {
   if (!sorOn(s.t)) return;
-  const c = sorC(), n = sorCuantos(s.total); if (!n) return;
-  const a = sorLast() + 1;
+  const c = sorC(), k = sorCuantos(s.total); if (!k) return;
+  const a = sorLast() + 1, n = Math.min(k, SOR_MAX - a + 1); if (n < 1) return;
   DB.cfg.sorN = { k: c.id, n: a + n - 1 };
   s.sor = { k: c.id, a, n, m: +c.min, u: c.uno ? 1 : 0 };
   if (c.pap) s.sor.p = 1; // del bloque de papel: aunque después apaguen ese modo, la ticketera no saca otro igual
@@ -4816,6 +4817,16 @@ const F_SOR = new Intl.DateTimeFormat("es-PE", { weekday: "long", day: "2-digit"
 const sorCuando = (c) => { if (!sorFin(c)) return "Fecha por poner"; const d = F_SOR.format(pk(c.hasta)).replace(",", ""); return d[0].toUpperCase() + d.slice(1) + ", " + sorHora(c.hora); };
 const SOR_CESTA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 9.5 10.6 4M16.8 9.5 13.4 4" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round"/><path d="M2.5 9.2h19l-2.2 10.2a1.6 1.6 0 0 1-1.6 1.3H6.3a1.6 1.6 0 0 1-1.6-1.3z" fill="#000"/></svg>';
 
+// Lo que llega de otro equipo («Manejar otra caja»): el secreto de los tickets ya impresos no cambia y la cuenta de impresos no baja
+// (podrían volver a salir los mismos números), salvo que allá digan «No salieron» de esas mismas hojas. Otro sorteo va completo.
+function sorRem(c) {
+  const s = sorC(), I = "cfg.sorteo.imp", K = "cfg.sorteo.clv", N = "cfg.sorteo.no", id = "cfg.sorteo.id"; if (id in c && c[id] !== s.id) return c;
+  const o = { ...c }, no = o[N], imp = +s.imp || 0; delete o[N];
+  if (K in o && s.clv) delete o[K];
+  if (I in o) o[I] = no && +no.de === imp ? +o[I] || 0 : Math.max(imp, +o[I] || 0);
+  return o;
+}
+
 // Un ticket: arriba lo que se lleva el cliente, abajo el talón que va al ánfora. Solo negro sobre blanco (papel térmico).
 function sorUno(num, doc, ej, c = sorC()) {
   return `<div class="so"><div class="so-h">${SOR_CESTA}<span>${esc(DB.biz.name)}</span></div>
@@ -4878,7 +4889,7 @@ function sorSuave(P, cierra) {
   return d + (cierra ? "z" : "L" + f(P[n - 1][0]) + " " + f(P[n - 1][1]));
 }
 function sorRoseta(n, para = "roseta", k = "r", W = .9) { // centro en 0,0; radio 100 (1 cm): el encaje, la cadena y la flor
-  const b = sorBytes(n, para), A = 8 + b[0] % 9, B = 4 + b[1] % 5, ta = b[2] % 4, tb = (ta + 1 + b[3] % 3) % 4, giro = b[4] % 3, a1 = 13 + b[5] / 28, a2 = b[6] / 32 - 4, K = 7;
+  const b = para === "muestra" ? sha256("muestra" + n) : sorBytes(n, para), A = 8 + b[0] % 9, B = 4 + b[1] % 5, ta = b[2] % 4, tb = (ta + 1 + b[3] % 3) % 4, giro = b[4] % 3, a1 = 13 + b[5] / 28, a2 = b[6] / 32 - 4, K = 7;
   const curva = (N, f) => sorSuave(Array.from({ length: N }, (_, i) => { const t = i / N * 2 * Math.PI, r = f(t); return [r * Math.sin(t), -r * Math.cos(t)]; }), true);
   const p = "sr" + k + n, R = 98 - a1 - Math.abs(a2), q = R - a1 - Math.abs(a2) - 7, z = Math.min(1, (q - 12) / 40);
   const uso = (x, e, g = 0) => `<use href="#${p}${x}"${g ? ` transform="rotate(${g.toFixed(2)})${e !== 1 ? ` scale(${e.toFixed(3)})` : ""}"` : e !== 1 ? ` transform="scale(${e.toFixed(3)})"` : ""}${e !== 1 ? ` stroke-width="${(W / e).toFixed(2)}"` : ""}/>`;
@@ -4946,9 +4957,9 @@ function sorFoto(n, k, ej, sello) {
 }
 // Los números van seguidos en cada hoja (bajan por la izquierda y siguen por la derecha): el papel fotográfico se corta de a pocas hojas.
 function sorHojas(de, hojas, muestra) {
-  const o = [sorBase("p")];
+  const o = [sorBase("p")], ya = muestra ? new Set() : sorTiras();
   for (let h = 0; h < hojas; h++) {
-    let t = ""; for (let j = 0; j < 8; j++) t += `<g transform="translate(${55 + (j >> 2) * 1430} ${50 + (j % 4) * 500})">${sorFoto(de + h * 8 + j, "p", muestra, muestra)}</g>`;
+    let t = ""; for (let j = 0; j < 8 && de + h * 8 + j <= SOR_MAX; j++) if (!ya.has(de + h * 8 + j)) t += `<g transform="translate(${55 + (j >> 2) * 1430} ${50 + (j % 4) * 500})">${sorFoto(de + h * 8 + j, "p", muestra, muestra)}</g>`;
     o.push(`<svg class="sfp" viewBox="0 0 2970 2098">${t}<path d="M0 50H2970M0 550H2970M0 1050H2970M0 1550H2970M0 2050H2970M55 0V2098M1485 0V2098M2915 0V2098" stroke="#8A8A8A" stroke-width="1.2" fill="none"/></svg>`);
   }
   return o.join("");
@@ -4960,14 +4971,18 @@ function sorImprime(de, hojas, muestra) {
   return Promise.all([im.decode(), sorLetras()]).then(() => { printHtml("<style>@page{size:297mm 210mm;margin:0}</style>" + sorHojas(de, hojas, muestra), "fotos"); return true; }, () => toast("No llegó el dibujo del ticket. Conéctate a internet y vuelve a imprimir", true));
 }
 // Un número que ya se entregó en una venta no se vuelve a imprimir: así nadie de adentro saca otra vez el ticket que ganó. Solo se
-// puede con los que se dieron cuando el bloque ya se había acabado (más allá de `imp`).
-function sorDesde() {
-  const c = sorC(), imp = +c.imp || 0; let d = sorLast() + 1;
-  if (sorLast() > imp) DB.sales.forEach((s) => { if (s.sor && s.sor.p && s.sor.k === c.id && s.sor.a + s.sor.n - 1 > imp) d = Math.min(d, Math.max(s.sor.a, imp + 1)); });
-  return d;
+// puede con los que se dieron cuando el bloque ya se había acabado (más allá de `imp`), menos los que salieron por la ticketera.
+function sorTiras() { const k = sorC().id, o = new Set(); DB.sales.forEach((s) => { if (s.sor && s.sor.k === k && !s.sor.p) for (let i = 0; i < s.sor.n; i++) o.add(s.sor.a + i); }); return o; }
+function sorDesde() { const t = sorTiras(); let d = Math.min(sorLast(), +sorC().imp || 0) + 1; while (t.has(d)) d++; return d; }
+// Y siempre seguidos de lo ya impreso (sin huecos): `imp` dice hasta cuál hay.
+const sorHojasIn = () => {
+  const de = Math.max(sorDesde(), Math.min((+sorC().imp || 0) + 1, SOR_MAX, parseInt($("#sohd").value, 10) || 1)), h = Math.max(1, Math.min(50, Math.ceil((SOR_MAX - de + 1) / 8), parseInt($("#sohn").value, 10) || 1));
+  return { de, h, n: Math.min(h * 8, SOR_MAX - de + 1) };
+};
+function sorHojasTx() {
+  const { de, h, n } = sorHojasIn(), e = $("#sohtx"), v = parseInt($("#sohd").value, 10) || 1; if (!e) return;
+  e.innerHTML = `<b>${h === 1 ? "1 hoja" : h + " hojas"}</b> = ${n} tickets, del ${sorN4(de)} al ${sorN4(de + n - 1)}${v === de ? "" : `<br><small class="muted">${v < de ? `Hasta el ${sorN4(de - 1)} ya se entregaron: no se vuelven a imprimir` : `Se imprimen seguidos: ahora toca desde el ${sorN4(de)}`}</small>`}`;
 }
-const sorHojasIn = () => { const de = Math.max(sorDesde(), Math.min(9992, parseInt($("#sohd").value, 10) || 1)), h = Math.max(1, Math.min(50, Math.floor((9999 - de + 1) / 8), parseInt($("#sohn").value, 10) || 1)); return { de, h, n: h * 8 }; };
-function sorHojasTx() { const { de, h, n } = sorHojasIn(), e = $("#sohtx"); if (e) e.innerHTML = `<b>${h === 1 ? "1 hoja" : h + " hojas"}</b> = ${n} tickets, del ${sorN4(de)} al ${sorN4(de + n - 1)}${de > 1 && (parseInt($("#sohd").value, 10) || 1) < de ? `<br><small class="muted">Hasta el ${sorN4(de - 1)} ya se entregaron: no se vuelven a imprimir</small>` : ""}`; }
 function sorHojasUI() {
   const sig = Math.max((+sorC().imp || 0) + 1, sorDesde());
   openModal(`<h2>Imprimir los tickets</h2><div class="two">${fld("Desde el N.º", `<input class="inp num" id="sohd" inputmode="numeric" maxlength="4" value="${sig}" data-in="sorhj">`)}${fld("Cuántas hojas", `<input class="inp num" id="sohn" inputmode="numeric" maxlength="2" value="20" data-in="sorhj" autofocus>`)}</div>
@@ -5038,12 +5053,18 @@ Object.assign(A, {
     printHtml(sorHtml(s));
   },
   sortest: () => printHtml(sorUno("PRUEBA", "Este ticket no vale", true)),
-  sorhojas: () => {
+  sorhojas: async () => {
+    if (REM && !(await remSorteo())) return; // a distancia: primero la clave y la numeración de la tienda
     const c = sorC(); if (!c.pr || !sorFin(c)) return toast("Primero pon el premio y la fecha: van impresos en el ticket", true);
     if (Date.now() >= sorFin(c)) return toast("Ya pasó la hora del sorteo: no se imprimen más tickets", true);
+    if (sorDesde() > SOR_MAX) return toast("Ya se usaron los 9999 números. Empieza otro sorteo", true);
     sorHojasUI();
   },
-  sorhojasok: () => {
+  sorhojasok: async () => {
+    if (REM) {
+      const a = sorHojasIn().de, i = sorC().imp; if (!(await remSorteo()) || !$("#sohd")) return;
+      if (sorC().imp !== i || sorHojasIn().de !== a) { sorHojasUI(); return toast("La tienda avanzó mientras tanto: mira desde qué número sigue", true); }
+    }
     const { de, h, n } = sorHojasIn(), c = sorC(), antes = +c.imp || 0; closeModal();
     sorImprime(de, h).then((ok) => {
       if (!ok) return;
@@ -5054,7 +5075,7 @@ Object.assign(A, {
         <div class="btns h"><button class="btn sec" data-a="sornosal">No salieron</button><button class="btn" data-a="close" data-enter autofocus>Sí, salieron</button></div>`);
     });
   },
-  sornosal: () => { const x = ui.sorNo; ui.sorNo = null; closeModal(); if (!x) return; sorC().imp = x.antes; log("Sorteo", `No salieron las hojas: ${sorRango(x.de, x.n)}`); save(); sorPaint(); },
+  sornosal: () => { const x = ui.sorNo; ui.sorNo = null; closeModal(); if (!x) return; sorC().no = { de: sorC().imp, a: x.antes }; sorC().imp = x.antes; log("Sorteo", `No salieron las hojas: ${sorRango(x.de, x.n)}`); save(); sorPaint(); },
   sorprueba: () => sorImprime(1, 1, true),
   sorrev: () => sorRevUI(),
   sorrevok: () => {
@@ -5071,7 +5092,7 @@ Object.assign(A, {
   // El bloque se adelantó (se malogró un ticket): se salta hasta el que toca. Nunca hacia atrás: repetiría números ya dados.
   sorsig: () => openModal(`<h2>¿Qué número sigue en el bloque?</h2><p class="muted" style="margin-bottom:12px">Si se malogró un ticket, escribe el que toca ahora. Los que te saltas quedan sin valor.</p>${fld("Siguiente ticket", `<input class="inp num" id="sorsn" inputmode="numeric" maxlength="5" value="${sorLast() + 1}" autofocus>`)}<div class="btns h"><button class="btn sec" data-a="close">Cancelar</button><button class="btn" data-a="sorsigok" data-enter>Guardar</button></div>`),
   sorsigok: () => {
-    const v = parseInt($("#sorsn").value, 10), u = sorLast(); if (!(v > 0)) return toast("Escribe el número");
+    const v = parseInt($("#sorsn").value, 10), u = sorLast(); if (!(v > 0 && v <= SOR_MAX)) return toast(`Escribe el número (hasta ${SOR_MAX})`);
     if (v <= u) return toast(`El N.º ${sorN4(v)} ya se dio. Si tu bloque va atrás, a alguien le faltó su ticket: revisa las últimas ventas.`, true);
     if (v > u + 1) { DB.cfg.sorN = { k: sorC().id, n: v - 1 }; log("Sorteo", `Se saltaron los tickets ${sorRango(u + 1, v - 1 - u)}`); save(); }
     closeModal(); sorPaint();
@@ -5561,6 +5582,7 @@ function remCfgDoc() {
   Object.keys(DB.biz).forEach((k) => { if (k !== "sid") o["biz." + k] = DB.biz[k]; });
   Object.keys(DB.cfg).forEach((k) => {
     if (k === "series") Object.keys(DB.cfg.series || {}).forEach((d) => { o["cfg.series." + d + ".s"] = (DB.cfg.series[d] || {}).s; });
+    else if (k === "sorteo") Object.keys(DB.cfg.sorteo || {}).forEach((q) => { o["cfg.sorteo." + q] = DB.cfg.sorteo[q]; }); // por partes: cambiar el premio no pisa lo que se imprimió en la tienda
     else if (!REM_CFG_NO[k]) o["cfg." + k] = DB.cfg[k];
   });
   o.roles = DB.roles;
@@ -5690,7 +5712,7 @@ function remApply(d, quiet, meta) {
     if (!quiet) log("Cierre del día corregido (a distancia)", `Z ${z.z} · ${dmy(k)}${d.zreNota ? " · " + d.zreNota : ""}`);
   });
   (d.kx || []).forEach((e) => { const p = prod(e.p); if (p && p.stock != null) stockAdd(p, +e.q || 0, e.ty || "ajuste", (e.r ? e.r + " · " : "") + "desde otro equipo"); });
-  Object.keys(d.c || {}).forEach((p) => remSetPath(p, d.c[p]));
+  const dc = sorRem(d.c || {}); Object.keys(dc).forEach((p) => remSetPath(p, dc[p]));
   (d.cu || []).forEach((p) => remSetPath(p, undefined));
   if (d.cierre) remCierreApply(d.cierre, quiet); // paquetes del primer «Cerrar caja» a distancia (26 oct 2026)
   if (!DB.users.some((u) => u.on && u.role === "admin")) { const a = DB.users.find((u) => u.role === "admin") || DB.users[0]; if (a) { a.on = true; a.role = "admin"; } }
@@ -5729,6 +5751,18 @@ async function remLoad() {
   }
 }
 function remSchedule(ms = 1200) { if (!REM) return; clearTimeout(remState.timer); remState.timer = setTimeout(remSend, ms); }
+// Antes de imprimir tickets del sorteo a distancia: el secreto y la numeración tienen que ser los de la tienda (pudo imprimir o
+// vender mientras esta pantalla seguía abierta). Sin conexión no se imprime.
+async function remSorteo() {
+  const c = sorC(); let t;
+  try { t = (await sb(`registros?select=s:datos->cfg->sorteo,n:datos->cfg->sorN&negocio_id=eq.${REM.neg}&tienda=eq.${encodeURIComponent(REM.sid)}&tipo=eq.config&borrado=eq.false`))[0]; } catch (e) { toast("Sin conexión con la nube: hace falta para seguir la numeración de la tienda", true); return false; }
+  const s = (t && t.s) || {}, pend = remDiff().n || remState.sent.some((x) => !x.ok);
+  if ((s.id || "") !== c.id) { if (pend) return true; toast("En la tienda empezaron otro sorteo. Sal y vuelve a entrar", true); return false; }
+  if (s.clv && s.clv !== c.clv) { c.clv = s.clv; REM.cfg.set("cfg.sorteo.clv", JSON.stringify(c.clv)); }
+  if (+s.imp > (+c.imp || 0)) { c.imp = +s.imp; REM.cfg.set("cfg.sorteo.imp", JSON.stringify(c.imp)); }
+  if (t.n && t.n.k === c.id && +t.n.n > sorLast()) DB.cfg.sorN = t.n;
+  return true;
+}
 async function remSend() {
   if (!REM) return;
   if (remState.busy) return remSchedule(1500);

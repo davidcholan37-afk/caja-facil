@@ -25,6 +25,7 @@ function remCfgDoc() {
   Object.keys(DB.biz).forEach((k) => { if (k !== "sid") o["biz." + k] = DB.biz[k]; });
   Object.keys(DB.cfg).forEach((k) => {
     if (k === "series") Object.keys(DB.cfg.series || {}).forEach((d) => { o["cfg.series." + d + ".s"] = (DB.cfg.series[d] || {}).s; });
+    else if (k === "sorteo") Object.keys(DB.cfg.sorteo || {}).forEach((q) => { o["cfg.sorteo." + q] = DB.cfg.sorteo[q]; }); // por partes: cambiar el premio no pisa lo que se imprimió en la tienda
     else if (!REM_CFG_NO[k]) o["cfg." + k] = DB.cfg[k];
   });
   o.roles = DB.roles;
@@ -154,7 +155,7 @@ function remApply(d, quiet, meta) {
     if (!quiet) log("Cierre del día corregido (a distancia)", `Z ${z.z} · ${dmy(k)}${d.zreNota ? " · " + d.zreNota : ""}`);
   });
   (d.kx || []).forEach((e) => { const p = prod(e.p); if (p && p.stock != null) stockAdd(p, +e.q || 0, e.ty || "ajuste", (e.r ? e.r + " · " : "") + "desde otro equipo"); });
-  Object.keys(d.c || {}).forEach((p) => remSetPath(p, d.c[p]));
+  const dc = sorRem(d.c || {}); Object.keys(dc).forEach((p) => remSetPath(p, dc[p]));
   (d.cu || []).forEach((p) => remSetPath(p, undefined));
   if (d.cierre) remCierreApply(d.cierre, quiet); // paquetes del primer «Cerrar caja» a distancia (26 oct 2026)
   if (!DB.users.some((u) => u.on && u.role === "admin")) { const a = DB.users.find((u) => u.role === "admin") || DB.users[0]; if (a) { a.on = true; a.role = "admin"; } }
@@ -193,6 +194,18 @@ async function remLoad() {
   }
 }
 function remSchedule(ms = 1200) { if (!REM) return; clearTimeout(remState.timer); remState.timer = setTimeout(remSend, ms); }
+// Antes de imprimir tickets del sorteo a distancia: el secreto y la numeración tienen que ser los de la tienda (pudo imprimir o
+// vender mientras esta pantalla seguía abierta). Sin conexión no se imprime.
+async function remSorteo() {
+  const c = sorC(); let t;
+  try { t = (await sb(`registros?select=s:datos->cfg->sorteo,n:datos->cfg->sorN&negocio_id=eq.${REM.neg}&tienda=eq.${encodeURIComponent(REM.sid)}&tipo=eq.config&borrado=eq.false`))[0]; } catch (e) { toast("Sin conexión con la nube: hace falta para seguir la numeración de la tienda", true); return false; }
+  const s = (t && t.s) || {}, pend = remDiff().n || remState.sent.some((x) => !x.ok);
+  if ((s.id || "") !== c.id) { if (pend) return true; toast("En la tienda empezaron otro sorteo. Sal y vuelve a entrar", true); return false; }
+  if (s.clv && s.clv !== c.clv) { c.clv = s.clv; REM.cfg.set("cfg.sorteo.clv", JSON.stringify(c.clv)); }
+  if (+s.imp > (+c.imp || 0)) { c.imp = +s.imp; REM.cfg.set("cfg.sorteo.imp", JSON.stringify(c.imp)); }
+  if (t.n && t.n.k === c.id && +t.n.n > sorLast()) DB.cfg.sorN = t.n;
+  return true;
+}
 async function remSend() {
   if (!REM) return;
   if (remState.busy) return remSchedule(1500);
