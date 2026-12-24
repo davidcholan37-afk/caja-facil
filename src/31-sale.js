@@ -536,7 +536,14 @@ function payPlace() {
   if (payPP !== k || !M.style.getPropertyValue("--px")) { payPP = k; ["--px", "--py", "--pw", "--ph"].forEach((n, i) => M.style.setProperty(n, v[i])); }
   if (!H.classList.contains("payin")) H.classList.add("payin");
 }
-addEventListener("resize", () => { if ($("#modal .sheet.paym")) payPlace(); });
+addEventListener("resize", () => { if ($("#modal .sheet.paym")) payPlace(); const im = $("#grid .vsl .vimg"); if (im) vimFit(im); });
+// Un afiche «entero» que casi tiene la forma de la vitrina (menos de 6 % de diferencia) la llena: así no quedan franjitas a los lados.
+function vimFit(im) {
+  if (im.style.objectFit !== "contain" && !im.dataset.lleno) return;
+  const w = im.parentNode, r = im.naturalWidth * w.clientHeight / (im.naturalHeight * w.clientWidth || 1), si = r > .94 && r < 1.06;
+  im.style.objectFit = si ? "cover" : "contain"; if (si) im.dataset.lleno = "1"; else delete im.dataset.lleno;
+}
+document.addEventListener("load", (e) => { const im = e.target; if (im.classList && im.classList.contains("vimg") && im.closest("#grid .vsl")) vimFit(im); }, true);
 function paintPay() {
   const p = ui.pay, total = cartTotals().total, due = payDue(), t = DB.cart, doc = t.doc || DB.cfg.docDef || "NV", c = cli(t.client);
   payPlace();
