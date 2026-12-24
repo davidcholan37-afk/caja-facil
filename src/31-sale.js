@@ -342,7 +342,7 @@ function stMsg() {
   if (ui.anula) return ["bad", "Anulando. Escanea el producto que vas a quitar. Esc para salir"];
   if (!openShifts().length) return ["warn", "Caja cerrada. Se abre al cobrar la primera venta"];
   if (!navigator.onLine) return ["warn", "Sin internet. Sigue vendiendo: se sube solo cuando vuelva"];
-  if (ui.done) return ["ok", "Venta terminada. Escanea el siguiente producto"];
+  if (ui.done) { const d = saleById(ui.done), t = d && sorC().pap && sorMio(d) ? sorRango(d.sor.a, d.sor.n) : ""; return ["ok", t ? `Dale ${d.sor.n === 1 ? "el ticket" : "los tickets"} ${t}` : "Venta terminada. Escanea el siguiente producto"]; }
   return ["ok", DB.cart.items.length ? "Escanea otro producto o cobra con F9 o F10" : "Caja lista. Escanea el primer producto"];
 }
 function stPaint() {
@@ -453,6 +453,7 @@ function doneHtml(s) {
     ${cash ? `<div class="vu"><span>Vuelto</span><b class="num" id="doneChange">${money(s.change)}</b><small>Pagó con ${money(s.recv)} · total ${money(s.total)}</small></div>`
       : `<div class="vu paid"><span>${esc(methodLabel(s))}</span><b class="num">${money(s.total)}</b><small>${s.ref ? "Operación " + esc(s.ref) : pays.some((p) => p.m === "credito") ? "Anotado en la cuenta del cliente" : "Pago completo"}</small></div>`}
     ${s.ptsEarn ? `<p class="dpts">${esc(s.cname.split(" ")[0])} ganó ${s.ptsEarn} puntos</p>` : ""}
+    ${sorBtn(s, "btn sec dsor")}
     <div class="dacts"><button class="btn sec" data-a="print" data-id="${s.id}">${svg("print", "bi")}Imprimir</button><button class="btn sec" data-a="wa" data-id="${s.id}">${svg("wa", "bi")}WhatsApp${c && c.phone ? "" : ""}</button></div>
     <button class="link" data-a="seercpt" data-id="${s.id}">Ver comprobante</button>${pmChgOk(s) ? `<button class="link" data-a="pmchg" data-id="${s.id}" data-f="1">¿Te equivocaste? Cambiar medio de pago</button>` : ""}
     ${doneXHtml(s, pays, cash, c)}
@@ -476,6 +477,7 @@ function doneXHtml(s, pays, cash, c) {
     <div class="dxb">
       <div class="dxv"><span class="dxk">${esc(k)}</span><div class="dxn"><i>S/</i><b class="num" data-n="${vs.length}">${vs}</b></div><span class="dxt">${h}</span></div>
       ${s.ptsEarn ? `<p class="dxp">${esc(s.cname.split(" ")[0])} ganó ${s.ptsEarn} puntos</p>` : ""}
+      ${sorBtn(s, "dxsor")}
       <p class="dxq">¿Ticket para el cliente?</p>
       <div class="dxa"><button data-a="print" data-id="${s.id}">${svg("print")}Imprimir</button><button data-a="wa" data-id="${s.id}">${svg("wa")}WhatsApp</button><button data-a="seercpt" data-id="${s.id}">${svg("ventas")}Ver comprobante</button></div>
       ${pmChgOk(s) ? `<button class="dxc" data-a="pmchg" data-id="${s.id}" data-f="1">¿Te equivocaste? Cambiar medio de pago</button>` : ""}
@@ -679,7 +681,7 @@ function confirmPay() {
     beep(true); closeModal(); ui.done = s.id; ui.doneTk = DB.cart; ui.doneN = DB.cart.items.length; ui.q = ""; const qi = $("#q"); if (qi) qi.value = "";
     if (!DESK()) document.body.classList.add("cart-open");
     paintSale(); paintNav();
-    if (DB.cfg.autoPrint) printHtml(receiptHtml(s));
+    salePrint(s);
   };
   const credit = pays.filter((x) => x.m === "credito").reduce((a, x) => a + x.amt, 0);
   if (credit > 0) {
@@ -708,6 +710,7 @@ function finalizeSale(pays, cashGiven, extra = {}) {
   }
   T.lines.forEach(({ l, r }) => { if (!r.quick) consume(r.p, r3(l.qty * r.f), "venta", docShort(s)); });
   if (t.prev) { const pv = DB.prev.find((x) => x.no === t.prev); if (pv) { pv.status = "cobrada"; pv.sale = s.id; save(pv.date); } }
+  sorDa(s); // números del sorteo, si está prendido y la compra llega al mínimo
   DB.sales.push(s);
   freshTicketAfterSale(); saveVenta();
   return s;
@@ -736,6 +739,7 @@ function receiptHtml(s) {
     <div class="l t"><span>TOTAL</span><span>${money(s.total)}</span></div><div class="c sm">SON: ${letras(s.total)}</div><hr>
     ${payBlock(s)}
     ${s.ptsEarn ? `<div class="l"><span>Puntos ganados</span><span>${s.ptsEarn}</span></div>` : ""}
+    ${s.sor ? `<div class="l"><span>Sorteo</span><span>${sorRango(s.sor.a, s.sor.n)}</span></div>` : ""}
     ${ret ? `<div class="l"><span>Devuelto</span><span>- ${money(ret)}</span></div>` : ""}
     ${s.void ? `<div class="c big">ANULADA</div>` : ""}
     <hr><div class="c">${esc(b.foot || "")}</div>
@@ -754,7 +758,9 @@ function showReceipt(s, fromSale = false) {
   const c = cli(s.client), ret = (s.returns || []).length;
   openModal(`<div class="rcpt">${receiptHtml(s)}</div>
     ${s.void ? `<p class="tag void" style="margin-top:8px">Venta anulada${s.void.why ? ": " + esc(s.void.why) : ""}</p>` : ""}
+    ${sorMio(s) && sorNoValen(s) ? `<p class="warnbox">Tickets del sorteo que ya no valen: <b>${sorNoValen(s)}</b>. Sácalos del ánfora.</p>` : ""}
     <div class="btns h"><button class="btn sec" data-a="print" data-id="${s.id}">${svg("print", "bi")}Imprimir</button><button class="btn sec" data-a="wa" data-id="${s.id}">${svg("wa", "bi")}WhatsApp${c && c.phone ? "" : ""}</button></div>
+    ${sorMio(s) && sorValen(s) && !sorC().pap ? `<div class="btns"><button class="btn sec" data-a="sorprint" data-id="${s.id}">${svg("print", "bi")}Imprimir ${sorTxt(sorValen(s))}</button></div>` : ""}
     ${pmChgOk(s) ? `<div class="btns"><button class="btn sec" data-a="pmchg" data-id="${s.id}" data-f="${fromSale ? 1 : ""}">${svg("swap", "bi")}Cambiar medio de pago</button></div>` : ""}
     ${!fromSale && !s.void ? `<div class="btns h"><button class="btn sec" data-a="ret" data-id="${s.id}">Devolución${ret ? ` (${ret})` : ""}</button><button class="btn red sec" data-a="void" data-id="${s.id}">Anular</button></div>` : ""}
     ${!fromSale && s.prev && !s.void ? `<div class="btns"><button class="btn sec" data-a="dispatch" data-id="${s.id}" ${s.disp ? "disabled" : ""}>${s.disp ? "Despachado " + hhmm(s.disp.t) : "Marcar como despachado"}</button></div>` : ""}

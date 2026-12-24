@@ -259,12 +259,13 @@ function readText(file, cb) {
 }
 // Imprime en la ticketera (58 u 80 mm) o en hoja A4 para informes.
 function printHtml(html, kind = "ticket") {
-  const p = $("#print"); p.className = kind === "ticket" ? "pt" + DB.cfg.paper : "rep"; p.innerHTML = html;
+  const p = $("#print"); p.className = kind === "ticket" ? "pt" + DB.cfg.paper : kind; p.innerHTML = html;
   setTimeout(() => window.print(), 30);
 }
 
 /* ---------- íconos ---------- */
 const IC = {
+  sorteo: '<path d="M3 7h18v3.2a1.9 1.9 0 0 0 0 3.6V17H3v-3.2a1.9 1.9 0 0 0 0-3.6z"/><path d="M14.5 7.5v2M14.5 11v2M14.5 14.5v2"/>',
   venta: '<path d="M6 7h13l-1.5 8H8zM6 7 5 3H2"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>',
   ventas: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>',
   prod: '<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>',
