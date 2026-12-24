@@ -342,7 +342,7 @@ function stMsg() {
   if (ui.anula) return ["bad", "Anulando. Escanea el producto que vas a quitar. Esc para salir"];
   if (!openShifts().length) return ["warn", "Caja cerrada. Se abre al cobrar la primera venta"];
   if (!navigator.onLine) return ["warn", "Sin internet. Sigue vendiendo: se sube solo cuando vuelva"];
-  if (ui.done) { const d = saleById(ui.done), t = d && sorC().pap && sorMio(d) ? sorRango(d.sor.a, d.sor.n) : ""; return ["ok", t ? `Dale ${d.sor.n === 1 ? "el ticket" : "los tickets"} ${t}` : "Venta terminada. Escanea el siguiente producto"]; }
+  if (ui.done) { const d = saleById(ui.done), t = d && sorMio(d) && d.sor.p ? sorRango(d.sor.a, d.sor.n) : ""; return ["ok", t ? `Dale ${d.sor.n === 1 ? "el ticket" : "los tickets"} ${t}` : "Venta terminada. Escanea el siguiente producto"]; }
   return ["ok", DB.cart.items.length ? "Escanea otro producto o cobra con F9 o F10" : "Caja lista. Escanea el primer producto"];
 }
 function stPaint() {
@@ -760,7 +760,7 @@ function showReceipt(s, fromSale = false) {
     ${s.void ? `<p class="tag void" style="margin-top:8px">Venta anulada${s.void.why ? ": " + esc(s.void.why) : ""}</p>` : ""}
     ${sorMio(s) && sorNoValen(s) ? `<p class="warnbox">Tickets del sorteo que ya no valen: <b>${sorNoValen(s)}</b>. Sácalos del ánfora.</p>` : ""}
     <div class="btns h"><button class="btn sec" data-a="print" data-id="${s.id}">${svg("print", "bi")}Imprimir</button><button class="btn sec" data-a="wa" data-id="${s.id}">${svg("wa", "bi")}WhatsApp${c && c.phone ? "" : ""}</button></div>
-    ${sorMio(s) && sorValen(s) && !sorC().pap ? `<div class="btns"><button class="btn sec" data-a="sorprint" data-id="${s.id}">${svg("print", "bi")}Imprimir ${sorTxt(sorValen(s))}</button></div>` : ""}
+    ${sorMio(s) && sorValen(s) && !s.sor.p ? `<div class="btns"><button class="btn sec" data-a="sorprint" data-id="${s.id}">${svg("print", "bi")}Imprimir ${sorTxt(sorValen(s))}</button></div>` : ""}
     ${pmChgOk(s) ? `<div class="btns"><button class="btn sec" data-a="pmchg" data-id="${s.id}" data-f="${fromSale ? 1 : ""}">${svg("swap", "bi")}Cambiar medio de pago</button></div>` : ""}
     ${!fromSale && !s.void ? `<div class="btns h"><button class="btn sec" data-a="ret" data-id="${s.id}">Devolución${ret ? ` (${ret})` : ""}</button><button class="btn red sec" data-a="void" data-id="${s.id}">Anular</button></div>` : ""}
     ${!fromSale && s.prev && !s.void ? `<div class="btns"><button class="btn sec" data-a="dispatch" data-id="${s.id}" ${s.disp ? "disabled" : ""}>${s.disp ? "Despachado " + hhmm(s.disp.t) : "Marcar como despachado"}</button></div>` : ""}

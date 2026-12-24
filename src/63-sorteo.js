@@ -21,6 +21,7 @@ function sorDa(s) {
   const a = sorLast() + 1;
   DB.cfg.sorN = { k: c.id, n: a + n - 1 };
   s.sor = { k: c.id, a, n, m: +c.min, u: c.uno ? 1 : 0 };
+  if (c.pap) s.sor.p = 1; // del bloque de papel: aunque después apaguen ese modo, la ticketera no saca otro igual
 }
 /* ---------- seguridad del ticket ---------- */
 // SHA-256 (norma FIPS 180-4) sin esperar respuesta: `crypto.subtle` es asíncrono y aquí se arman 500 claves de un golpe.
@@ -111,11 +112,16 @@ function sorHtml(s) {
 }
 // Después de cobrar: comprobante (si está en automático) y tickets del sorteo salen en una sola impresión.
 function salePrint(s) {
-  const h = (DB.cfg.autoPrint ? receiptHtml(s) : "") + (s.sor && sorC().auto && !sorC().pap ? sorHtml(s) : "");
+  const h = (DB.cfg.autoPrint ? receiptHtml(s) : "") + (s.sor && sorC().auto && !s.sor.p ? sorHtml(s) : "");
   if (h) printHtml(h);
 }
 // Con tickets de papel no se imprime nada: la caja dice cuáles cortar del bloque, que va en el mismo orden.
-const sorBtn = (s, cls) => (sorMio(s) && sorValen(s) ? (sorC().pap ? `<div class="${cls.replace("btn sec ", "")} pap">${svg("sorteo", "bi")}<span>Dale ${sorValen(s) === 1 ? "1 ticket" : sorValen(s) + " tickets"} del bloque<b>${sorRango(s.sor.a, sorValen(s))}</b></span></div>` : `<button class="${cls}" data-a="sorprint" data-id="${s.id}">${svg("print", "bi")}<span>Ganó ${sorTxt(sorValen(s))}<small>${sorRango(s.sor.a, sorValen(s))}</small></span><b>Imprimir</b></button>`) : "");
+const sorBtn = (s, cls) => {
+  const n = sorMio(s) ? sorValen(s) : 0; if (!n) return "";
+  if (!s.sor.p) return `<button class="${cls}" data-a="sorprint" data-id="${s.id}">${svg("print", "bi")}<span>Ganó ${sorTxt(n)}<small>${sorRango(s.sor.a, n)}</small></span><b>Imprimir</b></button>`;
+  const f = Math.max(s.sor.a, (+sorC().imp || 0) + 1), z = s.sor.a + n - 1; // desde cuál todavía no está impreso
+  return `<div class="${cls.replace("btn sec ", "")} pap">${svg("sorteo", "bi")}<span>Dale ${n === 1 ? "1 ticket" : n + " tickets"} del bloque<b>${sorRango(s.sor.a, n)}</b>${f <= z ? `<small>Falta imprimir: ${sorRango(f, z - f + 1)}</small>` : ""}</span></div>`;
+};
 
 /* ---------- tickets para papel fotográfico: hojas A4 echadas, de 8 ---------- */
 // 24 dic 2026 (David: «hazlo más profesional porque lo voy a imprimir en papel fotográfico y pon más seguridad»). Del tamaño de las
@@ -228,11 +234,17 @@ function sorImprime(de, hojas, muestra) {
   const im = new Image(); im.src = "img/sorteo/canasta.png"; // el dibujo y las letras tienen que estar antes: al imprimir ya no se espera nada
   return Promise.all([im.decode(), sorLetras()]).then(() => { printHtml("<style>@page{size:297mm 210mm;margin:0}</style>" + sorHojas(de, hojas, muestra), "fotos"); return true; }, () => toast("No llegó el dibujo del ticket. Conéctate a internet y vuelve a imprimir", true));
 }
-// Un número que ya se entregó en una venta no se vuelve a imprimir: así nadie de adentro saca otra vez el ticket que ganó.
-const sorHojasIn = () => { const de = Math.max(sorLast() + 1, Math.min(9992, parseInt($("#sohd").value, 10) || 1)), h = Math.max(1, Math.min(50, Math.floor((9999 - de + 1) / 8), parseInt($("#sohn").value, 10) || 1)); return { de, h, n: h * 8 }; };
-function sorHojasTx() { const { de, h, n } = sorHojasIn(), e = $("#sohtx"); if (e) e.innerHTML = `<b>${h === 1 ? "1 hoja" : h + " hojas"}</b> = ${n} tickets, del ${sorN4(de)} al ${sorN4(de + n - 1)}${sorLast() && (parseInt($("#sohd").value, 10) || 1) < de ? `<br><small class="muted">Hasta el ${sorN4(sorLast())} ya se entregaron: no se vuelven a imprimir</small>` : ""}`; }
+// Un número que ya se entregó en una venta no se vuelve a imprimir: así nadie de adentro saca otra vez el ticket que ganó. Solo se
+// puede con los que se dieron cuando el bloque ya se había acabado (más allá de `imp`).
+function sorDesde() {
+  const c = sorC(), imp = +c.imp || 0; let d = sorLast() + 1;
+  if (sorLast() > imp) DB.sales.forEach((s) => { if (s.sor && s.sor.p && s.sor.k === c.id && s.sor.a + s.sor.n - 1 > imp) d = Math.min(d, Math.max(s.sor.a, imp + 1)); });
+  return d;
+}
+const sorHojasIn = () => { const de = Math.max(sorDesde(), Math.min(9992, parseInt($("#sohd").value, 10) || 1)), h = Math.max(1, Math.min(50, Math.floor((9999 - de + 1) / 8), parseInt($("#sohn").value, 10) || 1)); return { de, h, n: h * 8 }; };
+function sorHojasTx() { const { de, h, n } = sorHojasIn(), e = $("#sohtx"); if (e) e.innerHTML = `<b>${h === 1 ? "1 hoja" : h + " hojas"}</b> = ${n} tickets, del ${sorN4(de)} al ${sorN4(de + n - 1)}${de > 1 && (parseInt($("#sohd").value, 10) || 1) < de ? `<br><small class="muted">Hasta el ${sorN4(de - 1)} ya se entregaron: no se vuelven a imprimir</small>` : ""}`; }
 function sorHojasUI() {
-  const sig = Math.max(+sorC().imp || 0, sorLast()) + 1;
+  const sig = Math.max((+sorC().imp || 0) + 1, sorDesde());
   openModal(`<h2>Imprimir los tickets</h2><div class="two">${fld("Desde el N.º", `<input class="inp num" id="sohd" inputmode="numeric" maxlength="4" value="${sig}" data-in="sorhj">`)}${fld("Cuántas hojas", `<input class="inp num" id="sohn" inputmode="numeric" maxlength="2" value="20" data-in="sorhj" autofocus>`)}</div>
     <p id="sohtx" style="margin:12px 0"></p>
     <ol class="sorpa"><li>Primero saca una <b>hoja de prueba</b> en tu papel fotográfico.</li><li>En la ventana de imprimir elige <b>A4 horizontal</b>, márgenes <b>ninguno</b> y escala <b>100</b>.</li><li>En las propiedades de la impresora elige <b>papel fotográfico</b> y calidad <b>alta</b>: así sale la letra chiquita.</li><li>Para escribir y firmar usa <b>plumón permanente fino</b>: en papel brillante el lapicero se corre.</li></ol>
@@ -250,7 +262,7 @@ function sorRevUI() {
 function sorRevHtml(r) {
   const s = r.s, l = s ? [["Venta", docShort(s)], ["Fecha", fmtDT(s.t)], ["Compra", money(s.total)], ["Cajero", s.uname || ""], ["Cliente", s.cname || ""]].filter((x) => x[1]) : [];
   return `<div class="sorres ${r.ok ? "ok" : r.falta ? "falta" : "no"}">${r.falta ? "" : svg(r.ok ? "check" : "close")}<b>${r.ok ? "Sí vale" : r.talon ? `Talón N.º ${sorN4(r.n)} verdadero` : r.falta ? "Falta la clave" : "No vale"}</b><span>${r.ok ? `Ticket N.º ${sorN4(r.n)}` : esc(r.why)}</span></div>
-    ${(r.ok || r.talon) && sorC().pap ? (() => { const x = sorRoseta(r.n, "roseta", "r", 1.5); return `<div class="sorro"><svg viewBox="-104 -104 208 208" aria-hidden="true">${x.svg}</svg><p><b>Su roseta tiene que ser igual a esta</b><br>${x.txt}. Junta las dos partes: el dibujo y la firma tienen que empatar.</p></div>`; })() : ""}
+    ${(r.ok || r.talon) && s.sor.p ? (() => { const x = sorRoseta(r.n, "roseta", "r", 1.5); return `<div class="sorro"><svg viewBox="-104 -104 208 208" aria-hidden="true">${x.svg}</svg><p><b>Su roseta tiene que ser igual a esta</b><br>${x.txt}. Junta las dos partes: el dibujo y la firma tienen que empatar.</p></div>`; })() : ""}
     ${l.length ? `<div class="sorli">${l.map(([a, b]) => `<div><span>${a}</span><b>${esc(b)}</b></div>`).join("")}</div>` : ""}
     ${r.ok ? `${fld("¿A quién le entregas el premio?", `<input class="inp" id="sorva" maxlength="60" placeholder="Nombre de su DNI" autocomplete="off">`)}<button class="btn sec" data-a="sorgan" data-n="${r.n}" style="width:100%;margin-top:10px">Anotar premio entregado</button>` : ""}`;
 }
@@ -294,14 +306,30 @@ function sorSet(key, v) {
 function sorPaint(key) { if (ui.tab !== "aj") return; if (key === "cfg.sorteo.uno" || key === "cfg.sorteo.pap") return render(); const p = $("#sorprev"); if (p) p.innerHTML = sorPrev(); }
 
 Object.assign(A, {
-  sorprint: (el) => { const s = saleById(el.dataset.id); if (s && sorMio(s) && sorValen(s)) printHtml(sorHtml(s)); },
+  sorprint: (el) => {
+    const s = saleById(el.dataset.id); if (!s || !sorMio(s) || !sorValen(s) || s.sor.p) return;
+    if (Date.now() >= sorFin()) return toast("Ya pasó la hora del sorteo: no se imprimen más tickets", true);
+    if (sorC().auto) { log("Sorteo", `Volvió a imprimir ${sorRango(s.sor.a, sorValen(s))} (${docShort(s)})`); save(); }
+    printHtml(sorHtml(s));
+  },
   sortest: () => printHtml(sorUno("PRUEBA", "Este ticket no vale", true)),
   sorhojas: () => {
     const c = sorC(); if (!c.pr || !sorFin(c)) return toast("Primero pon el premio y la fecha: van impresos en el ticket", true);
     if (Date.now() >= sorFin(c)) return toast("Ya pasó la hora del sorteo: no se imprimen más tickets", true);
     sorHojasUI();
   },
-  sorhojasok: () => { const { de, h, n } = sorHojasIn(), c = sorC(); closeModal(); sorImprime(de, h).then((ok) => { if (!ok) return; c.imp = Math.max(+c.imp || 0, de + n - 1); log("Sorteo", `Hojas de tickets: ${sorRango(de, n)}`); save(); sorPaint(); }); },
+  sorhojasok: () => {
+    const { de, h, n } = sorHojasIn(), c = sorC(), antes = +c.imp || 0; closeModal();
+    sorImprime(de, h).then((ok) => {
+      if (!ok) return;
+      c.imp = Math.max(antes, de + n - 1); log("Sorteo", `Hojas de tickets: ${sorRango(de, n)}`); save(); sorPaint();
+      // la caja no sabe si cancelaron la impresión: si nadie contesta, los da por impresos (así no salen dos veces los mismos números)
+      ui.sorNo = { de, n, antes };
+      openModal(`<h2>¿Salieron bien los tickets?</h2><p style="margin:0 0 6px"><b>${sorRango(de, n)}</b></p><p class="muted">Si cancelaste o la impresora falló, toca «No salieron» para volver a imprimirlos.</p>
+        <div class="btns h"><button class="btn sec" data-a="sornosal">No salieron</button><button class="btn" data-a="close" data-enter autofocus>Sí, salieron</button></div>`);
+    });
+  },
+  sornosal: () => { const x = ui.sorNo; ui.sorNo = null; closeModal(); if (!x) return; sorC().imp = x.antes; log("Sorteo", `No salieron las hojas: ${sorRango(x.de, x.n)}`); save(); sorPaint(); },
   sorprueba: () => sorImprime(1, 1, true),
   sorrev: () => sorRevUI(),
   sorrevok: () => {

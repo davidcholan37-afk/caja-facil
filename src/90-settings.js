@@ -197,7 +197,8 @@ act({
   archiveok: () => {
     // Lo que usan las cuentas de los clientes (ventas a nombre de un cliente: fiado y puntos; y sus abonos) no se archiva:
     // antes, archivar noviembre dejaba en S/ 0 a un cliente que debía de noviembre (lo encontró Codex, 13 dic 2026).
-    const keep = (k, x) => (k === "sales" && !!x.client) || (k === "moves" && x.type === "abono" && !!x.client);
+    // Tampoco las ventas con tickets del sorteo de ahora: sin ellas, un ticket bueno saldría como «no se entregó en ninguna venta».
+    const keep = (k, x) => (k === "sales" && (!!x.client || sorMio(x))) || (k === "moves" && x.type === "abono" && !!x.client);
     const m = $("#armon").value, pick = (k) => DB[k].filter((x) => mOf(BIG[k](x)) <= m && !keep(k, x));
     const pack = { cf: "caja-facil", kind: "archive", upto: m, t: Date.now(), store: DB.biz.store, sales: pick("sales"), moves: pick("moves"), kx: pick("kx"), log: pick("log") };
     download(`archivo-caja-facil-hasta-${m}.json`, JSON.stringify(pack), "application/json");
