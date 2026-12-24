@@ -4744,8 +4744,9 @@ const SOR_MAX = 9999; // los códigos llevan 4 cifras
 function sorDa(s) {
   if (!sorOn(s.t)) return;
   const c = sorC(), k = sorCuantos(s.total); if (!k) return;
-  const a = sorLast() + 1, n = Math.min(k, SOR_MAX - a + 1); if (n < 1) return;
-  const t = (a > 1 && DB.cfg.sorN.t ? DB.cfg.sorN.t : []).slice(), u = t[t.length - 1]; // tramos que salieron por la ticketera: no se imprimen en las hojas
+  // por la ticketera nunca sale un número que ya está impreso en las hojas (si cambian de modo a la mitad, habría dos iguales)
+  const a = Math.max(sorLast(), c.pap ? 0 : +c.imp || 0) + 1, n = Math.min(k, SOR_MAX - a + 1); if (n < 1) return;
+  const t = (sorLast() && DB.cfg.sorN.t ? DB.cfg.sorN.t : []).slice(), u = t[t.length - 1]; // tramos que salieron por la ticketera: no se imprimen en las hojas
   if (!c.pap) { if (u && u[1] === a - 1) t[t.length - 1] = [u[0], a + n - 1]; else t.push([a, a + n - 1]); }
   DB.cfg.sorN = t.length ? { k: c.id, n: a + n - 1, t } : { k: c.id, n: a + n - 1 };
   s.sor = { k: c.id, a, n, m: +c.min, u: c.uno ? 1 : 0 };
