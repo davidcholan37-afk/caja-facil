@@ -69,6 +69,8 @@ function remDiff() {
   });
   const cd = remCfgDoc();
   Object.keys(cd).forEach((p) => { if (REM.cfg.get(p) !== JSON.stringify(cd[p])) c[p] = cd[p] === undefined ? null : cd[p]; });
+  // Otro sorteo va completo: la tienda pudo imprimir o cambiar la fecha del anterior después de que se abrió esta copia.
+  if ("cfg.sorteo.id" in c) Object.keys(cd).forEach((p) => { if (p.startsWith("cfg.sorteo.")) c[p] = cd[p] === undefined ? null : cd[p]; });
   REM.cfg.forEach((_, p) => { if (!(p in cd)) cu.push(p); });
   return { r, kx: kxOut, log: lg.map((e) => ({ a: e.a, x: e.x, u: e.u })), c, cu, n: r.length + kxOut.length + Object.keys(c).length + cu.length };
 }
