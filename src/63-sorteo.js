@@ -113,7 +113,7 @@ function sorUno(num, doc, ej, c = sorC()) {
     ${c.pr ? `<div class="so-p">${esc(c.pr)}</div>` : ""}
     <div class="so-f">${esc(sorCuando(c))}</div>
     ${num > 0 || ej ? `<div class="so-c"><small>Clave</small>${ej ? "•••-•••" : sorClave(+num)}</div>` : ""}
-    <div class="so-s">Guarda esta parte: sin ella y su clave no se entrega el premio.</div>
+    <div class="so-s">Guarda esta parte: sin ella y su clave no se entrega el premio. Un premio por persona.</div>
     <div class="so-x"><span>corta aquí</span></div>
     <div class="so-a"><b>Para el ánfora</b><b>N.º ${num}</b></div>
     <div class="so-l">Nombre</div><div class="so-l">Celular</div>
@@ -214,9 +214,9 @@ function sorBase(k, c = sorC()) { // «k» = v en pantalla, p en papel: al impri
       <g transform="translate(920 70)" fill="none" stroke="#1A1F36" stroke-width="3"><circle cx="-8" cy="-16" r="6"/><circle cx="8" cy="-16" r="6"/><path d="M-5-11 7 20M5-11-7 20"/></g>
       <rect x="28" y="134" width="276" height="276" fill="#fff"/><image href="img/sorteo/canasta.png" x="28.5" y="134.5" width="275" height="275"/><path d="M28 134h276v276H28zM32 138h268v268H32z" fill="none" stroke="#6B3E12" stroke-width="1.4"/>
       <g font-size="25" font-weight="700" fill="#1A1F36"><text x="28" y="440">Guarda esta parte: sin</text><text x="28" y="467">ella no hay premio.</text></g>
-      <text x="766" y="466" font-size="20" font-weight="800" fill="#C1121F" text-anchor="end">Copias no valen</text>
       <g font-size="${pp}" font-weight="800" fill="#1A1F36">${pre.map((x, i) => `<text x="330" y="${dos ? 300 + i * 24 : 312}">${esc(x)}</text>`).join("")}</g><text x="330" y="${dos ? 348 : c.pr ? 342 : 326}" font-size="${sorCabe(cu, dos ? 21 : 25, 445, 1, 600)}" font-weight="600" fill="#1A1F36">${esc(cu)}</text>
       <path d="M306 358h460v76H306zM948 134h454v344h-352v-150h-102z" fill="#fff"/><circle cx="920" cy="312" r="125" fill="#fff"/>
+      <g font-size="22.5" font-weight="800" fill="#C1121F" text-anchor="end"><text x="766" y="448">Un premio</text><text x="766" y="470">por persona</text><text x="1402" y="440" font-size="20">Copias no valen</text></g>
       <g transform="translate(920 312)"><text font-size="12.5" font-weight="700" fill="#4A4F63" class="sfm"><textPath href="#soraro${k}" textLength="700">FIRMA O SELLO DE LA TIENDA AQUÍ · FIRMA O SELLO DE LA TIENDA AQUÍ · </textPath></text></g>
       <g font-size="23" font-weight="650" fill="#1A1F36"><text x="966" y="188">Nombre</text><text x="1054" y="322">Celular</text></g>
       <text x="1054" y="470" font-size="16" font-weight="550" fill="#1A1F36" textLength="346">Tus datos solo se usan para avisarte si ganas.</text>
