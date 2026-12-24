@@ -183,7 +183,7 @@ async function remLoad() {
     DB = normalize(d); DB.biz.sid = o.sid; DB.tickets = [newTicket(1)]; DB.cur = 0;
     REM = { neg: o.neg, sid: o.sid, name: o.name || DB.biz.name };
     pend.forEach((c) => remApply(c.datos, true));
-    remState.sent = pend.map((c) => ({ id: c.id, res: c.resumen, t: Date.parse(c.creado), ok: false }));
+    remState.sent = pend.map((c) => ({ id: c.id, res: c.resumen, t: Date.parse(c.creado), ok: false, sor: ((c.datos || {}).c || {})["cfg.sorteo.id"] }));
     Object.assign(REM, remSnap());
     const a = DB.users.find((u) => u.on && u.role === "admin") || DB.users[0]; ui.user = a.id; ui.tab = "prod";
     return true;
@@ -199,8 +199,10 @@ function remSchedule(ms = 1200) { if (!REM) return; clearTimeout(remState.timer)
 async function remSorteo() {
   const c = sorC(); let t;
   try { t = (await sb(`registros?select=s:datos->cfg->sorteo,n:datos->cfg->sorN&negocio_id=eq.${REM.neg}&tienda=eq.${encodeURIComponent(REM.sid)}&tipo=eq.config&borrado=eq.false`))[0]; } catch (e) { toast("Sin conexión con la nube: hace falta para seguir la numeración de la tienda", true); return false; }
-  const s = (t && t.s) || {}, pend = remDiff().n || remState.sent.some((x) => !x.ok);
-  if ((s.id || "") !== c.id) { if (pend) return true; toast("En la tienda empezaron otro sorteo. Sal y vuelve a entrar", true); return false; }
+  const s = (t && t.s) || {};
+  // ¿El sorteo nuevo lo empezó este equipo y todavía no llega (o recién llegó y la tienda aún no sube su copia)?
+  const mio = REM.cfg.get("cfg.sorteo.id") !== JSON.stringify(c.id) || remState.sent.some((x) => x.sor === c.id && (!x.ok || Date.now() - x.ok < 6e5));
+  if ((s.id || "") !== c.id) { if (mio) return true; toast("En la tienda empezaron otro sorteo. Sal y vuelve a entrar", true); return false; }
   if (s.clv && s.clv !== c.clv) { c.clv = s.clv; REM.cfg.set("cfg.sorteo.clv", JSON.stringify(c.clv)); }
   if (+s.imp > (+c.imp || 0)) { c.imp = +s.imp; REM.cfg.set("cfg.sorteo.imp", JSON.stringify(c.imp)); }
   if (t.n && t.n.k === c.id && +t.n.n > sorLast()) DB.cfg.sorN = t.n;
@@ -210,12 +212,18 @@ async function remSend() {
   if (!REM) return;
   if (remState.busy) return remSchedule(1500);
   const d = remDiff(); if (!d.n) { remPaint(); return; }
-  const snap = remSnap(), res = remResumen(d); // la foto se toma ya: lo que cambie mientras se envía va en el siguiente
+  const snap = remSnap(); // la foto se toma ya: lo que cambie mientras se envía va en el siguiente
+  // Lo del sorteo va en su propio paquete, reservado para las cajas que ya lo entienden (REM_SORTEO): una versión anterior lo daría
+  // por aplicado y seguiría vendiendo sin dar tickets.
+  const so = {}, co = {}, base = { negocio_id: REM.neg, tienda: REM.sid, dispositivo: cloudLoad().dev }, filas = []; Object.keys(d.c).forEach((p) => { (p.startsWith("cfg.sorteo.") ? so : co)[p] = d.c[p]; });
+  const ns = Object.keys(so).length, otros = d.n > ns;
+  if (otros) filas.push({ ...base, datos: { r: d.r, kx: d.kx, log: d.log, c: co, cu: d.cu }, resumen: remResumen({ ...d, c: co }), aplicado: null });
+  if (ns) filas.push({ ...base, datos: { r: [], kx: [], log: otros ? [] : d.log, c: so, cu: [] }, resumen: "sorteo", aplicado: REM_SORTEO });
   remState.busy = true; remState.err = ""; remPaint();
   try {
-    const row = await sb("cambios", { method: "POST", headers: { Prefer: "return=representation" }, body: { negocio_id: REM.neg, tienda: REM.sid, datos: { r: d.r, kx: d.kx, log: d.log, c: d.c, cu: d.cu }, resumen: res, dispositivo: cloudLoad().dev } });
+    const row = await sb("cambios", { method: "POST", headers: { Prefer: "return=representation" }, body: filas });
     Object.assign(REM, snap);
-    remState.sent.push({ id: row[0].id, res, t: Date.now(), ok: false });
+    row.forEach((x) => remState.sent.push({ id: x.id, res: x.resumen, t: Date.now(), ok: false, sor: ((x.datos || {}).c || {})["cfg.sorteo.id"] }));
     remWatchSoon(8000);
   } catch (e) {
     remState.err = navigator.onLine ? "No se pudo enviar. Se reintenta solo." : "Sin internet: tus cambios esperan.";
@@ -229,7 +237,7 @@ async function remWatch() {
   if (!REM || !ids.length) return;
   try {
     const l = await sb(`cambios?select=id,aplicado&id=in.(${ids.join(",")})`);
-    l.forEach((c) => { const x = remState.sent.find((y) => y.id === c.id); if (x && c.aplicado) { x.ok = Date.parse(c.aplicado); } });
+    l.forEach((c) => { const x = remState.sent.find((y) => y.id === c.id); if (x && c.aplicado && c.aplicado >= REM_HASTA) { x.ok = Date.parse(c.aplicado); } }); // antes de esa fecha = reservado, aún no llega
     remPaint();
   } catch (e) {}
   if (remState.sent.some((x) => !x.ok)) remWatchSoon(15000);
@@ -388,9 +396,10 @@ function remOfrecerHtml() {
 // Cambios que solo entiende una versión nueva llegan con «aplicado» en una fecha del año 2000: 2000-01-01 = medio de
 // pago de ventas (`vp`, 10 dic 2026), 2000-01-02 = volver a calcular un Z (`zre`) y movimientos `fijo` (11 dic 2026),
 // 2001-01-01 = `vp` con `pays` (una venta pagada con dos medios, 12 dic 2026), 2002-01-01 = productos con `pack` («lleva 3
-// por S/ 1», 17 dic 2026). Esta versión toma todo lo anterior a 2003 (`REM_HASTA`); la del 12 dic tomaba hasta 2002, la del
+// por S/ 1», 17 dic 2026), 2003-01-01 = ajustes del sorteo (`REM_SORTEO`, 24 dic 2026: los manda `remSend` solo). Esta versión toma
+// todo lo anterior a 2004 (`REM_HASTA`); la del 17 dic tomaba hasta 2003, la del 12 dic hasta 2002, la del
 // 11 dic solo el año 2000 y la del 10 dic solo 2000-01-01, así no marcan como aplicado lo que no entienden.
-const REM_NUEVA = "2000-01-01T00:00:00Z", REM_HASTA = "2003-01-01T00:00:00Z";
+const REM_NUEVA = "2000-01-01T00:00:00Z", REM_SORTEO = "2003-01-01T00:00:00Z", REM_HASTA = "2004-01-01T00:00:00Z";
 // Ids ya aplicados aquí: si falla el «aplicado» en la nube, no se aplican dos veces. Desde el 13 dic 2026 van en `DB.remOk`,
 // que se guarda en la misma escritura que los datos que cambiaron: antes iban a localStorage ANTES de guardar los datos y, con
 // un corte de luz justo en ese momento, el cambio quedaba como aplicado sin estarlo (lo encontró Codex). La lista vieja de

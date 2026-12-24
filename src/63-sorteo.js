@@ -20,7 +20,9 @@ function sorDa(s) {
   if (!sorOn(s.t)) return;
   const c = sorC(), k = sorCuantos(s.total); if (!k) return;
   const a = sorLast() + 1, n = Math.min(k, SOR_MAX - a + 1); if (n < 1) return;
-  DB.cfg.sorN = { k: c.id, n: a + n - 1 };
+  const t = (a > 1 && DB.cfg.sorN.t ? DB.cfg.sorN.t : []).slice(), u = t[t.length - 1]; // tramos que salieron por la ticketera: no se imprimen en las hojas
+  if (!c.pap) { if (u && u[1] === a - 1) t[t.length - 1] = [u[0], a + n - 1]; else t.push([a, a + n - 1]); }
+  DB.cfg.sorN = t.length ? { k: c.id, n: a + n - 1, t } : { k: c.id, n: a + n - 1 };
   s.sor = { k: c.id, a, n, m: +c.min, u: c.uno ? 1 : 0 };
   if (c.pap) s.sor.p = 1; // del bloque de papel: aunque después apaguen ese modo, la ticketera no saca otro igual
 }
@@ -232,9 +234,9 @@ function sorFoto(n, k, ej, sello) {
 }
 // Los números van seguidos en cada hoja (bajan por la izquierda y siguen por la derecha): el papel fotográfico se corta de a pocas hojas.
 function sorHojas(de, hojas, muestra) {
-  const o = [sorBase("p")], ya = muestra ? new Set() : sorTiras();
+  const o = [sorBase("p")];
   for (let h = 0; h < hojas; h++) {
-    let t = ""; for (let j = 0; j < 8 && de + h * 8 + j <= SOR_MAX; j++) if (!ya.has(de + h * 8 + j)) t += `<g transform="translate(${55 + (j >> 2) * 1430} ${50 + (j % 4) * 500})">${sorFoto(de + h * 8 + j, "p", muestra, muestra)}</g>`;
+    let t = ""; for (let j = 0; j < 8 && de + h * 8 + j <= SOR_MAX; j++) if (muestra || !sorTira(de + h * 8 + j)) t += `<g transform="translate(${55 + (j >> 2) * 1430} ${50 + (j % 4) * 500})">${sorFoto(de + h * 8 + j, "p", muestra, muestra)}</g>`;
     o.push(`<svg class="sfp" viewBox="0 0 2970 2098">${t}<path d="M0 50H2970M0 550H2970M0 1050H2970M0 1550H2970M0 2050H2970M55 0V2098M1485 0V2098M2915 0V2098" stroke="#8A8A8A" stroke-width="1.2" fill="none"/></svg>`);
   }
   return o.join("");
@@ -247,8 +249,8 @@ function sorImprime(de, hojas, muestra) {
 }
 // Un número que ya se entregó en una venta no se vuelve a imprimir: así nadie de adentro saca otra vez el ticket que ganó. Solo se
 // puede con los que se dieron cuando el bloque ya se había acabado (más allá de `imp`), menos los que salieron por la ticketera.
-function sorTiras() { const k = sorC().id, o = new Set(); DB.sales.forEach((s) => { if (s.sor && s.sor.k === k && !s.sor.p) for (let i = 0; i < s.sor.n; i++) o.add(s.sor.a + i); }); return o; }
-function sorDesde() { const t = sorTiras(); let d = Math.min(sorLast(), +sorC().imp || 0) + 1; while (t.has(d)) d++; return d; }
+const sorTira = (n) => !!sorLast() && (DB.cfg.sorN.t || []).some(([a, b]) => n >= a && n <= b);
+function sorDesde() { let d = Math.min(sorLast(), +sorC().imp || 0) + 1; while (sorTira(d)) d++; return d; }
 // Y siempre seguidos de lo ya impreso (sin huecos): `imp` dice hasta cuál hay.
 const sorHojasIn = () => {
   const de = Math.max(sorDesde(), Math.min((+sorC().imp || 0) + 1, SOR_MAX, parseInt($("#sohd").value, 10) || 1)), h = Math.max(1, Math.min(50, Math.ceil((SOR_MAX - de + 1) / 8), parseInt($("#sohn").value, 10) || 1));
@@ -350,7 +352,7 @@ Object.assign(A, {
         <div class="btns h"><button class="btn sec" data-a="sornosal">No salieron</button><button class="btn" data-a="close" data-enter autofocus>Sí, salieron</button></div>`);
     });
   },
-  sornosal: () => { const x = ui.sorNo; ui.sorNo = null; closeModal(); if (!x) return; sorC().no = { de: sorC().imp, a: x.antes }; sorC().imp = x.antes; log("Sorteo", `No salieron las hojas: ${sorRango(x.de, x.n)}`); save(); sorPaint(); },
+  sornosal: () => { const x = ui.sorNo; ui.sorNo = null; closeModal(); if (!x) return; if (REM) sorC().no = { de: sorC().imp, t: Date.now() }; sorC().imp = x.antes; log("Sorteo", `No salieron las hojas: ${sorRango(x.de, x.n)}`); save(); sorPaint(); },
   sorprueba: () => sorImprime(1, 1, true),
   sorrev: () => sorRevUI(),
   sorrevok: () => {
@@ -369,7 +371,7 @@ Object.assign(A, {
   sorsigok: () => {
     const v = parseInt($("#sorsn").value, 10), u = sorLast(); if (!(v > 0 && v <= SOR_MAX)) return toast(`Escribe el número (hasta ${SOR_MAX})`);
     if (v <= u) return toast(`El N.º ${sorN4(v)} ya se dio. Si tu bloque va atrás, a alguien le faltó su ticket: revisa las últimas ventas.`, true);
-    if (v > u + 1) { DB.cfg.sorN = { k: sorC().id, n: v - 1 }; log("Sorteo", `Se saltaron los tickets ${sorRango(u + 1, v - 1 - u)}`); save(); }
+    if (v > u + 1) { DB.cfg.sorN = Object.assign(u ? DB.cfg.sorN : {}, { k: sorC().id, n: v - 1 }); log("Sorteo", `Se saltaron los tickets ${sorRango(u + 1, v - 1 - u)}`); save(); }
     closeModal(); sorPaint();
   },
   sornew: () => confirmBox(`¿Empezar otro sorteo? Los números vuelven a 0001 y los ${sorLast()} tickets de este ya no se cuentan.`, "Empezar otro", () => { Object.assign(sorC(), { id: uid(), hasta: "", clv: "", imp: 0 }); log("Sorteo nuevo", "Los tickets vuelven a empezar en 0001"); save(); render(); })

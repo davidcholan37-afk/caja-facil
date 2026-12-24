@@ -4745,7 +4745,9 @@ function sorDa(s) {
   if (!sorOn(s.t)) return;
   const c = sorC(), k = sorCuantos(s.total); if (!k) return;
   const a = sorLast() + 1, n = Math.min(k, SOR_MAX - a + 1); if (n < 1) return;
-  DB.cfg.sorN = { k: c.id, n: a + n - 1 };
+  const t = (a > 1 && DB.cfg.sorN.t ? DB.cfg.sorN.t : []).slice(), u = t[t.length - 1]; // tramos que salieron por la ticketera: no se imprimen en las hojas
+  if (!c.pap) { if (u && u[1] === a - 1) t[t.length - 1] = [u[0], a + n - 1]; else t.push([a, a + n - 1]); }
+  DB.cfg.sorN = t.length ? { k: c.id, n: a + n - 1, t } : { k: c.id, n: a + n - 1 };
   s.sor = { k: c.id, a, n, m: +c.min, u: c.uno ? 1 : 0 };
   if (c.pap) s.sor.p = 1; // del bloque de papel: aunque después apaguen ese modo, la ticketera no saca otro igual
 }
@@ -4957,9 +4959,9 @@ function sorFoto(n, k, ej, sello) {
 }
 // Los números van seguidos en cada hoja (bajan por la izquierda y siguen por la derecha): el papel fotográfico se corta de a pocas hojas.
 function sorHojas(de, hojas, muestra) {
-  const o = [sorBase("p")], ya = muestra ? new Set() : sorTiras();
+  const o = [sorBase("p")];
   for (let h = 0; h < hojas; h++) {
-    let t = ""; for (let j = 0; j < 8 && de + h * 8 + j <= SOR_MAX; j++) if (!ya.has(de + h * 8 + j)) t += `<g transform="translate(${55 + (j >> 2) * 1430} ${50 + (j % 4) * 500})">${sorFoto(de + h * 8 + j, "p", muestra, muestra)}</g>`;
+    let t = ""; for (let j = 0; j < 8 && de + h * 8 + j <= SOR_MAX; j++) if (muestra || !sorTira(de + h * 8 + j)) t += `<g transform="translate(${55 + (j >> 2) * 1430} ${50 + (j % 4) * 500})">${sorFoto(de + h * 8 + j, "p", muestra, muestra)}</g>`;
     o.push(`<svg class="sfp" viewBox="0 0 2970 2098">${t}<path d="M0 50H2970M0 550H2970M0 1050H2970M0 1550H2970M0 2050H2970M55 0V2098M1485 0V2098M2915 0V2098" stroke="#8A8A8A" stroke-width="1.2" fill="none"/></svg>`);
   }
   return o.join("");
@@ -4972,8 +4974,8 @@ function sorImprime(de, hojas, muestra) {
 }
 // Un número que ya se entregó en una venta no se vuelve a imprimir: así nadie de adentro saca otra vez el ticket que ganó. Solo se
 // puede con los que se dieron cuando el bloque ya se había acabado (más allá de `imp`), menos los que salieron por la ticketera.
-function sorTiras() { const k = sorC().id, o = new Set(); DB.sales.forEach((s) => { if (s.sor && s.sor.k === k && !s.sor.p) for (let i = 0; i < s.sor.n; i++) o.add(s.sor.a + i); }); return o; }
-function sorDesde() { const t = sorTiras(); let d = Math.min(sorLast(), +sorC().imp || 0) + 1; while (t.has(d)) d++; return d; }
+const sorTira = (n) => !!sorLast() && (DB.cfg.sorN.t || []).some(([a, b]) => n >= a && n <= b);
+function sorDesde() { let d = Math.min(sorLast(), +sorC().imp || 0) + 1; while (sorTira(d)) d++; return d; }
 // Y siempre seguidos de lo ya impreso (sin huecos): `imp` dice hasta cuál hay.
 const sorHojasIn = () => {
   const de = Math.max(sorDesde(), Math.min((+sorC().imp || 0) + 1, SOR_MAX, parseInt($("#sohd").value, 10) || 1)), h = Math.max(1, Math.min(50, Math.ceil((SOR_MAX - de + 1) / 8), parseInt($("#sohn").value, 10) || 1));
@@ -5075,7 +5077,7 @@ Object.assign(A, {
         <div class="btns h"><button class="btn sec" data-a="sornosal">No salieron</button><button class="btn" data-a="close" data-enter autofocus>Sí, salieron</button></div>`);
     });
   },
-  sornosal: () => { const x = ui.sorNo; ui.sorNo = null; closeModal(); if (!x) return; sorC().no = { de: sorC().imp, a: x.antes }; sorC().imp = x.antes; log("Sorteo", `No salieron las hojas: ${sorRango(x.de, x.n)}`); save(); sorPaint(); },
+  sornosal: () => { const x = ui.sorNo; ui.sorNo = null; closeModal(); if (!x) return; if (REM) sorC().no = { de: sorC().imp, t: Date.now() }; sorC().imp = x.antes; log("Sorteo", `No salieron las hojas: ${sorRango(x.de, x.n)}`); save(); sorPaint(); },
   sorprueba: () => sorImprime(1, 1, true),
   sorrev: () => sorRevUI(),
   sorrevok: () => {
@@ -5094,7 +5096,7 @@ Object.assign(A, {
   sorsigok: () => {
     const v = parseInt($("#sorsn").value, 10), u = sorLast(); if (!(v > 0 && v <= SOR_MAX)) return toast(`Escribe el número (hasta ${SOR_MAX})`);
     if (v <= u) return toast(`El N.º ${sorN4(v)} ya se dio. Si tu bloque va atrás, a alguien le faltó su ticket: revisa las últimas ventas.`, true);
-    if (v > u + 1) { DB.cfg.sorN = { k: sorC().id, n: v - 1 }; log("Sorteo", `Se saltaron los tickets ${sorRango(u + 1, v - 1 - u)}`); save(); }
+    if (v > u + 1) { DB.cfg.sorN = Object.assign(u ? DB.cfg.sorN : {}, { k: sorC().id, n: v - 1 }); log("Sorteo", `Se saltaron los tickets ${sorRango(u + 1, v - 1 - u)}`); save(); }
     closeModal(); sorPaint();
   },
   sornew: () => confirmBox(`¿Empezar otro sorteo? Los números vuelven a 0001 y los ${sorLast()} tickets de este ya no se cuentan.`, "Empezar otro", () => { Object.assign(sorC(), { id: uid(), hasta: "", clv: "", imp: 0 }); log("Sorteo nuevo", "Los tickets vuelven a empezar en 0001"); save(); render(); })
@@ -5740,7 +5742,7 @@ async function remLoad() {
     DB = normalize(d); DB.biz.sid = o.sid; DB.tickets = [newTicket(1)]; DB.cur = 0;
     REM = { neg: o.neg, sid: o.sid, name: o.name || DB.biz.name };
     pend.forEach((c) => remApply(c.datos, true));
-    remState.sent = pend.map((c) => ({ id: c.id, res: c.resumen, t: Date.parse(c.creado), ok: false }));
+    remState.sent = pend.map((c) => ({ id: c.id, res: c.resumen, t: Date.parse(c.creado), ok: false, sor: ((c.datos || {}).c || {})["cfg.sorteo.id"] }));
     Object.assign(REM, remSnap());
     const a = DB.users.find((u) => u.on && u.role === "admin") || DB.users[0]; ui.user = a.id; ui.tab = "prod";
     return true;
@@ -5756,8 +5758,10 @@ function remSchedule(ms = 1200) { if (!REM) return; clearTimeout(remState.timer)
 async function remSorteo() {
   const c = sorC(); let t;
   try { t = (await sb(`registros?select=s:datos->cfg->sorteo,n:datos->cfg->sorN&negocio_id=eq.${REM.neg}&tienda=eq.${encodeURIComponent(REM.sid)}&tipo=eq.config&borrado=eq.false`))[0]; } catch (e) { toast("Sin conexión con la nube: hace falta para seguir la numeración de la tienda", true); return false; }
-  const s = (t && t.s) || {}, pend = remDiff().n || remState.sent.some((x) => !x.ok);
-  if ((s.id || "") !== c.id) { if (pend) return true; toast("En la tienda empezaron otro sorteo. Sal y vuelve a entrar", true); return false; }
+  const s = (t && t.s) || {};
+  // ¿El sorteo nuevo lo empezó este equipo y todavía no llega (o recién llegó y la tienda aún no sube su copia)?
+  const mio = REM.cfg.get("cfg.sorteo.id") !== JSON.stringify(c.id) || remState.sent.some((x) => x.sor === c.id && (!x.ok || Date.now() - x.ok < 6e5));
+  if ((s.id || "") !== c.id) { if (mio) return true; toast("En la tienda empezaron otro sorteo. Sal y vuelve a entrar", true); return false; }
   if (s.clv && s.clv !== c.clv) { c.clv = s.clv; REM.cfg.set("cfg.sorteo.clv", JSON.stringify(c.clv)); }
   if (+s.imp > (+c.imp || 0)) { c.imp = +s.imp; REM.cfg.set("cfg.sorteo.imp", JSON.stringify(c.imp)); }
   if (t.n && t.n.k === c.id && +t.n.n > sorLast()) DB.cfg.sorN = t.n;
@@ -5767,12 +5771,18 @@ async function remSend() {
   if (!REM) return;
   if (remState.busy) return remSchedule(1500);
   const d = remDiff(); if (!d.n) { remPaint(); return; }
-  const snap = remSnap(), res = remResumen(d); // la foto se toma ya: lo que cambie mientras se envía va en el siguiente
+  const snap = remSnap(); // la foto se toma ya: lo que cambie mientras se envía va en el siguiente
+  // Lo del sorteo va en su propio paquete, reservado para las cajas que ya lo entienden (REM_SORTEO): una versión anterior lo daría
+  // por aplicado y seguiría vendiendo sin dar tickets.
+  const so = {}, co = {}, base = { negocio_id: REM.neg, tienda: REM.sid, dispositivo: cloudLoad().dev }, filas = []; Object.keys(d.c).forEach((p) => { (p.startsWith("cfg.sorteo.") ? so : co)[p] = d.c[p]; });
+  const ns = Object.keys(so).length, otros = d.n > ns;
+  if (otros) filas.push({ ...base, datos: { r: d.r, kx: d.kx, log: d.log, c: co, cu: d.cu }, resumen: remResumen({ ...d, c: co }), aplicado: null });
+  if (ns) filas.push({ ...base, datos: { r: [], kx: [], log: otros ? [] : d.log, c: so, cu: [] }, resumen: "sorteo", aplicado: REM_SORTEO });
   remState.busy = true; remState.err = ""; remPaint();
   try {
-    const row = await sb("cambios", { method: "POST", headers: { Prefer: "return=representation" }, body: { negocio_id: REM.neg, tienda: REM.sid, datos: { r: d.r, kx: d.kx, log: d.log, c: d.c, cu: d.cu }, resumen: res, dispositivo: cloudLoad().dev } });
+    const row = await sb("cambios", { method: "POST", headers: { Prefer: "return=representation" }, body: filas });
     Object.assign(REM, snap);
-    remState.sent.push({ id: row[0].id, res, t: Date.now(), ok: false });
+    row.forEach((x) => remState.sent.push({ id: x.id, res: x.resumen, t: Date.now(), ok: false, sor: ((x.datos || {}).c || {})["cfg.sorteo.id"] }));
     remWatchSoon(8000);
   } catch (e) {
     remState.err = navigator.onLine ? "No se pudo enviar. Se reintenta solo." : "Sin internet: tus cambios esperan.";
@@ -5786,7 +5796,7 @@ async function remWatch() {
   if (!REM || !ids.length) return;
   try {
     const l = await sb(`cambios?select=id,aplicado&id=in.(${ids.join(",")})`);
-    l.forEach((c) => { const x = remState.sent.find((y) => y.id === c.id); if (x && c.aplicado) { x.ok = Date.parse(c.aplicado); } });
+    l.forEach((c) => { const x = remState.sent.find((y) => y.id === c.id); if (x && c.aplicado && c.aplicado >= REM_HASTA) { x.ok = Date.parse(c.aplicado); } }); // antes de esa fecha = reservado, aún no llega
     remPaint();
   } catch (e) {}
   if (remState.sent.some((x) => !x.ok)) remWatchSoon(15000);
@@ -5945,9 +5955,10 @@ function remOfrecerHtml() {
 // Cambios que solo entiende una versión nueva llegan con «aplicado» en una fecha del año 2000: 2000-01-01 = medio de
 // pago de ventas (`vp`, 10 dic 2026), 2000-01-02 = volver a calcular un Z (`zre`) y movimientos `fijo` (11 dic 2026),
 // 2001-01-01 = `vp` con `pays` (una venta pagada con dos medios, 12 dic 2026), 2002-01-01 = productos con `pack` («lleva 3
-// por S/ 1», 17 dic 2026). Esta versión toma todo lo anterior a 2003 (`REM_HASTA`); la del 12 dic tomaba hasta 2002, la del
+// por S/ 1», 17 dic 2026), 2003-01-01 = ajustes del sorteo (`REM_SORTEO`, 24 dic 2026: los manda `remSend` solo). Esta versión toma
+// todo lo anterior a 2004 (`REM_HASTA`); la del 17 dic tomaba hasta 2003, la del 12 dic hasta 2002, la del
 // 11 dic solo el año 2000 y la del 10 dic solo 2000-01-01, así no marcan como aplicado lo que no entienden.
-const REM_NUEVA = "2000-01-01T00:00:00Z", REM_HASTA = "2003-01-01T00:00:00Z";
+const REM_NUEVA = "2000-01-01T00:00:00Z", REM_SORTEO = "2003-01-01T00:00:00Z", REM_HASTA = "2004-01-01T00:00:00Z";
 // Ids ya aplicados aquí: si falla el «aplicado» en la nube, no se aplican dos veces. Desde el 13 dic 2026 van en `DB.remOk`,
 // que se guarda en la misma escritura que los datos que cambiaron: antes iban a localStorage ANTES de guardar los datos y, con
 // un corte de luz justo en ese momento, el cambio quedaba como aplicado sin estarlo (lo encontró Codex). La lista vieja de
