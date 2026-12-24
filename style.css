@@ -6208,6 +6208,12 @@ html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#v
 .sorro{display:flex;align-items:center;gap:14px;margin:0 0 10px}
 .sorro svg{flex:none;width:124px;height:124px;border-radius:50%;background:#fff}
 .sorro p{font-size:14px;line-height:1.4}
+html:not([data-theme=dark]) body #stbar#stbar#stbar#stbar > #stsor{height:27px!important;padding:0 14px!important;background:#FFE58A!important;color:#0B1B36!important}
+html:not([data-theme=dark]) body #stbar#stbar#stbar#stbar > #stsor b{font-size:19px!important;color:#0B1B36!important}
+html:not([data-theme=dark]) body #stbar#stbar#stbar#stbar > #stsor[hidden]{display:none}
+@media (max-width:1010px){html:not([data-theme=dark]) body #stbar#stbar#stbar#stbar > #stsor:not([hidden]) ~ .s2:not(.stk){display:none}}
+@media (min-width:1100px) and (max-width:1250px){html:not([data-theme=dark]) body #stbar#stbar#stbar#stbar > #stsor:not([hidden]) ~ .sk{display:none}
+html:not([data-theme=dark]) body #stbar#stbar#stbar#stbar > #stsor:not([hidden]) ~ .sl{margin-left:auto}}
 .sorsg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:10px;padding:10px 14px;border:1px solid var(--hl2);border-radius:6px}
 .sorsg b{font-size:22px}
 .sorsg .link{margin-left:auto}

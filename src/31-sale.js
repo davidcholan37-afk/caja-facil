@@ -347,6 +347,7 @@ function stMsg() {
 }
 function stPaint() {
   const el = $("#stmsg"); if (!el) return;
+  const z = $("#stsor"), [y, u] = sorAntes(), b = z.lastChild.firstChild; if (b.nodeValue !== u) { z.firstChild.nodeValue = y; b.nodeValue = u; z.hidden = !u; }
   const [c, t] = stMsg(); if (el.textContent === t && el.classList.contains(c)) return;
   // Solo se cambia lo que cambió y el texto por dentro: poner un texto nuevo con textContent hacía recalcular toda la pantalla.
   if (el.className !== "msg " + c) el.className = "msg " + c;

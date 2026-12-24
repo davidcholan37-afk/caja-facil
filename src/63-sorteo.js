@@ -137,6 +137,15 @@ const sorBtn = (s, cls) => {
   return `<div class="${cls.replace("btn sec ", "")} pap">${svg("sorteo", "bi")}<span>Dale ${n === 1 ? "1 ticket" : n + " tickets"} del bloque<b>${sorRango(s.sor.a, n)}</b>${f <= z ? `<small>Falta imprimir: ${sorRango(f, z - f + 1)}</small>` : ""}</span></div>`;
 };
 
+// Con cola (David, 24 dic 2026: «¿qué vamos a hacer si hay mucha gente y se le tiene que dar su ticket?»): apenas pasaba el primer
+// producto del siguiente cliente se iba de la pantalla el ticket que le tocaba al anterior. Ahora se queda en la barra de abajo
+// (`#stsor`, lo pinta `stPaint`) hasta la otra venta, o 10 minutos.
+const sorAntes = () => {
+  const s = ui.tab === "venta" && !ui.done && sorC().pap ? DB.sales[DB.sales.length - 1] : 0;
+  const n = s && sorMio(s) && s.sor.p && Date.now() - s.t < 6e5 ? sorValen(s) : 0;
+  return n ? [`Cliente anterior: ticket${n === 1 ? "" : "s"} `, sorRango(s.sor.a, n).slice(4)] : ["", ""];
+};
+
 /* ---------- tickets para papel fotográfico: hojas A4 echadas, de 8 ---------- */
 // 24 dic 2026 (David: «hazlo más profesional porque lo voy a imprimir en papel fotográfico y pon más seguridad»). Del tamaño de las
 // rifas de Estados Unidos (14 × 5 cm). Cada ticket es un solo SVG en décimas de milímetro (1430 × 500; el corte va en x = 920): se ve
