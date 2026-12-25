@@ -5,7 +5,7 @@ subprocess.run(['pdftoppm','-r','600','-png',sys.argv[1],'/tmp/cod'],check=True)
 rng=np.random.default_rng(3)
 for j in range(18):
     X,Y=54+j//6*954,51+j%6*333
-    for t,x,y,w,h in(('c',28,242,375.2,37),('t',634,221,272.7,36)):
+    for t,x,y,w,h in(('c',28,241,375.2,36),('t',634,247,272.7,32)):
         q=24;z=a[round((Y+y)*K):round((Y+y+h)*K),round((X+x-q)*K):round((X+x+w+q)*K)]
         cv2.imwrite(f'{D}{t}{j+1:02d}_limpio.png',z)
         for s in(.06,.09,.12):                       # punto del lector o impresión corrida, en milímetros (sigma)
