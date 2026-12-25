@@ -1,0 +1,8 @@
+// los tickets de VERDAD para repartir a mano (sin la caja): el secreto nace aquí, al azar, y queda solo en real/ (nunca en el repo, que es público)
+const {open,SEED}=require('/home/claude/work/ncr/cj.js'),fs=require('fs');const [,,H='17']=process.argv;const D='/home/claude/work/foto/real/';
+if(fs.existsSync(D+'secreto.json')){console.log('ya hay unos tickets de verdad: no se pisan');process.exit(1);}
+(async()=>{const o=await open({w:1366,h:768,now:'2026-12-25T16:00:00-05:00',seed:SEED+`;DB.cfg.helada=null;Object.assign(DB.cfg.sorteo,{on:true,id:'dl20261229',pap:true,clv:'',pr:'Canastas y más sorpresas',hasta:'2026-12-29',hora:'17:00',min:0,uno:true});`}),{p,ev}=o;await p.waitForTimeout(600);
+await ev(`window.__pr=0;window.print=()=>{window.__pr++};ui.tab='aj';ui.atab='cobros';ui.done=null;render();1`);await p.waitForTimeout(200);await p.click('[data-a=sorhojas]');await p.waitForTimeout(150);await p.fill('#sohn',H);await p.press('#sohn','Enter');await p.waitForFunction(()=>window.__pr===1,null,{timeout:60000});
+const r=await ev(`(()=>{const n=+DB.cfg.sorteo.imp;return {tienda:DB.biz.name,id:DB.cfg.sorteo.id,clv:DB.cfg.sorteo.clv,imp:n,pr:DB.cfg.sorteo.pr,hasta:DB.cfg.sorteo.hasta,hora:DB.cfg.sorteo.hora,t:Array.from({length:n},(_,i)=>[sorN4(i+1),sorClave(i+1),sorControl(i+1)])}})()`);
+await p.pdf({path:D+'tickets.pdf',preferCSSPageSize:true,printBackground:false,timeout:180000});fs.writeFileSync(D+'secreto.json',JSON.stringify(r),{mode:0o600});
+console.log('impresos',r.imp,'secreto',r.clv.length,'letras · claves distintas',new Set(r.t.map(x=>x[1])).size,'· errores',p.errs.length);await o.b.close();})().catch(e=>{console.log('EXC',e.message.slice(0,500));process.exit(1)});
