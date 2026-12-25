@@ -2865,9 +2865,10 @@ const vitLoop = () => { const L = vitActive(); return L.length ? L.concat(VIT_MO
 // Barra de arriba de la vitrina en la caja «Kroger» (PC, tema claro; David, 10 dic 2026): qué es y hasta cuándo vale.
 function vitBarHtml(v) {
   if (v.kind === "fotos") return `<b>Bienvenido</b><em>${esc(DB.biz.name || "")}</em>`;
-  const t = v.kind === "tpl" ? ({ aviso: "Aviso", nuevo: "Producto nuevo", lista: "Lista de precios", destacado: "Destacado", precio: "Precio especial" })[v.tpl] || "Oferta de la semana" : "Oferta de la semana";
+  // `bar`: rótulo propio de un afiche que no es una oferta (el del sorteo dice «Sorteo»).
+  const t = v.bar || (v.kind === "tpl" ? ({ aviso: "Aviso", nuevo: "Producto nuevo", lista: "Lista de precios", destacado: "Destacado", precio: "Precio especial" })[v.tpl] || "Oferta de la semana" : "Oferta de la semana");
   let h = ""; if (v.h) { const d = pk(v.h); h = `hasta el ${PV_DOW[d.getDay()].slice(0, 3)} ${dmy(v.h).slice(0, 5)}`; }
-  return `<b>${t}</b>${h ? `<em>${h}</em>` : ""}`;
+  return `<b>${esc(t)}</b>${h ? `<em>${h}</em>` : ""}`;
 }
 function vitSlidesHtml() {
   const L = vitLoop(); if (!L.length) return "";
