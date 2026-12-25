@@ -1,0 +1,8 @@
+// la regla de David (25 dic 2026): un ticket por compra desde S/ 15, hasta el martes 29 a las 5 p. m.
+const {open,SEED}=require('/home/claude/work/ncr/cj.js');let mal=0;const ok=(a,b,c)=>{const g=JSON.stringify(b)===JSON.stringify(c);if(!g)mal++;console.log(g?'ok ':'MAL',a,JSON.stringify(b),g?'':'esperaba '+JSON.stringify(c))};
+(async()=>{for(const [now,sale] of [['2026-12-26T19:10:00-05:00',true],['2026-12-29T16:58:00-05:00',true],['2026-12-29T17:01:00-05:00',false]]){
+ const o=await open({w:1024,h:768,now,seed:SEED+`;DB.cfg.helada=null;DB.cfg.igvOn=false;Object.assign(DB.cfg.sorteo,{on:true,id:'demo',pap:true,imp:480,clv:'demo-demo-demo-1',pr:'Canastas y más sorpresas',hasta:'2026-12-29',hora:'17:00',min:15,uno:true});DB.cfg.sorN={k:'demo',n:50};`}),{p,ev}=o;await p.waitForTimeout(500);
+ const vende=async m=>{await ev(`ui.tab='venta';ui.done=null;DB.cart.items=[{id:'q'+Math.random(),quick:true,name:'Varios',price:${m},qty:1,pres:''}];render();1`);await p.keyboard.press('F9');await p.waitForTimeout(150);await p.keyboard.press('Enter');await p.waitForTimeout(250);return ev(`(()=>{const s=DB.sales[DB.sales.length-1];return JSON.stringify([s.total,s.sor?[s.sor.a,s.sor.n]:0,(document.querySelector('.dxsor')||{}).textContent||''])})()`).then(JSON.parse)};
+ const a=await vende(14.9),b=await vende(15),c=await vende(46.5);console.log(now,JSON.stringify([a,b,c]));
+ ok('S/ 14.90 no da ticket',[a[0],a[1],a[2]],[14.9,0,'']);ok('S/ 15.00',b.slice(0,2),[15,sale?[51,1]:0]);ok('S/ 46.50, uno solo',c.slice(0,2),[46.5,sale?[52,1]:0]);ok('errores',p.errs.length,0);await o.b.close()}
+ console.log('MAL',mal)})().catch(e=>{console.log('EXC',e.message.slice(0,500));process.exit(1)});
