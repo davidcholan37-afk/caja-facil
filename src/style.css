@@ -8483,7 +8483,7 @@ html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#v
 :is(#print.pt58,.sopv.p58) .so-a{font-size:3.5mm}
 .sopv{box-sizing:border-box;max-width:100%;margin:14px auto 0;padding:2mm;background:#fff;box-shadow:0 0 0 1px var(--hl2)}
 .sopv.p80{width:72mm}
-/* Tickets para papel fotográfico: hojas A4 echadas de 8 (143 × 50 mm); cada uno es un SVG en décimas de milímetro (63-sorteo) */
+/* Tickets para papel fotográfico: hojas A4 echadas de 18 (95.4 × 33.3 mm); cada uno es un SVG en décimas de milímetro (63-sorteo) */
 .sfd{position:absolute}
 :is(#print.fotos,.sopa) svg{fill:#1A1F36;stroke:none;stroke-width:1;stroke-linecap:butt;stroke-linejoin:miter;font-family:Archivo,Arial,"Liberation Sans",sans-serif;font-kerning:normal}
 :is(#print.fotos,.sopa) .sfn{font-variant-numeric:tabular-nums;font-kerning:none}

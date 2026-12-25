@@ -146,16 +146,17 @@ const sorAntes = () => {
   return n ? [`Cliente anterior: ticket${n === 1 ? "" : "s"} `, sorRango(s.sor.a, n).slice(4)] : ["", ""];
 };
 
-/* ---------- tickets para papel fotográfico: hojas A4 echadas, de 8 ---------- */
-// 24 dic 2026 (David: «hazlo más profesional porque lo voy a imprimir en papel fotográfico y pon más seguridad»). Del tamaño de las
-// rifas de Estados Unidos (14 × 5 cm). Cada ticket es un solo SVG en décimas de milímetro (1430 × 500; el corte va en x = 920): se ve
-// igual en Ajustes y en el papel, y las rayas salen con toda la fineza de la impresora. La canasta es `img/sorteo/canasta.png`
-// (dibujada en rayas como los billetes, 1200 dpi; `work/foto/canasta.c`).
+/* ---------- tickets para papel fotográfico: hojas A4 echadas, de 18 ---------- */
+// 24 dic 2026 (David: «hazlo más profesional porque lo voy a imprimir en papel fotográfico y pon más seguridad») y 25 dic («haz que
+// alcancen muchos tickets en una hoja pero que se vean bien»): eran 8 de 143 × 50 mm y ahora son 18 de 95.4 × 33.3 mm. Cada ticket es
+// un solo SVG en décimas de milímetro (954 × 333; el corte va en x = 520): se ve igual en Ajustes y en el papel, y las rayas salen con
+// toda la fineza de la impresora. La canasta es `img/sorteo/canasta.png` (dibujada en rayas como los billetes; `work/foto/canasta.c`).
 // Lo que lo protege, de lo que más vale a lo que menos:
 // 1) La caja: solo vale el número que salió en una venta, con su clave (parte del cliente) y su control (talón). Van en códigos de barras.
 // 2) La roseta: la dibuja el secreto del sorteo, es otra en cada ticket, cruza el corte (las mitades empatan) y la caja la vuelve a mostrar.
 // 3) La firma o el sello de la tienda encima de la roseta. 4) La letra chiquita, el número repetido de fondo y en palabras, y las rayas
 //    finas: una foto o una fotocopia las empasta.
+const SOR_HOJ = 18, SOR_FIL = 6; // por hoja: 3 columnas de 6
 const C128 = "212222222122222221121223121322131222122213122312132212221213221312231212112232122132122231113222123122123221223211221132221231213212223112312131311222321122321221312212322112322211212123212321232121111323131123131321112313132113132311211313231113231311112133112331132131113123113321133121313121211331231131213113213311213131311123311321331121312113312311332111314111221411431111111224111422121124121421141122141221112214112412122114122411142112142211241211221114413111241112134111111242121142121241114212124112124211411212421112421211212141214121412121111143111341131141114113114311411113411311113141114131311141411131211412211214211232".match(/.{6}/g);
 // Código de barras Code 128 (lo lee cualquier lector de tienda): 4 cifras de dos en dos y luego letras. Da [módulos de ancho, trazo].
 function sorBarras(t) {
@@ -198,28 +199,29 @@ const SOR_CIF = ["cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete
 // Lo que es igual en todos los tickets de la hoja.
 function sorBase(k, c = sorC()) { // «k» = v en pantalla, p en papel: al imprimir, lo de la pantalla está escondido y sus degradados no salen
   const raya = (de, a, paso, f) => { const P = []; for (let x = de; x <= a; x += paso) P.push([x, f(x)]); return sorSuave(P); };
-  const ondas = [], faja = []; for (let i = 0; i < 44; i++) ondas.push(raya(-11, 1441, 22, (x) => i * 11.8 - 4 + 21 * Math.sin(x / 74 + i * .37) + 10 * Math.sin(x / 29 - i * .23)));
-  for (let i = 0; i < 9; i++) faja.push(raya(12, 1420, 16, (x) => 73 + (9 + i * 3.6) * Math.sin(x / 23 + i * .42)));
-  const m = TB_KIND.exec(String(DB.biz.name).trim()), tipo = m ? m[1].toUpperCase() : "", nom = m ? m[2] : String(DB.biz.name).trim(), np = sorCabe(nom, m ? 47 : 52, 330, .94, 900), an = sorMide(nom, `900 ${np}px Archivo, Arial`) * .94;
-  const [tit, tp] = sorDos((c.t || "Sorteo").toUpperCase(), 52, 852 - 112 - an - 34, .84, 850, 34, 34), cu = sorCuando(c), [pre, pp] = sorDos(c.pr || "", 34, 445, 1, 800, 24, 23), dos = pre.length > 1;
+  const ondas = [], faja = []; for (let i = 0; i < 31; i++) ondas.push(raya(-11, 970, 18, (x) => i * 11.4 - 4 + 14 * Math.sin(x / 58 + i * .37) + 7 * Math.sin(x / 24 - i * .23)));
+  for (let i = 0; i < 8; i++) faja.push(raya(10, 950, 13, (x) => 42 + (6 + i * 2.7) * Math.sin(x / 18 + i * .42)));
+  const m = TB_KIND.exec(String(DB.biz.name).trim()), tipo = m ? m[1].toUpperCase() : "", nom = m ? m[2] : String(DB.biz.name).trim(), np = sorCabe(nom, m ? 33 : 37, 214, .94, 900), an = sorMide(nom, `900 ${np}px Archivo, Arial`) * .94;
+  const [tit, tp] = sorDos((c.t || "Sorteo").toUpperCase(), 34, 494 - 92 - an, .84, 850, 25, 24.5), cu = sorCuando(c).replace(/(\/\d\d)\/\d{4}/, "$1"), [pre, pp] = sorDos(c.pr || "", 26, 284, .9, 800, 21, 19), dos = pre.length > 1;
   return `<svg class="sfd" width="0" height="0" aria-hidden="true"><defs>
-    <linearGradient id="soriris${k}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1430" y2="0"><stop offset="0" stop-color="#C1121F"/><stop offset=".3" stop-color="#C08A12"/><stop offset=".62" stop-color="#0B6E3A"/><stop offset="1" stop-color="#C08A12"/></linearGradient>
-    <clipPath id="sorfaja${k}"><path d="M28 30h864v83H28zM948 30h454v83H948z"/></clipPath><path id="soraro${k}" d="M0 113a113 113 0 1 1 .1 0"/></defs>
-    <symbol id="sorbase${k}" viewBox="0 0 1430 500"><rect width="1430" height="500" fill="#fff"/><path d="${ondas.join("")}" fill="none" stroke="url(#soriris${k})" stroke-width=".7"/>
-      <path d="M28 30h864v83H28zM948 30h454v83H948z" fill="#CE0C20"/><path d="${faja.join("")}" clip-path="url(#sorfaja${k})" fill="none" stroke="#9E0014" stroke-width="1.1"/><path d="M28 113h864v7H28zM948 113h454v7H948z" fill="#FFDD00"/>
-      <g transform="translate(40 40) scale(2.6)" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round"><path d="M7.2 9.5 10.6 4M16.8 9.5 13.4 4"/><path d="M2.5 9.2h19l-2.2 10.2a1.6 1.6 0 0 1-1.6 1.3H6.3a1.6 1.6 0 0 1-1.6-1.3z" fill="#fff" stroke="none"/></g>
-      ${tipo ? `<text x="113" y="58" font-size="17.5" font-weight="700" fill="#fff" letter-spacing="1.6">${esc(tipo)}</text>` : ""}<text x="112" y="${m ? (np > 32 ? 99 : 90) : 90}" font-size="${np}" font-weight="900" fill="#FFE500" transform="skewX(-10) translate(${m ? 17 : 15} 0)" style="font-stretch:94%">${esc(nom)}</text>
-      <g font-size="${tp}" font-weight="850" fill="#fff" text-anchor="end" style="font-stretch:80%">${tit.map((x, i) => `<text x="876" y="${(72 + tp * .35 + (tit.length > 1 ? (i - .5) * tp * 1.02 : 0)).toFixed(1)}">${esc(x)}</text>`).join("")}</g>
-      <g font-size="31" font-weight="850" fill="#fff" style="font-stretch:80%"><text x="966" y="67">PARA EL</text><text x="966" y="97">ÁNFORA</text></g>
-      <g transform="translate(920 70)" fill="none" stroke="#1A1F36" stroke-width="3"><circle cx="-8" cy="-16" r="6"/><circle cx="8" cy="-16" r="6"/><path d="M-5-11 7 20M5-11-7 20"/></g>
-      <rect x="28" y="134" width="276" height="276" fill="#fff"/><image href="img/sorteo/canasta.png" x="28.5" y="134.5" width="275" height="275"/><path d="M28 134h276v276H28zM32 138h268v268H32z" fill="none" stroke="#6B3E12" stroke-width="1.4"/>
-      <g font-size="25" font-weight="700" fill="#1A1F36"><text x="28" y="440">Guarda esta parte: sin</text><text x="28" y="467">ella no hay premio.</text></g>
-      <g font-size="${pp}" font-weight="800" fill="#1A1F36">${pre.map((x, i) => `<text x="330" y="${dos ? 300 + i * 24 : 312}">${esc(x)}</text>`).join("")}</g><text x="330" y="${dos ? 348 : c.pr ? 342 : 326}" font-size="${sorCabe(cu, dos ? 21 : 25, 445, 1, 600)}" font-weight="600" fill="#1A1F36">${esc(cu)}</text>
-      <path d="M306 358h460v76H306zM948 134h454v344h-352v-150h-102z" fill="#fff"/><circle cx="920" cy="312" r="125" fill="#fff"/>
-      <g font-size="22.5" font-weight="800" fill="#C1121F" text-anchor="end"><text x="766" y="448">Un premio</text><text x="766" y="470">por persona</text><text x="1402" y="440" font-size="20">Copias no valen</text></g>
-      <g transform="translate(920 312)"><text font-size="12.5" font-weight="700" fill="#4A4F63" class="sfm"><textPath href="#soraro${k}" textLength="700">FIRMA O SELLO DE LA TIENDA AQUÍ · FIRMA O SELLO DE LA TIENDA AQUÍ · </textPath></text></g>
-      <g font-size="23" font-weight="650" fill="#1A1F36"><text x="966" y="188">Nombre</text><text x="1054" y="322">Celular</text></g>
-      <text x="1054" y="470" font-size="16" font-weight="550" fill="#1A1F36" textLength="346">Tus datos solo se usan para avisarte si ganas.</text>
+    <linearGradient id="soriris${k}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="954" y2="0"><stop offset="0" stop-color="#C1121F"/><stop offset=".3" stop-color="#C08A12"/><stop offset=".62" stop-color="#0B6E3A"/><stop offset="1" stop-color="#C08A12"/></linearGradient>
+    <clipPath id="sorfaja${k}"><path d="M18 15h484v54H18zM538 15h398v54H538z"/></clipPath><path id="soraro${k}" d="M0 75.5a75.5 75.5 0 1 1 .1 0"/></defs>
+    <symbol id="sorbase${k}" viewBox="0 0 954 333"><rect width="954" height="333" fill="#fff"/><path d="${ondas.join("")}" fill="none" stroke="url(#soriris${k})" stroke-width=".7"/>
+      <path d="M18 15h484v54H18zM538 15h398v54H538z" fill="#CE0C20"/><path d="${faja.join("")}" clip-path="url(#sorfaja${k})" fill="none" stroke="#9E0014" stroke-width="1"/><path d="M18 69h484v7H18zM538 69h398v7H538z" fill="#FFDD00"/>
+      <g transform="translate(25 21) scale(1.74)" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round"><path d="M7.2 9.5 10.6 4M16.8 9.5 13.4 4"/><path d="M2.5 9.2h19l-2.2 10.2a1.6 1.6 0 0 1-1.6 1.3H6.3a1.6 1.6 0 0 1-1.6-1.3z" fill="#fff" stroke="none"/></g>
+      ${tipo ? `<text x="75" y="33.5" font-size="12.5" font-weight="700" fill="#fff" letter-spacing="1.1">${esc(tipo)}</text>` : ""}<text x="74" y="${m ? (np > 22 ? 61 : 55) : 54}" font-size="${np}" font-weight="900" fill="#FFE500" transform="skewX(-10) translate(${m ? 11 : 9.5} 0)" style="font-stretch:94%">${esc(nom)}</text>
+      <g font-size="${tp}" font-weight="850" fill="#fff" text-anchor="end" style="font-stretch:80%">${tit.map((x, i) => `<text x="492" y="${(42 + tp * .35 + (tit.length > 1 ? (i - .5) * tp * 1.02 : 0)).toFixed(1)}">${esc(x)}</text>`).join("")}</g>
+      <g font-size="22" font-weight="850" fill="#fff" style="font-stretch:80%"><text x="550" y="39.5">PARA EL</text><text x="550" y="61">ÁNFORA</text></g>
+      <g transform="translate(520 43) scale(.72)" fill="none" stroke="#1A1F36" stroke-width="3"><circle cx="-8" cy="-16" r="6"/><circle cx="8" cy="-16" r="6"/><path d="M-5-11 7 20M5-11-7 20"/></g>
+      <rect x="18" y="86" width="112" height="112" fill="#fff"/><image href="img/sorteo/canasta.png" x="18.5" y="86.5" width="111" height="111"/><path d="M18 86h112v112H18z" fill="none" stroke="#6B3E12" stroke-width="1.2"/>
+      <g font-size="19.5" font-weight="800" fill="#C1121F" style="font-stretch:88%" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke"><text x="18" y="214.5">Un premio</text><text x="18" y="233.5">por persona</text></g>
+      <g font-size="${pp}" font-weight="800" fill="#1A1F36" style="font-stretch:88%" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">${pre.map((x, i) => `<text x="142" y="${dos ? 200.500 + i * 18.500 : 207.500}">${esc(x)}</text>`).join("")}</g><text x="142" y="${dos ? 236.500 : c.pr ? 231.500 : 220}" font-size="${sorCabe(cu, dos ? 18.5 : 26, 281, .9, 650)}" font-weight="650" fill="#1A1F36" style="font-stretch:88%" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">${esc(cu)}</text>
+      <path d="M2 239h430v43H2zM540 78h398v242H610V153h-74z" fill="#fff"/><circle cx="520" cy="233" r="88" fill="#fff"/>
+      <g font-size="19.5" font-weight="700" fill="#1A1F36" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke"><text x="236" y="301.5">Guarda esta parte: sin</text><text x="236" y="321">ella no hay premio.</text></g>
+      <g transform="translate(520 233)"><text font-size="10.6" font-weight="700" fill="#4A4F63" class="sfm"><textPath href="#soraro${k}" textLength="466">FIRMA O SELLO DE LA TIENDA AQUÍ · FIRMA O SELLO DE LA TIENDA AQUÍ · </textPath></text></g>
+      <g font-size="17.5" font-weight="650" fill="#1A1F36"><text x="552" y="95">Nombre</text><text x="634" y="163">Celular</text></g>
+      <text x="936" y="275" font-size="17" font-weight="800" fill="#C1121F" text-anchor="end">Copias no valen</text>
+      <g font-size="17" font-weight="600" fill="#1A1F36"><text x="634" y="295">Tus datos solo se usan para</text><text x="634" y="312">avisarte si ganas.</text></g>
     </symbol></svg>`;
 }
 // Un ticket. «ej» = de muestra: N.º 0000, clave de prueba y otra roseta, para que nadie copie uno de verdad desde la pantalla.
@@ -227,27 +229,27 @@ function sorBase(k, c = sorC()) { // «k» = v en pantalla, p en papel: al impri
 const SOR_PRU = "PRUEBA", SOR_PRT = "NNN";
 function sorFoto(n, k, ej, sello) {
   const num = ej ? "0000" : sorN4(n), cl = ej ? "PRU-EBA" : sorClave(n), ct = ej ? SOR_PRT : sorControl(n), B = sorBarras(num + sorLimpia(cl)), T = sorBarras(num + ct), base = `${DB.biz.name} ticket original ${num}`, corto = `${DB.biz.name} ${num}`;
-  const fondo = []; for (let k = 0; k < 11; k++) fondo.push(`<text x="${322 + (k % 2) * 9}" y="${(142.5 + k * 10.6).toFixed(1)}" textLength="468">${(num + " ").repeat(17).trim()}</text>`);
-  return `<use href="#sorbase${k}" width="1430" height="500"/>
-    <g font-size="9.6" font-weight="700" fill="#C08A12" class="sfm">${fondo.join("")}</g>
-    <g font-weight="900" fill="#1A1F36" stroke="#fff" stroke-width="9" stroke-linejoin="round" paint-order="stroke"><text x="330" y="247" font-size="38">N.º</text><text x="402" y="247" font-size="150" textLength="378" lengthAdjust="spacingAndGlyphs" class="sfn">${num}</text></g>
-    <text x="331" y="274" font-size="18.5" font-weight="700" fill="#C1121F" letter-spacing="1.1">${[...num].map((d) => SOR_CIF[d]).join(" ").toUpperCase()}</text>
-    <path d="${B[1]}" transform="translate(333 364) scale(3 64)" fill="#000"/>
-    <text x="331" y="467" font-size="22" font-weight="700" fill="#1A1F36">Clave</text><text x="398" y="469" font-size="40" class="sfo">${cl}</text>
-    ${sorMicro(28, 127.6, 864, 7.6, base, 'fill="#9E0014"')}${sorMicro(948, 127.6, 454, 7.6, base, 'fill="#9E0014"')}${sorMicro(28, 487.5, 738, 5.2, base)}
-    <g transform="translate(920 312)">${sorRoseta(n, ej ? "muestra" : "roseta", k).svg}</g>
-    <path d="M920 0V44M920 96V186M920 438V500" stroke="#1A1F36" stroke-width="2.4" stroke-dasharray="9 7" fill="none"/><path d="M920 190V434" stroke="#1A1F36" stroke-width="1" stroke-dasharray="3 5" fill="none"/>
-    <g font-weight="900" fill="#fff"><text x="1116" y="62" font-size="26">N.º</text><text x="1166" y="101" font-size="86" textLength="218" lengthAdjust="spacingAndGlyphs" class="sfn">${num}</text></g>
-    ${sorMicro(1056, 194, 346, 6.2, corto)}${sorMicro(1054, 262, 348, 6.2, corto)}${sorMicro(1142, 328, 260, 6.2, corto)}
-    <path d="${T[1]}" transform="translate(1090 352) scale(2.7 66)" fill="#000"/><text x="1090" y="440" font-size="21" class="sfo">${num} ${ct}</text>
-    ${sello ? `<text x="575" y="232" font-size="100" font-weight="900" text-anchor="middle" textLength="440" lengthAdjust="spacingAndGlyphs" fill="#fff" stroke="#C1121F" stroke-width="7" paint-order="stroke" transform="rotate(-7 575 196)">MUESTRA</text>` : ""}`;
+  const fondo = []; for (let k = 0; k < 8; k++) fondo.push(`<text x="${141 + (k % 2) * 9}" y="${(93 + k * 10.4).toFixed(1)}" textLength="294">${(num + " ").repeat(11).trim()}</text>`);
+  return `<use href="#sorbase${k}" width="954" height="333"/>
+    <g font-size="9.4" font-weight="700" fill="#C08A12" class="sfm">${fondo.join("")}</g>
+    <g font-weight="900" fill="#1A1F36" stroke="#fff" stroke-width="7" stroke-linejoin="round" paint-order="stroke"><text x="142" y="166" font-size="27">N.º</text><text x="191" y="166" font-size="101" textLength="254" lengthAdjust="spacingAndGlyphs" class="sfn">${num}</text></g>
+    <text x="142.5" y="184" font-size="14.5" font-weight="700" fill="#C1121F" letter-spacing=".9" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">${[...num].map((d) => SOR_CIF[d]).join(" ").toUpperCase()}</text>
+    <path d="${B[1]}" transform="translate(28 242) scale(2.8 37)" fill="#000"/>
+    <g stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke"><text x="18" y="315" font-size="19.5" font-weight="700" fill="#1A1F36">Clave</text><text x="75" y="317" font-size="35" class="sfo">${cl}</text></g>
+    ${sorMicro(18, 75, 484, 7.4, base, 'fill="#9E0014"')}${sorMicro(538, 75, 398, 7.4, base, 'fill="#9E0014"')}
+    <g transform="translate(520 233) scale(.67)">${sorRoseta(n, ej ? "muestra" : "roseta", k, 1.15).svg}</g>
+    <path d="M520 0V26M520 62V147M520 319V333" stroke="#1A1F36" stroke-width="2.2" stroke-dasharray="8 6" fill="none"/><path d="M520 150V316" stroke="#1A1F36" stroke-width="1" stroke-dasharray="3 5" fill="none"/>
+    <g font-weight="900" fill="#fff"><text x="728" y="37" font-size="19">N.º</text><text x="764" y="64.5" font-size="64" textLength="162" lengthAdjust="spacingAndGlyphs" class="sfn">${num}</text></g>
+    ${sorMicro(552, 146, 384, 5.6, corto)}${sorMicro(634, 211, 302, 5.6, corto)}
+    <path d="${T[1]}" transform="translate(634 221) scale(2.7 36)" fill="#000"/><text x="634" y="275" font-size="19" class="sfo">${num} ${ct}</text>
+    ${sello ? `<text x="292" y="150" font-size="68" font-weight="900" text-anchor="middle" textLength="300" lengthAdjust="spacingAndGlyphs" fill="#fff" stroke="#C1121F" stroke-width="5" paint-order="stroke" transform="rotate(-7 292 128)">MUESTRA</text>` : ""}`;
 }
-// Los números van seguidos en cada hoja (bajan por la izquierda y siguen por la derecha): el papel fotográfico se corta de a pocas hojas.
+// Los números van seguidos en cada hoja (bajan por la izquierda y siguen en la columna de al lado): el papel fotográfico se corta de a pocas hojas.
 function sorHojas(de, hojas, muestra) {
   const o = [sorBase("p")];
   for (let h = 0; h < hojas; h++) {
-    let t = ""; for (let j = 0; j < 8 && de + h * 8 + j <= SOR_MAX; j++) if (muestra || !sorTira(de + h * 8 + j)) t += `<g transform="translate(${55 + (j >> 2) * 1430} ${50 + (j % 4) * 500})">${sorFoto(de + h * 8 + j, "p", muestra, muestra)}</g>`;
-    o.push(`<svg class="sfp" viewBox="0 0 2970 2098">${t}<path d="M0 50H2970M0 550H2970M0 1050H2970M0 1550H2970M0 2050H2970M55 0V2098M1485 0V2098M2915 0V2098" stroke="#8A8A8A" stroke-width="1.2" fill="none"/></svg>`);
+    let t = ""; for (let j = 0; j < SOR_HOJ && de + h * SOR_HOJ + j <= SOR_MAX; j++) if (muestra || !sorTira(de + h * SOR_HOJ + j)) t += `<g transform="translate(${54 + Math.floor(j / SOR_FIL) * 954} ${51 + (j % SOR_FIL) * 333})">${sorFoto(de + h * SOR_HOJ + j, "p", muestra, muestra)}</g>`;
+    o.push(`<svg class="sfp" viewBox="0 0 2970 2098">${t}<path d="${[0, 1, 2, 3, 4, 5, 6].map((i) => `M0 ${51 + i * 333}H2970`).join("")}${[0, 1, 2, 3].map((i) => `M${54 + i * 954} 0V2098`).join("")}" stroke="#8A8A8A" stroke-width="1.2" fill="none"/></svg>`);
   }
   return o.join("");
 }
@@ -263,8 +265,8 @@ const sorTira = (n) => !!sorLast() && (DB.cfg.sorN.t || []).some(([a, b]) => n >
 function sorDesde() { let d = Math.min(sorLast(), +sorC().imp || 0) + 1; while (sorTira(d)) d++; return d; }
 // Y siempre seguidos de lo ya impreso (sin huecos): `imp` dice hasta cuál hay.
 const sorHojasIn = () => {
-  const de = Math.max(sorDesde(), Math.min((+sorC().imp || 0) + 1, SOR_MAX, parseInt($("#sohd").value, 10) || 1)), h = Math.max(1, Math.min(50, Math.ceil((SOR_MAX - de + 1) / 8), parseInt($("#sohn").value, 10) || 1));
-  return { de, h, n: Math.min(h * 8, SOR_MAX - de + 1) };
+  const de = Math.max(sorDesde(), Math.min((+sorC().imp || 0) + 1, SOR_MAX, parseInt($("#sohd").value, 10) || 1)), h = Math.max(1, Math.min(50, Math.ceil((SOR_MAX - de + 1) / SOR_HOJ), parseInt($("#sohn").value, 10) || 1));
+  return { de, h, n: Math.min(h * SOR_HOJ, SOR_MAX - de + 1) };
 };
 function sorHojasTx() {
   const { de, h, n } = sorHojasIn(), e = $("#sohtx"), v = parseInt($("#sohd").value, 10) || 1; if (!e) return;
@@ -272,9 +274,9 @@ function sorHojasTx() {
 }
 function sorHojasUI() {
   const sig = Math.max((+sorC().imp || 0) + 1, sorDesde());
-  openModal(`<h2>Imprimir los tickets</h2><div class="two">${fld("Desde el N.º", `<input class="inp num" id="sohd" inputmode="numeric" maxlength="4" value="${sig}" data-in="sorhj">`)}${fld("Cuántas hojas", `<input class="inp num" id="sohn" inputmode="numeric" maxlength="2" value="20" data-in="sorhj" autofocus>`)}</div>
+  openModal(`<h2>Imprimir los tickets</h2><div class="two">${fld("Desde el N.º", `<input class="inp num" id="sohd" inputmode="numeric" maxlength="4" value="${sig}" data-in="sorhj">`)}${fld("Cuántas hojas", `<input class="inp num" id="sohn" inputmode="numeric" maxlength="2" value="10" data-in="sorhj" autofocus>`)}</div>
     <p id="sohtx" style="margin:12px 0"></p>
-    <ol class="sorpa"><li>Primero saca una <b>hoja de prueba</b> en tu papel fotográfico.</li><li>En la ventana de imprimir elige <b>A4 horizontal</b>, márgenes <b>ninguno</b> y escala <b>100</b>.</li><li>En las propiedades de la impresora elige <b>papel fotográfico</b> y calidad <b>alta</b>: así sale la letra chiquita.</li><li>Para escribir y firmar usa <b>plumón permanente fino</b>: en papel brillante el lapicero se corre.</li></ol>
+    <ol class="sorpa"><li>Primero saca una <b>hoja de prueba</b> en tu papel fotográfico.</li><li>En la ventana de imprimir elige <b>A4 horizontal</b>, márgenes <b>ninguno</b> y escala <b>100</b>.</li><li>En las propiedades de la impresora elige <b>papel fotográfico</b> y calidad <b>alta</b>: así sale la letra chiquita.</li><li>Mejor en papel <b>mate</b>: se escribe con lapicero. En el brillante se corre, y hay que usar plumón permanente fino.</li></ol>
     <div class="btns h"><button class="btn sec" data-a="sorprueba">Hoja de prueba</button><button class="btn" data-a="sorhojasok" data-enter>Imprimir</button></div>`);
   sorHojasTx();
 }
@@ -320,7 +322,7 @@ function sorCard() {
 }
 let sorListo = false; // los tamaños se miden con la letra Archivo: si todavía no llegó, el ejemplo se dibuja otra vez cuando llega
 const sorPrev = (P) => { if (sorC().pap && !sorListo) { sorListo = true; sorLetras().then(() => sorPaint()); } return sorPrevHtml(P); };
-const sorPrevHtml = (P = +DB.cfg.paper === 58 ? "p58" : "p80") => `${sorEstado()}${sorC().pap ? `<div class="sopa">${sorBase("v")}<svg viewBox="0 0 1430 500" role="img" aria-label="Así sale el ticket">${sorFoto(1, "v", true)}</svg></div>` : `<div class="sopv ${P}">${sorUno("0001", "Nota NV01-000123", true)}</div>`}
+const sorPrevHtml = (P = +DB.cfg.paper === 58 ? "p58" : "p80") => `${sorEstado()}${sorC().pap ? `<div class="sopa">${sorBase("v")}<svg viewBox="0 0 954 333" role="img" aria-label="Así sale el ticket">${sorFoto(1, "v", true)}</svg></div>` : `<div class="sopv ${P}">${sorUno("0001", "Nota NV01-000123", true)}</div>`}
   <div class="sobt">${sorC().pap ? `<button class="btn" data-a="sorhojas">${svg("print", "bi")}Imprimir los tickets</button>` : `<button class="btn sec" data-a="sortest">${svg("print", "bi")}Imprimir uno de prueba</button>`}<button class="btn sec" data-a="sorrev">${svg("check", "bi")}Revisar un ticket</button>${sorLast() ? `<button class="btn sec" data-a="sornew">Empezar otro sorteo</button>` : ""}</div>`;
 // Lo que se escribe en Ajustes, ya limpio. Devuelve el valor que se guarda.
 function sorSet(key, v) {
