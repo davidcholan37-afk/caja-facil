@@ -291,11 +291,19 @@ const nItems = (n) => `${n} ${n === 1 ? "producto" : "productos"}`;
 // profesional, investiga cómo se ven los de Estados Unidos y cópiate»): letras corpóreas («channel letters») sobre el panel rojo que
 // se encienden por dentro. Solo se ve en PC con tema claro (CSS); en lo demás sigue el dibujo de siempre.
 function celSign() {
+  const lg = logoDe("cel"); if (lg) return celLogo(lg);
   const n = String((DB.biz && DB.biz.name) || "Caja Fácil").trim(), k = TB_KIND.exec(n), t = k ? k[2] : n, L = t.length;
   const off = (L > 16 ? [t] : [...t]).map((x) => `<i class="cll">${esc(x)}</i>`).join("");
   return `<span class="celg" aria-hidden="true"><i class="clh"></i><b class="cl0"><i class="cle"></i><b class="cl3"><b class="clf"><i class="clw"><i class="clsh"></i></i>`
     + `<b class="clk"><img class="clp" alt=""><img class="clp" alt=""><img class="clp" alt=""><i class="clb"></i></b>`
     + `<b class="cln" data-l="${L > 16 ? 3 : L > 11 ? 2 : 1}">${k ? `<span class="tb-k">${esc(k[1])}</span>` : ""}<b class="clo"><i class="cly clg">${esc(t)}</i><i class="cly clt">${esc(t)}</i><i class="cly clz">${off}</i></b></b></b></b></b></span>`;
+}
+// Lo mismo con el logo propio de la tienda (`LOGOS` en 10-ui): sin panel rojo, sus letras en 3D sueltas y la bolsa, donde caen los productos.
+function celLogo(L) {
+  const im = '<img class="clp" alt="">';
+  return `<span class="celg lg" aria-hidden="true"><i class="clh"></i><b class="cl0"><b class="cl3"><b class="clf" style="aspect-ratio:${L.ar}"><img class="cly" src="${lgUrl("letras")}" alt="">`
+    + `<b class="clz">${L.t.map((t) => `<i class="cll" style="background-image:url(${lgUrl("apagado")});${t}"></i>`).join("")}</b><img class="cly clg" src="${lgUrl("luz")}" alt="">`
+    + `<b class="clk" style="${L.b}">${im}${im}${im}<img class="clb" src="${lgUrl("bolsa")}" alt=""></b></b></b></b></span>`;
 }
 // Cada 12 s: caen 3 productos a la canasta (como los que entran al logo en la animación de Walmart de 2025), las letras se encienden
 // una por una y el letrero gira hacia el cliente con un brillo. Va por partes para que la PC mueva poco a la vez. Web Animations
@@ -310,9 +318,9 @@ function celGo() {
   const g = document.querySelector("#view .cart-empty .celg"); if (!g || !g.animate) return;
   if (g.checkVisibility ? !g.checkVisibility() : !g.offsetParent) return;
   const q = (s) => g.querySelector(s), s = q(".cl3"), z = q(".clz"); if (!s || !z || z.getAnimations().length) return;
-  const set = CEL_P[celN++ % CEL_P.length], ls = [...g.querySelectorAll(".cll")], fin = ls.length * 45 + 160, D = 880 + fin;
+  const set = CEL_P[celN++ % CEL_P.length], ls = [...g.querySelectorAll(".cll")], fin = ls.length * 45 + 160, D = 880 + fin; const lg = g.classList.contains("lg");
   // 1) Se apaga y caen los productos; la canasta se hunde un poquito con cada uno.
-  q(".clg").animate([{ opacity: 1 }, { opacity: 0, offset: 0.12 }, { opacity: 0, offset: 0.64 }, { opacity: 1 }], { duration: 1400 });
+  if (!lg) q(".clg").animate([{ opacity: 1 }, { opacity: 0, offset: 0.12 }, { opacity: 0, offset: 0.64 }, { opacity: 1 }], { duration: 1400 });
   g.querySelectorAll(".clp").forEach((im, i) => {
     const u = IB(set[i]); if (!u) return; if (im.getAttribute("src") !== u) im.src = u;
     const x = [-12, 11, -2][i], r = [-50, 40, -30][i];
@@ -326,7 +334,8 @@ function celGo() {
   setTimeout(() => {
     if (!g.isConnected) return;
     ls.forEach((l, i) => l.animate([{ opacity: 1 }, { opacity: 1, offset: (i * 45) / (fin + 200) }, { opacity: 0, offset: (i * 45 + 100) / (fin + 200) }, { opacity: 0 }], { duration: fin + 200 }));
-    [[s, ""], [q(".cle"), CEL_E]].forEach(([x, e]) => x.animate([-26, -3, -26].map((a, i) => ({ transform: `rotateY(${a}deg)${e}`, offset: [0, 0.45, 1][i], easing: "cubic-bezier(.65,0,.35,1)" })), { duration: 1150, delay: 400 }));
+    [[s, ""], [q(".cle"), CEL_E]].forEach(([x, e]) => x && x.animate([-26, -3, -26].map((a, i) => ({ transform: `rotateY(${a}deg)${e}`, offset: [0, 0.45, 1][i], easing: "cubic-bezier(.65,0,.35,1)" })), { duration: 1150, delay: 400 }));
+    if (lg) return void q(".clg").animate([{ opacity: 0 }, { opacity: 1, offset: 0.45 }, { opacity: 0 }], { duration: 800, delay: 560, easing: "ease-in-out" }); // sin panel no hay brillo que cruce: se iluminan las letras
     q(".clsh").animate([{ transform: "translateX(-140%) skewX(-18deg)" }, { transform: "translateX(620%) skewX(-18deg)" }], { duration: 750, delay: 600, easing: "cubic-bezier(.3,0,.2,1)" });
   }, 850);
 }

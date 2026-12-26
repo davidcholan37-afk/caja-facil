@@ -861,6 +861,39 @@ function tbNom(n) {
   const m = TB_KIND.exec(String(n).trim());
   return m ? `<span class="tb-k">${esc(m[1])} </span><span class="tb-n2">${esc(m[2])}</span>` : `<span class="tb-n2">${esc(n)}</span>`;
 }
+// Logo propio de una tienda (David, 26 dic 2026: de los logos que se le hicieron a Don Lucho eligió el «7B»: letras rojas,
+// MINIMARKET verde y la bolsa de papel con «DL»). `DB.cfg.logo` = nombre de su carpeta en img/logos/ (se manda por la tabla
+// `cambios`; no tiene pantalla en Ajustes): «tira» va en la franja de arriba y las otras arman el letrero del ticket vacío
+// (`celLogo` en 31-sale). Sin logo, o mientras sus imágenes no bajen, sale el letrero rojo con el nombre, como siempre.
+// `ar` = ancho/alto del letrero, `b` = lugar de la bolsa y `t` = pedazos que se encienden uno por uno (cada letra y MINIMARKET).
+const LOGOS = {
+  "don-lucho": { ar: "669/262", b: "left:2.69%;top:1.53%;width:17.24%;height:70.59%", t: [
+    "left:21.27%;top:29.73%;width:31.82%;height:41.05%;background-size:314.24% 243.59%;background-position:31.2% 50.44%;clip-path:polygon(0% 0%,100% 0%,100% 21.86%,37.34% 21.86%,37.34% 100%,0% 100%)",
+    "left:33.15%;top:38.71%;width:9.66%;height:32.08%;background-size:1035.62% 311.74%;background-position:36.7% 56.99%",
+    "left:42.81%;top:38.71%;width:10.28%;height:32.08%;background-size:972.4% 311.74%;background-position:47.72% 56.99%",
+    "left:53.09%;top:29.73%;width:42.5%;height:41.05%;background-size:235.32% 243.59%;background-position:92.33% 50.44%;clip-path:polygon(0% 0%,9.74% 0%,9.74% 72.47%,100% 72.47%,100% 100%,0% 100%)",
+    "left:57.24%;top:29.73%;width:9.24%;height:29.75%;background-size:1082.54% 336.15%;background-position:63.06% 42.32%",
+    "left:66.47%;top:29.73%;width:9.15%;height:29.75%;background-size:1093.15% 336.15%;background-position:73.17% 42.32%",
+    "left:75.62%;top:29.73%;width:9.52%;height:29.75%;background-size:1050.25% 336.15%;background-position:83.58% 42.32%",
+    "left:85.14%;top:29.73%;width:10.45%;height:29.75%;background-size:957.09% 336.15%;background-position:95.08% 42.32%",
+    "left:4.26%;top:73.84%;width:91.33%;height:15.66%;background-size:109.5% 638.68%;background-position:49.16% 87.55%"] },
+};
+const LG_F = { tira: ["tira"], cel: ["letras", "apagado", "luz", "bolsa"] }, lgSt = {};
+const lgUrl = (f) => `img/logos/${DB.cfg.logo}/${f}.webp`;
+// Devuelve el logo de la tienda si las imágenes de esa parte ya están listas; si no, las pide y mientras tanto devuelve null.
+// El equipo recuerda que ya bajaron (cf-logo-…) para no mostrar un instante el letrero rojo cada vez que se abre la caja.
+function logoDe(parte) {
+  const k = DB.cfg.logo, L = typeof k === "string" && Object.prototype.hasOwnProperty.call(LOGOS, k) ? LOGOS[k] : null; if (!L) return null;
+  const id = parte + "-" + k;
+  if (!lgSt[id]) {
+    let ya = false; try { ya = localStorage.getItem("cf-logo-" + parte) === k; } catch (e) {}
+    lgSt[id] = ya ? "ok" : "baja";
+    const fin = (st) => { const cambio = lgSt[id] !== st; lgSt[id] = st; if (cambio) { if (parte === "tira") topBar(); else if ($("#view .cart-empty .celg")) paintCart(); } };
+    Promise.all(LG_F[parte].map((f) => new Promise((ok, no) => { const i = new Image(); i.onload = ok; i.onerror = no; i.src = lgUrl(f); })))
+      .then(() => { try { localStorage.setItem("cf-logo-" + parte, k); } catch (e) {} fin("ok"); }, () => { fin("no"); setTimeout(() => { delete lgSt[id]; }, 60000); });
+  }
+  return lgSt[id] === "ok" ? L : null;
+}
 function topBar() {
   let b = $("#topbar"); if (!b) { b = document.createElement("div"); b.id = "topbar"; document.body.appendChild(b); }
   const u = typeof me === "function" ? me() : null, ab = typeof openShifts === "function" && openShifts().length > 0, on = navigator.onLine;
@@ -875,8 +908,9 @@ function topBar() {
   const now = new Date(), hm = /^(\d+):(\d+)\s*(.*)$/.exec(hhmm(now.getTime())), un = (u && u.name) || "";
   const ini = un.trim().split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("").toUpperCase();
   const time = hm ? `<span class="tb-hh">${hm[1]}</span><i class="tb-col">:</i><span class="tb-mm">${hm[2]}</span>${hm[3] ? `<small class="tb-ap">${esc(hm[3])}</small>` : ""}` : hhmm(now.getTime());
+  const lg = logoDe("tira");
   const h = `<div class="tb-l"><button class="tb-menu" data-a="menu" title="Menú (F12)" aria-label="Menú"><i class="tb-hb"><b></b><b></b><b></b></i><span>Menú</span></button>${seg("tb-caja" + (ab ? "" : " off"), "Caja", `<i class="tb-dot"></i>${ab ? "Abierta" : "Cerrada"}`)}${u ? seg("tb-user", "Cajero", `<i class="tb-av">${esc(ini)}</i>${esc(un)}`) : ""}${tk ? seg("tb-tk", "Ticket", `<span class="num">${esc(tk)}</span>`) : ""}</div>
-    <div class="tb-c"><i class="tb-logo"></i><b class="tb-name">${tbNom((DB.biz && DB.biz.name) || "Caja Fácil")}</b></div>
+    <div class="tb-c${lg ? " lg" : ""}"><i class="tb-logo"></i><b class="tb-name">${tbNom((DB.biz && DB.biz.name) || "Caja Fácil")}</b>${lg ? `<img class="tb-lg" src="${lgUrl("tira")}" alt="${esc(DB.biz.name)}" decoding="sync">` : ""}</div>
     <div class="tb-r">${seg("tb-net" + (on ? "" : " off"), "Red", `<i class="tb-dot"></i>${on ? "En línea" : "Sin internet"}`)}${seg("tb-date", "Fecha", `<span class="num">${esc(F_TBS.format(now).replace(/\./g, "").replace(",", ""))}</span>`)}<b class="tb-time num">${time}</b></div>`;
   if (b._h !== h) { b._h = h; b.innerHTML = h; }
   // Franja de estado de abajo (caja «Kroger», David, 10 dic 2026): como la línea de estado de las cajas Toshiba/Oracle de EE. UU.
@@ -1607,11 +1641,19 @@ const nItems = (n) => `${n} ${n === 1 ? "producto" : "productos"}`;
 // profesional, investiga cómo se ven los de Estados Unidos y cópiate»): letras corpóreas («channel letters») sobre el panel rojo que
 // se encienden por dentro. Solo se ve en PC con tema claro (CSS); en lo demás sigue el dibujo de siempre.
 function celSign() {
+  const lg = logoDe("cel"); if (lg) return celLogo(lg);
   const n = String((DB.biz && DB.biz.name) || "Caja Fácil").trim(), k = TB_KIND.exec(n), t = k ? k[2] : n, L = t.length;
   const off = (L > 16 ? [t] : [...t]).map((x) => `<i class="cll">${esc(x)}</i>`).join("");
   return `<span class="celg" aria-hidden="true"><i class="clh"></i><b class="cl0"><i class="cle"></i><b class="cl3"><b class="clf"><i class="clw"><i class="clsh"></i></i>`
     + `<b class="clk"><img class="clp" alt=""><img class="clp" alt=""><img class="clp" alt=""><i class="clb"></i></b>`
     + `<b class="cln" data-l="${L > 16 ? 3 : L > 11 ? 2 : 1}">${k ? `<span class="tb-k">${esc(k[1])}</span>` : ""}<b class="clo"><i class="cly clg">${esc(t)}</i><i class="cly clt">${esc(t)}</i><i class="cly clz">${off}</i></b></b></b></b></b></span>`;
+}
+// Lo mismo con el logo propio de la tienda (`LOGOS` en 10-ui): sin panel rojo, sus letras en 3D sueltas y la bolsa, donde caen los productos.
+function celLogo(L) {
+  const im = '<img class="clp" alt="">';
+  return `<span class="celg lg" aria-hidden="true"><i class="clh"></i><b class="cl0"><b class="cl3"><b class="clf" style="aspect-ratio:${L.ar}"><img class="cly" src="${lgUrl("letras")}" alt="">`
+    + `<b class="clz">${L.t.map((t) => `<i class="cll" style="background-image:url(${lgUrl("apagado")});${t}"></i>`).join("")}</b><img class="cly clg" src="${lgUrl("luz")}" alt="">`
+    + `<b class="clk" style="${L.b}">${im}${im}${im}<img class="clb" src="${lgUrl("bolsa")}" alt=""></b></b></b></b></span>`;
 }
 // Cada 12 s: caen 3 productos a la canasta (como los que entran al logo en la animación de Walmart de 2025), las letras se encienden
 // una por una y el letrero gira hacia el cliente con un brillo. Va por partes para que la PC mueva poco a la vez. Web Animations
@@ -1626,9 +1668,9 @@ function celGo() {
   const g = document.querySelector("#view .cart-empty .celg"); if (!g || !g.animate) return;
   if (g.checkVisibility ? !g.checkVisibility() : !g.offsetParent) return;
   const q = (s) => g.querySelector(s), s = q(".cl3"), z = q(".clz"); if (!s || !z || z.getAnimations().length) return;
-  const set = CEL_P[celN++ % CEL_P.length], ls = [...g.querySelectorAll(".cll")], fin = ls.length * 45 + 160, D = 880 + fin;
+  const set = CEL_P[celN++ % CEL_P.length], ls = [...g.querySelectorAll(".cll")], fin = ls.length * 45 + 160, D = 880 + fin; const lg = g.classList.contains("lg");
   // 1) Se apaga y caen los productos; la canasta se hunde un poquito con cada uno.
-  q(".clg").animate([{ opacity: 1 }, { opacity: 0, offset: 0.12 }, { opacity: 0, offset: 0.64 }, { opacity: 1 }], { duration: 1400 });
+  if (!lg) q(".clg").animate([{ opacity: 1 }, { opacity: 0, offset: 0.12 }, { opacity: 0, offset: 0.64 }, { opacity: 1 }], { duration: 1400 });
   g.querySelectorAll(".clp").forEach((im, i) => {
     const u = IB(set[i]); if (!u) return; if (im.getAttribute("src") !== u) im.src = u;
     const x = [-12, 11, -2][i], r = [-50, 40, -30][i];
@@ -1642,7 +1684,8 @@ function celGo() {
   setTimeout(() => {
     if (!g.isConnected) return;
     ls.forEach((l, i) => l.animate([{ opacity: 1 }, { opacity: 1, offset: (i * 45) / (fin + 200) }, { opacity: 0, offset: (i * 45 + 100) / (fin + 200) }, { opacity: 0 }], { duration: fin + 200 }));
-    [[s, ""], [q(".cle"), CEL_E]].forEach(([x, e]) => x.animate([-26, -3, -26].map((a, i) => ({ transform: `rotateY(${a}deg)${e}`, offset: [0, 0.45, 1][i], easing: "cubic-bezier(.65,0,.35,1)" })), { duration: 1150, delay: 400 }));
+    [[s, ""], [q(".cle"), CEL_E]].forEach(([x, e]) => x && x.animate([-26, -3, -26].map((a, i) => ({ transform: `rotateY(${a}deg)${e}`, offset: [0, 0.45, 1][i], easing: "cubic-bezier(.65,0,.35,1)" })), { duration: 1150, delay: 400 }));
+    if (lg) return void q(".clg").animate([{ opacity: 0 }, { opacity: 1, offset: 0.45 }, { opacity: 0 }], { duration: 800, delay: 560, easing: "ease-in-out" }); // sin panel no hay brillo que cruce: se iluminan las letras
     q(".clsh").animate([{ transform: "translateX(-140%) skewX(-18deg)" }, { transform: "translateX(620%) skewX(-18deg)" }], { duration: 750, delay: 600, easing: "cubic-bezier(.3,0,.2,1)" });
   }, 850);
 }

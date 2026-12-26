@@ -6253,3 +6253,15 @@ html:not([data-theme=dark]) body:not(.vit) #view#view#view#view#view#view#view#v
 html:not([data-theme=dark]) body:not(.vit) #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .bigtot #cartTotal:is([data-n="11"],[data-n="12"],[data-n="13"]){font-size:47px!important;letter-spacing:-2.7px!important}}
 @media (min-width:960px){html.payin:not([data-theme=dark]) body #modal#modal#modal#modal#modal#modal#modal#modal#modal .sheet.paym.pq .paybody > #payok:last-child{margin-bottom:6px!important}
 html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .pvq{gap:0!important}}
+.tb-lg{display:none}
+@media (min-width:960px){html:not([data-theme=dark]) body #topbar#topbar#topbar#topbar#topbar#topbar .tb-c.lg{background:#fff!important;box-shadow:none!important;padding:0 13px 0 9px!important}
+html:not([data-theme=dark]) body #topbar#topbar#topbar#topbar#topbar#topbar .tb-c.lg .tb-logo,html:not([data-theme=dark]) body #topbar#topbar#topbar#topbar#topbar#topbar .tb-c.lg .tb-name{display:none!important}
+html:not([data-theme=dark]) body #topbar#topbar#topbar#topbar#topbar#topbar .tb-c.lg .tb-lg{display:block;flex:none;width:auto;height:39px}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .lines > .cart-empty .celg.lg .clf{display:block;width:545px;max-width:100%;margin:0 auto;padding:0;background:none;box-shadow:none}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .lines > .cart-empty .celg.lg .cly{position:absolute;inset:0;width:100%;height:100%;padding:0}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .lines > .cart-empty .celg.lg .clg{top:22%;height:78%;opacity:0}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .lines > .cart-empty .celg.lg .cll{position:absolute;background-repeat:no-repeat}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .lines > .cart-empty .celg.lg .clk{position:absolute}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .lines > .cart-empty .celg.lg .clb{width:100%;height:100%;background:none;transform-origin:50% 100%}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .lines > .cart-empty .celg.lg .clp{left:50%;top:45%}
+html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .lines > .cart-empty .celg.lg .clh{left:9%;right:9%}}
