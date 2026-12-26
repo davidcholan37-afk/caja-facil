@@ -359,8 +359,9 @@ function tbNom(n) {
 // `cambios`; no tiene pantalla en Ajustes): «tira» va en la franja de arriba y las otras arman el letrero del ticket vacío
 // (`celLogo` en 31-sale). Sin logo, o mientras sus imágenes no bajen, sale el letrero rojo con el nombre, como siempre.
 // `ar` = ancho/alto del letrero, `b` = lugar de la bolsa y `t` = pedazos que se encienden uno por uno (cada letra y MINIMARKET).
+// `sor` = tiene su propia foto del premio para los tickets del sorteo (`sorteo.jpg`, con los productos que de verdad da esa tienda).
 const LOGOS = {
-  "don-lucho": { ar: "669/262", b: "left:2.69%;top:1.53%;width:17.24%;height:70.59%", t: [
+  "don-lucho": { sor: true, ar: "669/262", b: "left:2.69%;top:1.53%;width:17.24%;height:70.59%", t: [
     "left:21.27%;top:29.73%;width:31.82%;height:41.05%;background-size:314.24% 243.59%;background-position:31.2% 50.44%;clip-path:polygon(0% 0%,100% 0%,100% 21.86%,37.34% 21.86%,37.34% 100%,0% 100%)",
     "left:33.15%;top:38.71%;width:9.66%;height:32.08%;background-size:1035.62% 311.74%;background-position:36.7% 56.99%",
     "left:42.81%;top:38.71%;width:10.28%;height:32.08%;background-size:972.4% 311.74%;background-position:47.72% 56.99%",
@@ -377,8 +378,9 @@ const LG_F = { tira: ["tira"], cel: ["letras", "apagado", "luz", "bolsa"], papel
 const lgUrl = (f) => `img/logos/${DB.cfg.logo}/${f}${window.devicePixelRatio > 1.2 && f !== "papel" ? "2" : ""}.webp`;
 // Devuelve el logo de la tienda si las imágenes de esa parte ya están listas; si no, las pide y mientras tanto devuelve null.
 // El equipo recuerda que ya bajaron (cf-logo-…) para no mostrar un instante el letrero rojo cada vez que se abre la caja.
+const logoEs = () => { const k = DB.cfg.logo; return typeof k === "string" && Object.prototype.hasOwnProperty.call(LOGOS, k) ? LOGOS[k] : null; };
 function logoDe(parte) {
-  const k = DB.cfg.logo, L = typeof k === "string" && Object.prototype.hasOwnProperty.call(LOGOS, k) ? LOGOS[k] : null; if (!L) return null;
+  const k = DB.cfg.logo, L = logoEs(); if (!L) return null;
   const id = parte + "-" + k;
   if (!lgSt[id]) {
     let ya = false; try { ya = localStorage.getItem("cf-logo-" + parte) === k; } catch (e) {}

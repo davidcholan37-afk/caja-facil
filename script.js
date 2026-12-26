@@ -868,8 +868,9 @@ function tbNom(n) {
 // `cambios`; no tiene pantalla en Ajustes): «tira» va en la franja de arriba y las otras arman el letrero del ticket vacío
 // (`celLogo` en 31-sale). Sin logo, o mientras sus imágenes no bajen, sale el letrero rojo con el nombre, como siempre.
 // `ar` = ancho/alto del letrero, `b` = lugar de la bolsa y `t` = pedazos que se encienden uno por uno (cada letra y MINIMARKET).
+// `sor` = tiene su propia foto del premio para los tickets del sorteo (`sorteo.jpg`, con los productos que de verdad da esa tienda).
 const LOGOS = {
-  "don-lucho": { ar: "669/262", b: "left:2.69%;top:1.53%;width:17.24%;height:70.59%", t: [
+  "don-lucho": { sor: true, ar: "669/262", b: "left:2.69%;top:1.53%;width:17.24%;height:70.59%", t: [
     "left:21.27%;top:29.73%;width:31.82%;height:41.05%;background-size:314.24% 243.59%;background-position:31.2% 50.44%;clip-path:polygon(0% 0%,100% 0%,100% 21.86%,37.34% 21.86%,37.34% 100%,0% 100%)",
     "left:33.15%;top:38.71%;width:9.66%;height:32.08%;background-size:1035.62% 311.74%;background-position:36.7% 56.99%",
     "left:42.81%;top:38.71%;width:10.28%;height:32.08%;background-size:972.4% 311.74%;background-position:47.72% 56.99%",
@@ -886,8 +887,9 @@ const LG_F = { tira: ["tira"], cel: ["letras", "apagado", "luz", "bolsa"], papel
 const lgUrl = (f) => `img/logos/${DB.cfg.logo}/${f}${window.devicePixelRatio > 1.2 && f !== "papel" ? "2" : ""}.webp`;
 // Devuelve el logo de la tienda si las imágenes de esa parte ya están listas; si no, las pide y mientras tanto devuelve null.
 // El equipo recuerda que ya bajaron (cf-logo-…) para no mostrar un instante el letrero rojo cada vez que se abre la caja.
+const logoEs = () => { const k = DB.cfg.logo; return typeof k === "string" && Object.prototype.hasOwnProperty.call(LOGOS, k) ? LOGOS[k] : null; };
 function logoDe(parte) {
-  const k = DB.cfg.logo, L = typeof k === "string" && Object.prototype.hasOwnProperty.call(LOGOS, k) ? LOGOS[k] : null; if (!L) return null;
+  const k = DB.cfg.logo, L = logoEs(); if (!L) return null;
   const id = parte + "-" + k;
   if (!lgSt[id]) {
     let ya = false; try { ya = localStorage.getItem("cf-logo-" + parte) === k; } catch (e) {}
@@ -4922,7 +4924,7 @@ const sorAntes = () => {
 // 24 dic 2026 (David: «hazlo más profesional porque lo voy a imprimir en papel fotográfico y pon más seguridad») y 25 dic («haz que
 // alcancen muchos tickets en una hoja pero que se vean bien»): eran 8 de 143 × 50 mm y ahora son 18 de 95.4 × 33.3 mm. Cada ticket es
 // un solo SVG en décimas de milímetro (954 × 333; el corte va en x = 520): se ve igual en Ajustes y en el papel, y las rayas salen con
-// toda la fineza de la impresora. La canasta es `img/sorteo/canasta.png` (dibujada en rayas como los billetes; `work/foto/canasta.c`).
+// toda la fineza de la impresora. La foto del premio es una sola imagen (`sorFotoU`).
 // Lo que lo protege, de lo que más vale a lo que menos:
 // 1) La caja: solo vale el número que salió en una venta, con su clave (parte del cliente) y su control (talón). Van en códigos de barras.
 // 2) La roseta: la dibuja el secreto del sorteo, es otra en cada ticket, cruza el corte (las mitades empatan) y la caja la vuelve a mostrar.
@@ -4979,7 +4981,8 @@ function sorPremio(pr) {
 // Lo que es igual en todos los tickets de la hoja. Como un ticket de rifa de supermercado de Estados Unidos: a la izquierda lo que se
 // lleva el cliente (foto del premio, qué se gana y cuándo) y a la derecha el talón con sus datos para el ánfora; el mismo número en los dos.
 // La foto es una sola imagen opaca, con su borde: nada transparente (Windows volvería imagen toda la hoja) ni rojos que tengan que empatar.
-const SOR_FOTO = "img/sorteo/canasta-peru.jpg";
+// La canasta de siempre lleva empaques propios, sin marcas; la tienda con su propia foto (`sor` en `LOGOS`) usa la suya.
+const SOR_FOTO = "img/sorteo/canasta-peru.jpg", sorFotoU = () => { const L = logoEs(); return L && L.sor ? `img/logos/${DB.cfg.logo}/sorteo.jpg` : SOR_FOTO; };
 function sorBase(k, c = sorC()) { // «k» = v en pantalla, p en papel: al imprimir, lo de la pantalla está escondido y sus degradados no salen
   const raya = (de, a, paso, f) => { const P = []; for (let x = de; x <= a; x += paso) P.push([x, f(x)]); return sorSuave(P); };
   const ondas = []; for (let i = 0; i < 31; i++) ondas.push(raya(-11, 970, 18, (x) => i * 11.4 - 4 + 14 * Math.sin(x / 58 + i * .37) + 7 * Math.sin(x / 24 - i * .23)));
@@ -4996,7 +4999,7 @@ function sorBase(k, c = sorC()) { // «k» = v en pantalla, p en papel: al impri
     <path id="soraro${k}" d="M0 57a57 57 0 1 1 .1 0"/></defs>
     <symbol id="sorbase${k}" viewBox="0 0 954 333"><rect width="954" height="333" fill="#fff"/><path d="${ondas.join("")}" fill="none" stroke="url(#soriris${k})" stroke-width=".7"/>
       <path d="M14 11h492v202H14zM534 11h406v316H590V262H534z" fill="#fff"/><path d="M2 268h440v42H2z" fill="#fff"/>
-      <image href="${SOR_FOTO}" x="18" y="15" width="484" height="156" preserveAspectRatio="none"/>
+      <image href="${sorFotoU()}" x="18" y="15" width="484" height="156" preserveAspectRatio="none"/>
       ${let_}
       <g font-size="${tp}" font-weight="850" fill="#fff" style="font-stretch:80%">${tit.map((x, i) => `<text x="${lg ? 174 : 180}" y="${(37 + tp * .35 + (tit.length > 1 ? (i - .5) * tp * 1.04 : 0)).toFixed(1)}">${esc(x)}</text>`).join("")}</g>
       <g font-weight="850" style="font-stretch:75%">${letras(1.8, 2, "#7E0812")}${letras(0, 0)}</g>
@@ -5051,7 +5054,7 @@ const lgEspera = (parte) => new Promise((ok) => {
   })();
 });
 function sorImprime(de, hojas, muestra) {
-  const im = new Image(); im.src = SOR_FOTO; // el dibujo y las letras tienen que estar antes: al imprimir ya no se espera nada
+  const im = new Image(); im.src = sorFotoU(); // el dibujo y las letras tienen que estar antes: al imprimir ya no se espera nada
   return Promise.all([im.decode(), sorLetras(), lgEspera("papel")]).then(() => { printHtml("<style>@page{size:297mm 210mm;margin:0}</style>" + sorHojas(de, hojas, muestra), "fotos"); return true; }, () => toast("No llegó el dibujo del ticket. Conéctate a internet y vuelve a imprimir", true));
 }
 // Un número que ya se entregó en una venta no se vuelve a imprimir: así nadie de adentro saca otra vez el ticket que ganó. Solo se
