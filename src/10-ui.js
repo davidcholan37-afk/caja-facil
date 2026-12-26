@@ -259,12 +259,13 @@ function readText(file, cb) {
 }
 // Imprime en la ticketera (58 u 80 mm) o en hoja A4 para informes.
 function printHtml(html, kind = "ticket") {
-  const p = $("#print"); p.className = kind === "ticket" ? "pt" + DB.cfg.paper : "rep"; p.innerHTML = html;
+  const p = $("#print"); p.className = kind === "ticket" ? "pt" + DB.cfg.paper : kind; p.innerHTML = html;
   setTimeout(() => window.print(), 30);
 }
 
 /* ---------- íconos ---------- */
 const IC = {
+  sorteo: '<path d="M3 7h18v3.2a1.9 1.9 0 0 0 0 3.6V17H3v-3.2a1.9 1.9 0 0 0 0-3.6z"/><path d="M14.5 7.5v2M14.5 11v2M14.5 14.5v2"/>',
   venta: '<path d="M6 7h13l-1.5 8H8zM6 7 5 3H2"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>',
   ventas: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>',
   prod: '<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>',
@@ -370,10 +371,10 @@ const LOGOS = {
     "left:85.14%;top:29.73%;width:10.45%;height:29.75%;background-size:957.09% 336.15%;background-position:95.08% 42.32%",
     "left:4.26%;top:73.84%;width:91.33%;height:15.66%;background-size:109.5% 638.68%;background-position:49.16% 87.55%"] },
 };
-const LG_F = { tira: ["tira"], cel: ["letras", "apagado", "luz", "bolsa"] }, lgSt = {};
+const LG_F = { tira: ["tira"], cel: ["letras", "apagado", "luz", "bolsa"], papel: ["papel"] }, lgSt = {}; // «papel» = sobre blanco, para los tickets impresos
 // Cada imagen viene en dos tamaños: el justo para la NCR (con la grande, girar el letrero gastaba bastante más) y el doble («2») para
-// las pantallas de más puntos.
-const lgUrl = (f) => `img/logos/${DB.cfg.logo}/${f}${window.devicePixelRatio > 1.2 ? "2" : ""}.webp`;
+// las pantallas de más puntos. La del papel es una sola.
+const lgUrl = (f) => `img/logos/${DB.cfg.logo}/${f}${window.devicePixelRatio > 1.2 && f !== "papel" ? "2" : ""}.webp`;
 // Devuelve el logo de la tienda si las imágenes de esa parte ya están listas; si no, las pide y mientras tanto devuelve null.
 // El equipo recuerda que ya bajaron (cf-logo-…) para no mostrar un instante el letrero rojo cada vez que se abre la caja.
 function logoDe(parte) {
@@ -410,7 +411,7 @@ function topBar() {
   // Franja de estado de abajo (caja «Kroger», David, 10 dic 2026): como la línea de estado de las cajas Toshiba/Oracle de EE. UU.
   // Solo se ve en Vender con PC y tema claro (CSS); trae el botón de Luis, que ahí ya no flota encima de la vitrina.
   let s = $("#stbar"); if (!s) { s = document.createElement("div"); s.id = "stbar"; document.body.appendChild(s); }
-  const sh = `<span class="msg" id="stmsg" role="status"></span>${un ? `<span class="s1">Cajero <b>${esc(un)}</b></span>` : ""}${tk ? `<span class="s2 stk">Ticket <b class="num">${esc(tk)}</b></span>` : ""}<span class="s1 ${ab ? "ok" : "warn"}">${ab ? "Caja abierta" : "Caja cerrada"}</span><span class="s2 ${on ? "ok" : "bad"}">${on ? "En línea" : "Sin internet"}</span><span class="sk">F1 Cliente · F4 Anular · F5 Espera · F6 Cantidad · F12 Menú</span><button class="sl" data-a="stluis" title="Pedir ayuda a Luis"><i>L</i>Luis</button>`;
+  const sh = `<span class="msg" id="stmsg" role="status"></span><span id="stsor" hidden> <b> </b></span>${un ? `<span class="s1">Cajero <b>${esc(un)}</b></span>` : ""}${tk ? `<span class="s2 stk">Ticket <b class="num">${esc(tk)}</b></span>` : ""}<span class="s1 ${ab ? "ok" : "warn"}">${ab ? "Caja abierta" : "Caja cerrada"}</span><span class="s2 ${on ? "ok" : "bad"}">${on ? "En línea" : "Sin internet"}</span><span class="sk">F1 Cliente · F4 Anular · F5 Espera · F6 Cantidad · F12 Menú</span><button class="sl" data-a="stluis" title="Pedir ayuda a Luis"><i>L</i>Luis</button>`;
   if (s._h !== sh) { s._h = sh; s.innerHTML = sh; }
   stPaint();
 }

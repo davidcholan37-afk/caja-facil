@@ -37,7 +37,8 @@ VIEWS.aj = function viewSettings(v) {
       ${yqCard()}
       <div class="card"><h2>Redondeo</h2>${tog("cfg.redAuto", C.redAuto !== false, "Redondear el total solo", "A los 10 céntimos más cercanos: S/ 1.92 → S/ 1.90 y S/ 1.95 → S/ 2.00. Sale en el comprobante como «Redondeo».")}</div>
       <div class="card"><h2>Programa de puntos</h2>${tog("cfg.pts.on", C.pts.on, "Dar puntos a clientes registrados", "Acumulan al comprar y los canjean como descuento")}
-      ${C.pts.on ? `<div class="two">${fld("Puntos por cada S/ 1", inp("cfg.pts.per", C.pts.per, { num: true }))}${fld("Valor de 1 punto (S/)", inp("cfg.pts.val", C.pts.val, { num: true }), `100 puntos = ${money(100 * C.pts.val)}`)}</div>${fld("Puntos mínimos para canjear", inp("cfg.pts.min", C.pts.min, { num: true }))}` : ""}</div>`;
+      ${C.pts.on ? `<div class="two">${fld("Puntos por cada S/ 1", inp("cfg.pts.per", C.pts.per, { num: true }))}${fld("Valor de 1 punto (S/)", inp("cfg.pts.val", C.pts.val, { num: true }), `100 puntos = ${money(100 * C.pts.val)}`)}</div>${fld("Puntos mínimos para canjear", inp("cfg.pts.min", C.pts.min, { num: true }))}` : ""}</div>
+      ${sorCard()}`;
   else if (t === "venta") body = `<div class="card"><h2>Pantalla de venta</h2>
       ${fld("Cómo se ve la venta", `<div class="seg">${[["scan", "Escáner (minimarket)"], ["tiles", "Fichas con fotos"], ["vit", "Vitrina (prueba)"]].map(([k, n]) => `<button class="${(C.view === "tiles" ? "tiles" : C.view === "vit" ? "vit" : "scan") === k ? "on" : ""}" data-a="setv" data-k="cfg.view" data-v="${k}">${n}</button>`).join("")}</div>`, "Escáner: sin fotos, muestra lo último que pasaste. Fichas: productos con foto para tocar. Vitrina (prueba): mosaico de fotos y búsqueda con foto, con otro ticket")}
       ${fld("Tamaño de las fichas de productos", `<div class="seg">${[["s", "Pequeñas"], ["m", "Medianas"], ["l", "Grandes (táctil)"]].map(([k, n]) => `<button class="${C.tile === k ? "on" : ""}" data-a="setv" data-k="cfg.tile" data-v="${k}">${n}</button>`).join("")}</div>`)}
@@ -196,7 +197,8 @@ act({
   archiveok: () => {
     // Lo que usan las cuentas de los clientes (ventas a nombre de un cliente: fiado y puntos; y sus abonos) no se archiva:
     // antes, archivar noviembre dejaba en S/ 0 a un cliente que debía de noviembre (lo encontró Codex, 13 dic 2026).
-    const keep = (k, x) => (k === "sales" && !!x.client) || (k === "moves" && x.type === "abono" && !!x.client);
+    // Tampoco las ventas con tickets del sorteo de ahora: sin ellas, un ticket bueno saldría como «no se entregó en ninguna venta».
+    const keep = (k, x) => (k === "sales" && (!!x.client || sorMio(x))) || (k === "moves" && x.type === "abono" && !!x.client);
     const m = $("#armon").value, pick = (k) => DB[k].filter((x) => mOf(BIG[k](x)) <= m && !keep(k, x));
     const pack = { cf: "caja-facil", kind: "archive", upto: m, t: Date.now(), store: DB.biz.store, sales: pick("sales"), moves: pick("moves"), kx: pick("kx"), log: pick("log") };
     download(`archivo-caja-facil-hasta-${m}.json`, JSON.stringify(pack), "application/json");

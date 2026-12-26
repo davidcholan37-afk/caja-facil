@@ -210,6 +210,10 @@ function guEstreno() {
   DB.sales = []; DB.moves = []; DB.shifts = []; DB.closes = []; DB.periods = []; DB.prev = [];
   DB.seq = 0; DB.pseq = 0; DB.zseq = 0; DB.opening = {}; DB.counts = {};
   Object.values(DB.cfg.series || {}).forEach((s) => { s.n = 0; });
+  // Los tickets de sorteo de práctica tampoco cuentan. Sin hojas impresas, el sorteo vuelve a 0001 con otras claves; con hojas
+  // impresas esas hojas siguen sirviendo y se saltan los números que salieron en la práctica (Codex, PR #24).
+  const so = DB.cfg.sorteo; if (!so || !(+so.imp)) { delete DB.cfg.sorN; if (so) Object.assign(so, { id: uid(), clv: "" }); }
+  delete DB.cfg.sorG;
   DB.tickets = [newTicket(1)]; DB.cur = 0; DB.tseq = 1;
   const u = me() || DB.users[0];
   DB.shifts.push({ id: uid(), u: u.id, un: u.name, t0: Date.now(), d0: dkey(), open, t1: 0 });

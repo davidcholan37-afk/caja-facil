@@ -13,9 +13,9 @@ const REM_T = ["products", "clients", "supp", "sm", "staff", "stm", "users", "mo
 // Caja a distancia (pedido de David, 26 oct 2026: «que aparezca caja… y todas las funciones»): gastos, ingresos, retiros,
 // Yapes anotados, abrir caja, sencillo, cambiar turno, cerrar cajas, cierre del día y del mes viajan como los productos.
 // Al aplicarlos, la caja de la tienda vuelve a calcular lo que debía haber con SUS ventas (siguió vendiendo).
-const REM_CFG_NO = { lastBackup: 1, avisoDia: 1, series: 1 }; // ajustes que cambian solos o llevan el correlativo
+const REM_CFG_NO = { lastBackup: 1, avisoDia: 1, series: 1, sorN: 1, sorG: 1 }; // ajustes que cambian solos o llevan el correlativo
 // Acciones que mueven dinero o datos de toda la tienda: solo en la caja de la tienda.
-const REM_NO = { pmchg: 1, pmchgok: 1, void: 1, ret: 1, retok: 1, dispatch: 1, prevgo: 1, prevvoid: 1, abono: 1, abok: 1, pspay: 1, pspayall: 1, stpay: 1, stadv: 1, stok: 1, stmdel: 1, sample: 1, reset: 1, archive: 1, dbcheck: 1, cloudrecover: 1, cloudrec: 1, cloudnew: 1, cloudout: 1, cloudpush: 1, cloudview: 1, sopon: 1, sopoff: 1, lock: 1, codecanje: 1, remgo: 1, remcli: 1, rempick: 1 };
+const REM_NO = { sorsig: 1, sorsigok: 1, sorgan: 1, pmchg: 1, pmchgok: 1, void: 1, ret: 1, retok: 1, dispatch: 1, prevgo: 1, prevvoid: 1, abono: 1, abok: 1, pspay: 1, pspayall: 1, stpay: 1, stadv: 1, stok: 1, stmdel: 1, sample: 1, reset: 1, archive: 1, dbcheck: 1, cloudrecover: 1, cloudrec: 1, cloudnew: 1, cloudout: 1, cloudpush: 1, cloudview: 1, sopon: 1, sopoff: 1, lock: 1, codecanje: 1, remgo: 1, remcli: 1, rempick: 1 };
 const remState = { busy: false, err: "", sent: [], timer: 0, watch: 0, pull: false };
 const remNo = () => toast("Eso se hace en la caja de la tienda. Desde aquí cambias productos, clientes, proveedores, usuarios y ajustes.");
 
@@ -25,6 +25,7 @@ function remCfgDoc() {
   Object.keys(DB.biz).forEach((k) => { if (k !== "sid") o["biz." + k] = DB.biz[k]; });
   Object.keys(DB.cfg).forEach((k) => {
     if (k === "series") Object.keys(DB.cfg.series || {}).forEach((d) => { o["cfg.series." + d + ".s"] = (DB.cfg.series[d] || {}).s; });
+    else if (k === "sorteo") Object.keys(DB.cfg.sorteo || {}).forEach((q) => { o["cfg.sorteo." + q] = DB.cfg.sorteo[q]; }); // por partes: cambiar el premio no pisa lo que se imprimió en la tienda
     else if (!REM_CFG_NO[k]) o["cfg." + k] = DB.cfg[k];
   });
   o.roles = DB.roles;
@@ -68,6 +69,8 @@ function remDiff() {
   });
   const cd = remCfgDoc();
   Object.keys(cd).forEach((p) => { if (REM.cfg.get(p) !== JSON.stringify(cd[p])) c[p] = cd[p] === undefined ? null : cd[p]; });
+  // Otro sorteo va completo: la tienda pudo imprimir o cambiar la fecha del anterior después de que se abrió esta copia.
+  if ("cfg.sorteo.id" in c) Object.keys(cd).forEach((p) => { if (p.startsWith("cfg.sorteo.")) c[p] = cd[p] === undefined ? null : cd[p]; });
   REM.cfg.forEach((_, p) => { if (!(p in cd)) cu.push(p); });
   return { r, kx: kxOut, log: lg.map((e) => ({ a: e.a, x: e.x, u: e.u })), c, cu, n: r.length + kxOut.length + Object.keys(c).length + cu.length };
 }
@@ -154,7 +157,7 @@ function remApply(d, quiet, meta) {
     if (!quiet) log("Cierre del día corregido (a distancia)", `Z ${z.z} · ${dmy(k)}${d.zreNota ? " · " + d.zreNota : ""}`);
   });
   (d.kx || []).forEach((e) => { const p = prod(e.p); if (p && p.stock != null) stockAdd(p, +e.q || 0, e.ty || "ajuste", (e.r ? e.r + " · " : "") + "desde otro equipo"); });
-  Object.keys(d.c || {}).forEach((p) => remSetPath(p, d.c[p]));
+  const dc = sorRem(d.c || {}); Object.keys(dc).forEach((p) => remSetPath(p, dc[p]));
   (d.cu || []).forEach((p) => remSetPath(p, undefined));
   if (d.cierre) remCierreApply(d.cierre, quiet); // paquetes del primer «Cerrar caja» a distancia (26 oct 2026)
   if (!DB.users.some((u) => u.on && u.role === "admin")) { const a = DB.users.find((u) => u.role === "admin") || DB.users[0]; if (a) { a.on = true; a.role = "admin"; } }
@@ -182,7 +185,7 @@ async function remLoad() {
     DB = normalize(d); DB.biz.sid = o.sid; DB.tickets = [newTicket(1)]; DB.cur = 0;
     REM = { neg: o.neg, sid: o.sid, name: o.name || DB.biz.name };
     pend.forEach((c) => remApply(c.datos, true));
-    remState.sent = pend.map((c) => ({ id: c.id, res: c.resumen, t: Date.parse(c.creado), ok: false }));
+    remState.sent = pend.map((c) => ({ id: c.id, res: c.resumen, t: Date.parse(c.creado), ok: false, sor: ((c.datos || {}).c || {})["cfg.sorteo.id"] }));
     Object.assign(REM, remSnap());
     const a = DB.users.find((u) => u.on && u.role === "admin") || DB.users[0]; ui.user = a.id; ui.tab = "prod";
     return true;
@@ -193,16 +196,51 @@ async function remLoad() {
   }
 }
 function remSchedule(ms = 1200) { if (!REM) return; clearTimeout(remState.timer); remState.timer = setTimeout(remSend, ms); }
+// Antes de imprimir tickets del sorteo a distancia: el secreto y la numeración tienen que ser los de la tienda (pudo imprimir o
+// vender mientras esta pantalla seguía abierta). Sin conexión no se imprime.
+async function remSorteo() {
+  const c = sorC(); let t;
+  try { t = (await sb(`registros?select=s:datos->cfg->sorteo,n:datos->cfg->sorN&negocio_id=eq.${REM.neg}&tienda=eq.${encodeURIComponent(REM.sid)}&tipo=eq.config&borrado=eq.false`))[0]; } catch (e) { toast("Sin conexión con la nube: hace falta para seguir la numeración de la tienda", true); return false; }
+  const s = (t && t.s) || {}; remState.simp = (s.id || "") === c.id ? +s.imp || 0 : 0; // hasta dónde imprimió la tienda, según la nube
+  // ¿El sorteo nuevo lo empezó este equipo y todavía no llega (o recién llegó y la tienda aún no sube su copia)?
+  const mio = REM.cfg.get("cfg.sorteo.id") !== JSON.stringify(c.id) || remState.sent.some((x) => x.sor === c.id && (!x.ok || Date.now() - x.ok < 6e5));
+  if ((s.id || "") !== c.id) { if (mio) return true; toast("En la tienda empezaron otro sorteo. Sal y vuelve a entrar", true); return false; }
+  if (s.clv && s.clv !== c.clv) { c.clv = s.clv; REM.cfg.set("cfg.sorteo.clv", JSON.stringify(c.clv)); }
+  if (+s.imp > (+c.imp || 0)) { c.imp = +s.imp; REM.cfg.set("cfg.sorteo.imp", JSON.stringify(c.imp)); }
+  if (t.n && t.n.k === c.id && +t.n.n > sorLast()) DB.cfg.sorN = t.n;
+  return true;
+}
+// Los números se reservan en la nube y recién entonces se imprimen, para que la tienda y la laptop nunca saquen los mismos (Codex, PR #24).
+// "" = reservados; "red" = no se pudo; "choque" = la tienda imprimió en ese mismo momento.
+const remEspera = (ms) => new Promise((r) => setTimeout(r, ms));
+async function remReserva(antes) {
+  const c = sorC(), yo = c.imp;
+  for (let i = 0; i < 24 && remState.busy; i++) await remEspera(250);
+  await remSend();
+  if (REM.cfg.get("cfg.sorteo.imp") !== JSON.stringify(yo) || !(await remSorteo())) return "red";
+  return remState.simp > antes && remState.simp !== yo ? "choque" : "";
+}
+// En la tienda, antes de imprimir: que lleguen las hojas que el dueño sacó desde otro equipo (6 s como mucho).
+async function remTrae() {
+  for (let i = 0; i < 24 && remState.pull; i++) await remEspera(250);
+  await Promise.race([remPull(), remEspera(6000)]);
+}
 async function remSend() {
   if (!REM) return;
   if (remState.busy) return remSchedule(1500);
   const d = remDiff(); if (!d.n) { remPaint(); return; }
-  const snap = remSnap(), res = remResumen(d); // la foto se toma ya: lo que cambie mientras se envía va en el siguiente
+  const snap = remSnap(); // la foto se toma ya: lo que cambie mientras se envía va en el siguiente
+  // Lo del sorteo va en su propio paquete, reservado para las cajas que ya lo entienden (REM_SORTEO): una versión anterior lo daría
+  // por aplicado y seguiría vendiendo sin dar tickets.
+  const so = {}, co = {}, base = { negocio_id: REM.neg, tienda: REM.sid, dispositivo: cloudLoad().dev }, filas = []; Object.keys(d.c).forEach((p) => { (p.startsWith("cfg.sorteo.") ? so : co)[p] = d.c[p]; });
+  const ns = Object.keys(so).length, otros = d.n > ns;
+  if (otros) filas.push({ ...base, datos: { r: d.r, kx: d.kx, log: d.log, c: co, cu: d.cu }, resumen: remResumen({ ...d, c: co }), aplicado: null });
+  if (ns) filas.push({ ...base, datos: { r: [], kx: [], log: otros ? [] : d.log, c: so, cu: [] }, resumen: "sorteo", aplicado: REM_SORTEO });
   remState.busy = true; remState.err = ""; remPaint();
   try {
-    const row = await sb("cambios", { method: "POST", headers: { Prefer: "return=representation" }, body: { negocio_id: REM.neg, tienda: REM.sid, datos: { r: d.r, kx: d.kx, log: d.log, c: d.c, cu: d.cu }, resumen: res, dispositivo: cloudLoad().dev } });
+    const row = await sb("cambios", { method: "POST", headers: { Prefer: "return=representation" }, body: filas });
     Object.assign(REM, snap);
-    remState.sent.push({ id: row[0].id, res, t: Date.now(), ok: false });
+    row.forEach((x) => remState.sent.push({ id: x.id, res: x.resumen, t: Date.now(), ok: false, sor: ((x.datos || {}).c || {})["cfg.sorteo.id"] }));
     remWatchSoon(8000);
   } catch (e) {
     remState.err = navigator.onLine ? "No se pudo enviar. Se reintenta solo." : "Sin internet: tus cambios esperan.";
@@ -216,7 +254,7 @@ async function remWatch() {
   if (!REM || !ids.length) return;
   try {
     const l = await sb(`cambios?select=id,aplicado&id=in.(${ids.join(",")})`);
-    l.forEach((c) => { const x = remState.sent.find((y) => y.id === c.id); if (x && c.aplicado) { x.ok = Date.parse(c.aplicado); } });
+    l.forEach((c) => { const x = remState.sent.find((y) => y.id === c.id); if (x && c.aplicado && c.aplicado >= REM_HASTA) { x.ok = Date.parse(c.aplicado); } }); // antes de esa fecha = reservado, aún no llega
     remPaint();
   } catch (e) {}
   if (remState.sent.some((x) => !x.ok)) remWatchSoon(15000);
@@ -375,9 +413,10 @@ function remOfrecerHtml() {
 // Cambios que solo entiende una versión nueva llegan con «aplicado» en una fecha del año 2000: 2000-01-01 = medio de
 // pago de ventas (`vp`, 10 dic 2026), 2000-01-02 = volver a calcular un Z (`zre`) y movimientos `fijo` (11 dic 2026),
 // 2001-01-01 = `vp` con `pays` (una venta pagada con dos medios, 12 dic 2026), 2002-01-01 = productos con `pack` («lleva 3
-// por S/ 1», 17 dic 2026). Esta versión toma todo lo anterior a 2003 (`REM_HASTA`); la del 12 dic tomaba hasta 2002, la del
+// por S/ 1», 17 dic 2026), 2003-01-01 = ajustes del sorteo (`REM_SORTEO`, 24 dic 2026: los manda `remSend` solo). Esta versión toma
+// todo lo anterior a 2004 (`REM_HASTA`); la del 17 dic tomaba hasta 2003, la del 12 dic hasta 2002, la del
 // 11 dic solo el año 2000 y la del 10 dic solo 2000-01-01, así no marcan como aplicado lo que no entienden.
-const REM_NUEVA = "2000-01-01T00:00:00Z", REM_HASTA = "2003-01-01T00:00:00Z";
+const REM_NUEVA = "2000-01-01T00:00:00Z", REM_SORTEO = "2003-01-01T00:00:00Z", REM_HASTA = "2004-01-01T00:00:00Z";
 // Ids ya aplicados aquí: si falla el «aplicado» en la nube, no se aplican dos veces. Desde el 13 dic 2026 van en `DB.remOk`,
 // que se guarda en la misma escritura que los datos que cambiaron: antes iban a localStorage ANTES de guardar los datos y, con
 // un corte de luz justo en ese momento, el cambio quedaba como aplicado sin estarlo (lo encontró Codex). La lista vieja de
