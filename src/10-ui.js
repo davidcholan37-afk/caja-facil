@@ -372,7 +372,9 @@ const LOGOS = {
     "left:4.26%;top:73.84%;width:91.33%;height:15.66%;background-size:109.5% 638.68%;background-position:49.16% 87.55%"] },
 };
 const LG_F = { tira: ["tira"], cel: ["letras", "apagado", "luz", "bolsa"], papel: ["papel"] }, lgSt = {}; // «papel» = sobre blanco, para los tickets impresos
-const lgUrl = (f) => `img/logos/${DB.cfg.logo}/${f}.webp`;
+// Cada imagen viene en dos tamaños: el justo para la NCR (con la grande, girar el letrero gastaba bastante más) y el doble («2») para
+// las pantallas de más puntos. La del papel es una sola.
+const lgUrl = (f) => `img/logos/${DB.cfg.logo}/${f}${window.devicePixelRatio > 1.2 && f !== "papel" ? "2" : ""}.webp`;
 // Devuelve el logo de la tienda si las imágenes de esa parte ya están listas; si no, las pide y mientras tanto devuelve null.
 // El equipo recuerda que ya bajaron (cf-logo-…) para no mostrar un instante el letrero rojo cada vez que se abre la caja.
 function logoDe(parte) {

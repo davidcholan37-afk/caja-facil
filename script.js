@@ -881,7 +881,9 @@ const LOGOS = {
     "left:4.26%;top:73.84%;width:91.33%;height:15.66%;background-size:109.5% 638.68%;background-position:49.16% 87.55%"] },
 };
 const LG_F = { tira: ["tira"], cel: ["letras", "apagado", "luz", "bolsa"], papel: ["papel"] }, lgSt = {}; // «papel» = sobre blanco, para los tickets impresos
-const lgUrl = (f) => `img/logos/${DB.cfg.logo}/${f}.webp`;
+// Cada imagen viene en dos tamaños: el justo para la NCR (con la grande, girar el letrero gastaba bastante más) y el doble («2») para
+// las pantallas de más puntos. La del papel es una sola.
+const lgUrl = (f) => `img/logos/${DB.cfg.logo}/${f}${window.devicePixelRatio > 1.2 && f !== "papel" ? "2" : ""}.webp`;
 // Devuelve el logo de la tienda si las imágenes de esa parte ya están listas; si no, las pide y mientras tanto devuelve null.
 // El equipo recuerda que ya bajaron (cf-logo-…) para no mostrar un instante el letrero rojo cada vez que se abre la caja.
 function logoDe(parte) {
@@ -1686,8 +1688,8 @@ function celGo() {
   setTimeout(() => {
     if (!g.isConnected) return;
     ls.forEach((l, i) => l.animate([{ opacity: 1 }, { opacity: 1, offset: (i * 45) / (fin + 200) }, { opacity: 0, offset: (i * 45 + 100) / (fin + 200) }, { opacity: 0 }], { duration: fin + 200 }));
-    [[s, ""], [q(".cle"), CEL_E]].forEach(([x, e]) => x && x.animate([-26, -3, -26].map((a, i) => ({ transform: `rotateY(${a}deg)${e}`, offset: [0, 0.45, 1][i], easing: "cubic-bezier(.65,0,.35,1)" })), { duration: 1150, delay: 400 }));
-    if (lg) return void q(".clg").animate([{ opacity: 0 }, { opacity: 1, offset: 0.45 }, { opacity: 0 }], { duration: 800, delay: 560, easing: "ease-in-out" }); // sin panel no hay brillo que cruce: se iluminan las letras
+    [[s, ""], [q(".cle"), CEL_E]].forEach(([x, e]) => x && x.animate([-26, -3, -26].map((a, i) => ({ transform: `rotateY(${a}deg)${e}`, offset: [0, 0.45, 1][i], easing: "cubic-bezier(.65,0,.35,1)" })), { duration: lg ? 1000 : 1150, delay: 400 }));
+    if (lg) return void q(".clg").animate([{ opacity: 0 }, { opacity: 1, offset: 0.45 }, { opacity: 0 }], { duration: 700, delay: 530, easing: "ease-in-out" }); // sin panel no hay brillo que cruce: se iluminan las letras
     q(".clsh").animate([{ transform: "translateX(-140%) skewX(-18deg)" }, { transform: "translateX(620%) skewX(-18deg)" }], { duration: 750, delay: 600, easing: "cubic-bezier(.3,0,.2,1)" });
   }, 850);
 }
@@ -5028,7 +5030,7 @@ const sorLetras = () => Promise.all(['900 20px Archivo', '700 20px "Caja Mono"']
 const lgEspera = (parte) => new Promise((ok) => {
   const t0 = Date.now();
   (function ver() {
-    const L = logoDe(parte); if (L) { const i = new Image(); i.src = lgUrl(LG_F[parte][0]); return void i.decode().then(ok, ok); }
+    const L = logoDe(parte); if (L) { const i = new Image(); i.src = lgUrl(LG_F[parte][0]); return void i.decode().then(ok, () => { lgSt[parte + "-" + DB.cfg.logo] = "no"; ok(); }); }
     if (lgSt[parte + "-" + DB.cfg.logo] !== "baja" || Date.now() - t0 > 8000) return ok();
     setTimeout(ver, 60);
   })();

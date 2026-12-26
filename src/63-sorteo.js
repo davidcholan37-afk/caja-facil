@@ -258,7 +258,7 @@ const sorLetras = () => Promise.all(['900 20px Archivo', '700 20px "Caja Mono"']
 const lgEspera = (parte) => new Promise((ok) => {
   const t0 = Date.now();
   (function ver() {
-    const L = logoDe(parte); if (L) { const i = new Image(); i.src = lgUrl(LG_F[parte][0]); return void i.decode().then(ok, ok); }
+    const L = logoDe(parte); if (L) { const i = new Image(); i.src = lgUrl(LG_F[parte][0]); return void i.decode().then(ok, () => { lgSt[parte + "-" + DB.cfg.logo] = "no"; ok(); }); }
     if (lgSt[parte + "-" + DB.cfg.logo] !== "baja" || Date.now() - t0 > 8000) return ok();
     setTimeout(ver, 60);
   })();
