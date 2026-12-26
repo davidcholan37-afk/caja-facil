@@ -353,6 +353,41 @@ function tbNom(n) {
   const m = TB_KIND.exec(String(n).trim());
   return m ? `<span class="tb-k">${esc(m[1])} </span><span class="tb-n2">${esc(m[2])}</span>` : `<span class="tb-n2">${esc(n)}</span>`;
 }
+// Logo propio de una tienda (David, 26 dic 2026: de los logos que se le hicieron a Don Lucho eligió el «7B»: letras rojas,
+// MINIMARKET verde y la bolsa de papel con «DL»). `DB.cfg.logo` = nombre de su carpeta en img/logos/ (se manda por la tabla
+// `cambios`; no tiene pantalla en Ajustes): «tira» va en la franja de arriba y las otras arman el letrero del ticket vacío
+// (`celLogo` en 31-sale). Sin logo, o mientras sus imágenes no bajen, sale el letrero rojo con el nombre, como siempre.
+// `ar` = ancho/alto del letrero, `b` = lugar de la bolsa y `t` = pedazos que se encienden uno por uno (cada letra y MINIMARKET).
+const LOGOS = {
+  "don-lucho": { ar: "669/262", b: "left:2.69%;top:1.53%;width:17.24%;height:70.59%", t: [
+    "left:21.27%;top:29.73%;width:31.82%;height:41.05%;background-size:314.24% 243.59%;background-position:31.2% 50.44%;clip-path:polygon(0% 0%,100% 0%,100% 21.86%,37.34% 21.86%,37.34% 100%,0% 100%)",
+    "left:33.15%;top:38.71%;width:9.66%;height:32.08%;background-size:1035.62% 311.74%;background-position:36.7% 56.99%",
+    "left:42.81%;top:38.71%;width:10.28%;height:32.08%;background-size:972.4% 311.74%;background-position:47.72% 56.99%",
+    "left:53.09%;top:29.73%;width:42.5%;height:41.05%;background-size:235.32% 243.59%;background-position:92.33% 50.44%;clip-path:polygon(0% 0%,9.74% 0%,9.74% 72.47%,100% 72.47%,100% 100%,0% 100%)",
+    "left:57.24%;top:29.73%;width:9.24%;height:29.75%;background-size:1082.54% 336.15%;background-position:63.06% 42.32%",
+    "left:66.47%;top:29.73%;width:9.15%;height:29.75%;background-size:1093.15% 336.15%;background-position:73.17% 42.32%",
+    "left:75.62%;top:29.73%;width:9.52%;height:29.75%;background-size:1050.25% 336.15%;background-position:83.58% 42.32%",
+    "left:85.14%;top:29.73%;width:10.45%;height:29.75%;background-size:957.09% 336.15%;background-position:95.08% 42.32%",
+    "left:4.26%;top:73.84%;width:91.33%;height:15.66%;background-size:109.5% 638.68%;background-position:49.16% 87.55%"] },
+};
+const LG_F = { tira: ["tira"], cel: ["letras", "apagado", "luz", "bolsa"] }, lgSt = {};
+// Cada imagen viene en dos tamaños: el justo para la NCR (con la grande, girar el letrero gastaba bastante más) y el doble («2») para
+// las pantallas de más puntos.
+const lgUrl = (f) => `img/logos/${DB.cfg.logo}/${f}${window.devicePixelRatio > 1.2 ? "2" : ""}.webp`;
+// Devuelve el logo de la tienda si las imágenes de esa parte ya están listas; si no, las pide y mientras tanto devuelve null.
+// El equipo recuerda que ya bajaron (cf-logo-…) para no mostrar un instante el letrero rojo cada vez que se abre la caja.
+function logoDe(parte) {
+  const k = DB.cfg.logo, L = typeof k === "string" && Object.prototype.hasOwnProperty.call(LOGOS, k) ? LOGOS[k] : null; if (!L) return null;
+  const id = parte + "-" + k;
+  if (!lgSt[id]) {
+    let ya = false; try { ya = localStorage.getItem("cf-logo-" + parte) === k; } catch (e) {}
+    lgSt[id] = ya ? "ok" : "baja";
+    const fin = (st) => { const cambio = lgSt[id] !== st; lgSt[id] = st; if (cambio) { if (parte === "tira") topBar(); else if ($("#view .cart-empty .celg")) paintCart(); } };
+    Promise.all(LG_F[parte].map((f) => new Promise((ok, no) => { const i = new Image(); i.onload = ok; i.onerror = no; i.src = lgUrl(f); })))
+      .then(() => { try { localStorage.setItem("cf-logo-" + parte, k); } catch (e) {} fin("ok"); }, () => { fin("no"); setTimeout(() => { delete lgSt[id]; }, 60000); });
+  }
+  return lgSt[id] === "ok" ? L : null;
+}
 function topBar() {
   let b = $("#topbar"); if (!b) { b = document.createElement("div"); b.id = "topbar"; document.body.appendChild(b); }
   const u = typeof me === "function" ? me() : null, ab = typeof openShifts === "function" && openShifts().length > 0, on = navigator.onLine;
@@ -367,8 +402,9 @@ function topBar() {
   const now = new Date(), hm = /^(\d+):(\d+)\s*(.*)$/.exec(hhmm(now.getTime())), un = (u && u.name) || "";
   const ini = un.trim().split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("").toUpperCase();
   const time = hm ? `<span class="tb-hh">${hm[1]}</span><i class="tb-col">:</i><span class="tb-mm">${hm[2]}</span>${hm[3] ? `<small class="tb-ap">${esc(hm[3])}</small>` : ""}` : hhmm(now.getTime());
+  const lg = logoDe("tira");
   const h = `<div class="tb-l"><button class="tb-menu" data-a="menu" title="Menú (F12)" aria-label="Menú"><i class="tb-hb"><b></b><b></b><b></b></i><span>Menú</span></button>${seg("tb-caja" + (ab ? "" : " off"), "Caja", `<i class="tb-dot"></i>${ab ? "Abierta" : "Cerrada"}`)}${u ? seg("tb-user", "Cajero", `<i class="tb-av">${esc(ini)}</i>${esc(un)}`) : ""}${tk ? seg("tb-tk", "Ticket", `<span class="num">${esc(tk)}</span>`) : ""}</div>
-    <div class="tb-c"><i class="tb-logo"></i><b class="tb-name">${tbNom((DB.biz && DB.biz.name) || "Caja Fácil")}</b></div>
+    <div class="tb-c${lg ? " lg" : ""}"><i class="tb-logo"></i><b class="tb-name">${tbNom((DB.biz && DB.biz.name) || "Caja Fácil")}</b>${lg ? `<img class="tb-lg" src="${lgUrl("tira")}" alt="${esc(DB.biz.name)}" decoding="sync">` : ""}</div>
     <div class="tb-r">${seg("tb-net" + (on ? "" : " off"), "Red", `<i class="tb-dot"></i>${on ? "En línea" : "Sin internet"}`)}${seg("tb-date", "Fecha", `<span class="num">${esc(F_TBS.format(now).replace(/\./g, "").replace(",", ""))}</span>`)}<b class="tb-time num">${time}</b></div>`;
   if (b._h !== h) { b._h = h; b.innerHTML = h; }
   // Franja de estado de abajo (caja «Kroger», David, 10 dic 2026): como la línea de estado de las cajas Toshiba/Oracle de EE. UU.
