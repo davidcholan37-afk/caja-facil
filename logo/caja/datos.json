@@ -1,0 +1,21 @@
+{
+ "w": 669.0087128712871,
+ "h": 261.86,
+ "bolsa": [
+  "2.69",
+  "1.53",
+  "17.24",
+  "70.59"
+ ],
+ "trozos": [
+  "left:21.27%;top:29.73%;width:31.82%;height:41.05%;background-size:314.24% 243.59%;background-position:31.2% 50.44%;clip-path:polygon(0% 0%,100% 0%,100% 21.86%,37.34% 21.86%,37.34% 100%,0% 100%)",
+  "left:33.15%;top:38.71%;width:9.66%;height:32.08%;background-size:1035.62% 311.74%;background-position:36.7% 56.99%",
+  "left:42.81%;top:38.71%;width:10.28%;height:32.08%;background-size:972.4% 311.74%;background-position:47.72% 56.99%",
+  "left:53.09%;top:29.73%;width:42.5%;height:41.05%;background-size:235.32% 243.59%;background-position:92.33% 50.44%;clip-path:polygon(0% 0%,9.74% 0%,9.74% 72.47%,100% 72.47%,100% 100%,0% 100%)",
+  "left:57.24%;top:29.73%;width:9.24%;height:29.75%;background-size:1082.54% 336.15%;background-position:63.06% 42.32%",
+  "left:66.47%;top:29.73%;width:9.15%;height:29.75%;background-size:1093.15% 336.15%;background-position:73.17% 42.32%",
+  "left:75.62%;top:29.73%;width:9.52%;height:29.75%;background-size:1050.25% 336.15%;background-position:83.58% 42.32%",
+  "left:85.14%;top:29.73%;width:10.45%;height:29.75%;background-size:957.09% 336.15%;background-position:95.08% 42.32%",
+  "left:4.26%;top:73.84%;width:91.33%;height:15.66%;background-size:109.5% 638.68%;background-position:49.16% 87.55%"
+ ]
+}

@@ -1,0 +1,7 @@
+const {open,SEED}=require('/home/claude/work/ncr/cj.js');const fs=require('fs');const W=ms=>new Promise(r=>setTimeout(r,ms));
+const cpu=()=>{let t=0;for(const d of fs.readdirSync('/proc'))if(/^\d+$/.test(d))try{const s=fs.readFileSync(`/proc/${d}/stat`,'utf8');if(!/\((chrome|google-chrome)/.test(s))continue;const a=s.slice(s.lastIndexOf(')')+2).split(' ');t+=(+a[11]+ +a[12])*10}catch(e){}return t};
+const X='html body #view#view#view#view#view#view#view#view#view#view#view#view#view .cart .lines .cart-empty .celg.lg ';
+const V={normal:'',sinluz:X+'.clg{display:none!important}',sinoff:X+'.clz{display:none!important}',sinfrutas:X+'.clp{display:none!important}',quieto3d:X+'.cl3{animation:none!important}',letras1x:X+'.cly:first-child{visibility:hidden!important}'};
+(async()=>{const N=6,sel=(process.argv[2]||Object.keys(V).join()).split(',');const o=await open({root:'/home/claude/work/lt/',now:'2026-12-26T14:05:00-05:00',seed:SEED+`;DB.cfg.view='vit';DB.cfg.helada=null;DB.cfg.vitRot=600;DB.cfg.logo='don-lucho';`});await W(2000);await o.p.evaluate(()=>{const s=document.createElement('style');s.id='tt';document.head.appendChild(s)});
+ for(let r=0;r<2;r++)for(const k of sel){await o.p.evaluate(c=>{document.getElementById('tt').textContent=c},V[k]);await W(700);const a=cpu();for(let i=0;i<N;i++){await o.ev('celGo();1');await W(2700)}console.log(k,((cpu()-a)/N).toFixed(0)+' ms');}
+ await o.b.close();})();

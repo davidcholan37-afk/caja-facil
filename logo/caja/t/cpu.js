@@ -1,0 +1,5 @@
+// CPU de TODOS los procesos de Chrome por pasada del letrero (sin tarjeta de video, como el peor caso de la NCR)
+const {open,SEED}=require('/home/claude/work/ncr/cj.js');const fs=require('fs');const W=ms=>new Promise(r=>setTimeout(r,ms));
+const cpu=()=>{let t=0;for(const d of fs.readdirSync('/proc'))if(/^\d+$/.test(d))try{const s=fs.readFileSync(`/proc/${d}/stat`,'utf8');if(!/\((chrome|google-chrome)/.test(s))continue;const a=s.slice(s.lastIndexOf(')')+2).split(' ');t+=(+a[11]+ +a[12])*10}catch(e){}return t};
+(async()=>{const N=6;for(let v=0;v<2;v++)for(const [k,root,lg] of [['publicada','/home/claude/work/logo/caja/t/main/',0],['nueva','/home/claude/work/lt/',1]]){const o=await open({root,now:'2026-12-26T14:05:00-05:00',seed:SEED+`;DB.cfg.view='vit';DB.cfg.helada=null;DB.cfg.vitRot=600;${lg?"DB.cfg.logo='don-lucho';":''}`});await W(2500);
+ let a=cpu();await W(6000);const quieto=(cpu()-a)/6;a=cpu();for(let i=0;i<N;i++){await o.ev('celGo();1');await W(2900)}const t=(cpu()-a)-quieto*2.9*N;console.log(k,'quieto',quieto.toFixed(0)+' ms/s','por pasada',(t/N).toFixed(0)+' ms');await o.b.close();}})();

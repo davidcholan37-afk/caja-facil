@@ -1,0 +1,85 @@
+{
+ "c": {
+  "cfg.logo": "don-lucho",
+  "cfg.vits": [
+   {
+    "h": "2026-12-30",
+    "bg": "#D2122A",
+    "id": "vsorteo1230",
+    "on": true,
+    "ts": 1798313712897,
+    "tx": 0,
+    "ty": 0,
+    "bar": "Sorteo",
+    "fit": "contain",
+    "img": "img/vitrina/sorteo-canastas-logo.webp",
+    "txt": [],
+    "kind": "img",
+    "zoom": 100
+   },
+   {
+    "h": "",
+    "id": "vmvkbfbbq567",
+    "on": false,
+    "st": "navidad",
+    "pid": "mvka9qrdf4em",
+    "sub": "",
+    "tpl": "oferta",
+    "kind": "tpl",
+    "tone": 0,
+    "price": 0.5,
+    "promo": "",
+    "title": ""
+   },
+   {
+    "h": "",
+    "id": "vmvkcxyvt70",
+    "on": false,
+    "st": "clasico",
+    "pid": "mvka9qrdk9fy",
+    "sub": "",
+    "tpl": "oferta",
+    "kind": "tpl",
+    "tone": 0,
+    "price": 4,
+    "promo": "",
+    "title": ""
+   },
+   {
+    "h": "",
+    "bg": "#FFE500",
+    "id": "vhuevo1206",
+    "on": true,
+    "ts": 1798313712898,
+    "tx": 0,
+    "ty": 0,
+    "fit": "contain",
+    "img": "img/vitrina/huevos-oferta-logo.webp",
+    "txt": [],
+    "kind": "img",
+    "zoom": 100
+   },
+   {
+    "h": "",
+    "bg": "#FFFFFF",
+    "id": "vpalta1212",
+    "on": true,
+    "ts": 1798313712899,
+    "tx": 0,
+    "ty": 0,
+    "fit": "contain",
+    "img": "img/vitrina/palta-oferta-logo.webp",
+    "txt": [],
+    "kind": "img",
+    "zoom": 100
+   }
+  ]
+ },
+ "log": [
+  {
+   "u": "David",
+   "a": "Logo y vitrina",
+   "x": "Logo nuevo de Don Lucho en la caja, afiche del sorteo del miércoles 30 y ofertas del huevo y la palta con el logo"
+  }
+ ]
+}
