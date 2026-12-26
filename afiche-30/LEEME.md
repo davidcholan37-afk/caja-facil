@@ -12,3 +12,15 @@ Todo está hecho desde cero en 3D, sin fotos ni marcas de nadie. Orden para volv
 
 `fin/peru.jpg` es la foto final con la canasta peruana y `fin/toda.jpg` la de antes: para cambiar solo los textos de abajo no hace falta volver a dibujarla.
 Las letras del título salen de `rotulo.py` (mismo estilo del logo) y `letras3.py` (cantos limpios).
+
+## Canasta con los productos de verdad (carpeta `marcas/`)
+
+Las fotos de los productos las mandó David (17, el 26 dic 2026) y no están aquí: hay que ponerlas en `fo/<nombre>.png` ya derechas (los nombres están en `CM` de `recortes.py`). `n4` va al lado de `n3` (la carpeta de arriba) porque usa sus formas y su trazador.
+
+1. `python3 nitida.py fo/X.png upscayl-standard-4x` para las fotos chicas (modelos de https://github.com/upscayl/upscayl, clonado en `/home/claude/upscayl/upscayl`) y `python3 fiel.py tallarin arroz fannyt fannyf atun avena aceite soda sol`.
+2. Las de la tienda: `luz.py`; la lata `gloria.py` y `gloria2.py`; `harina.py`; el panetón `caja_pan.py`.
+3. `python3 recortes.py` deja todo en `pr/`.
+4. Prueba: `python3 canasta4.py .42 14 p.png`. Final: `LETRAS=1 python3 canasta4.py 1 64 final_abajo.png 0,1080,2480,1680` (7 min), `junta.py`, `arma.py fin/marcas.png final`, `saca.js final`, `arma.py fin/marcas.jpg finalpdf`, `pdf.js`; la vitrina con `arma_vit.py fin/marcas.png` y `saca_v.js`.
+5. Foto del ticket: `python3 tick4.py 2420 64 fin/ticket.png` (2 min).
+
+`marcas/fin/marcas.jpg` es la foto final del afiche y `marcas/fin/ticket.jpg` la del ticket: para cambiar solo textos no hace falta volver a dibujar.

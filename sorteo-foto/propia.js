@@ -1,0 +1,13 @@
+// la foto del premio propia de una tienda: quién la usa, y qué pasa si no baja
+const {open,SEED}=require('/home/claude/work/ncr/cj.js');let mal=0;const ok=(c,t,x='')=>{if(!c)mal++;console.log((c?'bien ':'MAL  ')+t,x)};
+(async()=>{const o=await open({w:1024,h:768,now:'2026-12-26T18:00:00-05:00',seed:SEED+`;DB.cfg.helada=null;Object.assign(DB.cfg.sorteo,{on:true,id:'demo',pap:true,clv:'demo-demo-demo-1',t:'Sorteo de canastas',pr:'Una canasta y más sorpresas',hasta:'2026-12-30',hora:'17:00',imp:0});`}),{p,ev}=o;await p.waitForTimeout(500);
+ok(await ev(`sorFotoU()`)==='img/sorteo/canasta-peru.jpg','sin logo propio: la canasta sin marcas');
+for(const v of [`'__proto__'`,`'otra'`,`5`,`null`,`{}`]) ok(await ev(`DB.cfg.logo=${v};sorFotoU()`)==='img/sorteo/canasta-peru.jpg','logo raro '+v+': la de siempre');
+ok(await ev(`DB.cfg.logo='don-lucho';sorFotoU()`)==='img/logos/don-lucho/sorteo.jpg','Don Lucho: la suya');
+ok(await ev(`(async()=>{const i=new Image();i.src=sorFotoU();await i.decode();return i.naturalWidth+'x'+i.naturalHeight})()`)==='2420x780','existe y mide lo justo');
+await ev(`window.__pr=0;window.print=()=>{window.__pr++};ui.tab='aj';ui.atab='cobros';ui.done=null;render();1`);await p.waitForTimeout(300);
+ok(await ev(`document.querySelectorAll('#sorcard image[href="img/logos/don-lucho/sorteo.jpg"]').length`)>0,'el ejemplo de Ajustes la muestra');
+await p.route('**/img/logos/don-lucho/sorteo.jpg*',r=>r.abort());await ev(`window.__I=window.Image;window.Image=function(){const i=new window.__I();const s=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');Object.defineProperty(i,'src',{set(v){s.set.call(i,v+'?roto=1')}});return i};1`);
+await p.click('[data-a=sorhojas]');await p.waitForTimeout(150);await p.fill('#sohn','1');await p.press('#sohn','Enter');await p.waitForTimeout(700);ok(await ev(`window.__pr===0&&!(+DB.cfg.sorteo.imp)`),'si no baja, no imprime ni da los números por impresos',await ev(`(document.querySelector('.toast,#toast')||{}).textContent||''`));
+await p.unroute('**/img/logos/don-lucho/sorteo.jpg*');await ev(`window.Image=window.__I;1`);if(!await p.$('#sohn')){await p.click('[data-a=sorhojas]');await p.waitForTimeout(150);}await p.fill('#sohn','1');await p.press('#sohn','Enter');await p.waitForFunction(()=>window.__pr===1,null,{timeout:20000});ok(await p.evaluate(()=>document.querySelectorAll('#print image[href="img/logos/don-lucho/sorteo.jpg"]').length)===1,'en la hoja sale su foto');
+console.log('errores',p.errs.length,p.errs.slice(0,2),'MAL',mal);await o.b.close();})().catch(e=>{console.log('EXC',e.message.slice(0,500));process.exit(1)});
