@@ -113,7 +113,7 @@ function sorUno(num, doc, ej, c = sorC()) {
     ${c.pr ? `<div class="so-p">${esc(c.pr)}</div>` : ""}
     <div class="so-f">${esc(sorCuando(c))}</div>
     ${num > 0 || ej ? `<div class="so-c"><small>Clave</small>${ej ? "•••-•••" : sorClave(+num)}</div>` : ""}
-    <div class="so-s">Recoge el premio con esta parte y tu DNI. Un premio por persona.</div>
+    <div class="so-s">Si ganas, trae esta parte y tu DNI.</div>
     <div class="so-x"><span>corta aquí</span></div>
     <div class="so-a"><b>Para el ánfora</b><b>N.º ${num}</b></div>
     <div class="so-l">Nombre</div><div class="so-l">DNI</div><div class="so-l">Celular</div>
@@ -216,7 +216,7 @@ function sorBase(k, c = sorC()) { // «k» = v en pantalla, p en papel: al impri
       <rect x="18" y="85" width="84" height="84" fill="#fff"/><image href="img/sorteo/canasta.png" x="18.5" y="85.5" width="83" height="83"/><path d="M18 85h84v84H18z" fill="none" stroke="#6B3E12" stroke-width="1.2"/>
       <g fill="#1A1F36" style="font-stretch:88%" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke"><text x="17" y="${dos ? 195 : c.pr ? 202.5 : 212}" font-size="${sorCabe(cu, dos ? 28 : 38, 412, .9, 750)}" font-weight="750">${esc(cu)}</text>${pre.map((x, i) => `<text x="18" y="${dos ? 214 + i * 18.5 : 229}" font-size="${pp}" font-weight="700">${esc(x)}</text>`).join("")}</g>
       <path d="M2 238h430v42H2zM540 78h398v248H610V153h-74z" fill="#fff"/><circle cx="520" cy="233" r="88" fill="#fff"/>
-      <g stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke"><text x="236" y="301.5" font-size="20" font-weight="800" fill="#C1121F" style="font-stretch:92%">Un premio por persona</text><text x="236" y="321" font-size="17.5" font-weight="700" fill="#1A1F36" style="font-stretch:92%">Recoge con esta parte y tu DNI</text></g>
+      <g stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke"><g font-size="22" font-weight="750" fill="#1A1F36" style="font-stretch:92%"><text x="236" y="299">Si ganas, trae</text><text x="236" y="321.5">esta parte y tu DNI</text></g></g>
       <g transform="translate(520 233)"><text font-size="10.6" font-weight="700" fill="#4A4F63" class="sfm"><textPath href="#soraro${k}" textLength="466">FIRMA O SELLO DE LA TIENDA AQUÍ · FIRMA O SELLO DE LA TIENDA AQUÍ · </textPath></text></g>
       <g font-size="17.5" font-weight="650" fill="#1A1F36"><text x="548" y="126.5">Nombre</text><text x="630" y="179.5">DNI</text><text x="630" y="232.5">Celular</text></g>
       <text x="936" y="296" font-size="17" font-weight="800" fill="#C1121F" text-anchor="end">Copias no valen</text>
