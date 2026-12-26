@@ -202,13 +202,15 @@ function sorBase(k, c = sorC()) { // «k» = v en pantalla, p en papel: al impri
   for (let i = 0; i < 8; i++) faja.push(raya(10, 950, 13, (x) => 42 + (6 + i * 2.7) * Math.sin(x / 18 + i * .42)));
   const m = TB_KIND.exec(String(DB.biz.name).trim()), tipo = m ? m[1].toUpperCase() : "", nom = m ? m[2] : String(DB.biz.name).trim(), np = sorCabe(nom, m ? 33 : 37, 214, .94, 900), an = sorMide(nom, `900 ${np}px Archivo, Arial`) * .94;
   const [tit, tp] = sorDos((c.t || "Sorteo").toUpperCase(), 34, 494 - 92 - an, .84, 850, 25, 24.5), cu = sorCuando(c).replace(/(\/\d\d)\/\d{4}/, "$1"), [pre, pp] = sorDos(c.pr || "", 26, 412, .9, 800, 21, 19), dos = pre.length > 1;
+  // La tienda con logo propio (`LOGOS` en 10-ui) lo lleva en una placa blanca; las demás, la canasta y el nombre en amarillo.
+  const let_ = logoDe("papel") ? `<path d="M18 15h180v54H18z" fill="#fff"/><path d="M18.8 15.8h178.4v52.4H18.8z" fill="none" stroke="#CE0C20" stroke-width="1.6"/><image href="${lgUrl("papel")}" x="24.5" y="17.6" width="${(48.8 * 3.306).toFixed(1)}" height="48.8"/>` : `<g transform="translate(25 21) scale(1.74)" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round"><path d="M7.2 9.5 10.6 4M16.8 9.5 13.4 4"/><path d="M2.5 9.2h19l-2.2 10.2a1.6 1.6 0 0 1-1.6 1.3H6.3a1.6 1.6 0 0 1-1.6-1.3z" fill="#fff" stroke="none"/></g>
+      ${tipo ? `<text x="75" y="33.5" font-size="12.5" font-weight="700" fill="#fff" letter-spacing="1.1">${esc(tipo)}</text>` : ""}<text x="74" y="${m ? (np > 22 ? 61 : 55) : 54}" font-size="${np}" font-weight="900" fill="#FFE500" transform="skewX(-10) translate(${m ? 11 : 9.5} 0)" style="font-stretch:94%">${esc(nom)}</text>`;
   return `<svg class="sfd" width="0" height="0" aria-hidden="true"><defs>
     <linearGradient id="soriris${k}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="954" y2="0"><stop offset="0" stop-color="#C1121F"/><stop offset=".3" stop-color="#C08A12"/><stop offset=".62" stop-color="#0B6E3A"/><stop offset="1" stop-color="#C08A12"/></linearGradient>
     <clipPath id="sorfaja${k}"><path d="M18 15h484v54H18zM538 15h398v54H538z"/></clipPath><path id="soraro${k}" d="M0 75.5a75.5 75.5 0 1 1 .1 0"/></defs>
     <symbol id="sorbase${k}" viewBox="0 0 954 333"><rect width="954" height="333" fill="#fff"/><path d="${ondas.join("")}" fill="none" stroke="url(#soriris${k})" stroke-width=".7"/>
       <path d="M18 15h484v54H18zM538 15h398v54H538z" fill="#CE0C20"/><path d="${faja.join("")}" clip-path="url(#sorfaja${k})" fill="none" stroke="#9E0014" stroke-width="1"/><path d="M18 69h484v7H18zM538 69h398v7H538z" fill="#FFDD00"/>
-      <g transform="translate(25 21) scale(1.74)" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round"><path d="M7.2 9.5 10.6 4M16.8 9.5 13.4 4"/><path d="M2.5 9.2h19l-2.2 10.2a1.6 1.6 0 0 1-1.6 1.3H6.3a1.6 1.6 0 0 1-1.6-1.3z" fill="#fff" stroke="none"/></g>
-      ${tipo ? `<text x="75" y="33.5" font-size="12.5" font-weight="700" fill="#fff" letter-spacing="1.1">${esc(tipo)}</text>` : ""}<text x="74" y="${m ? (np > 22 ? 61 : 55) : 54}" font-size="${np}" font-weight="900" fill="#FFE500" transform="skewX(-10) translate(${m ? 11 : 9.5} 0)" style="font-stretch:94%">${esc(nom)}</text>
+      ${let_}
       <g font-size="${tp}" font-weight="850" fill="#fff" text-anchor="end" style="font-stretch:80%">${tit.map((x, i) => `<text x="492" y="${(42 + tp * .35 + (tit.length > 1 ? (i - .5) * tp * 1.02 : 0)).toFixed(1)}">${esc(x)}</text>`).join("")}</g>
       <g font-size="22" font-weight="850" fill="#fff" style="font-stretch:80%"><text x="550" y="39.5">PARA EL</text><text x="550" y="61">ÁNFORA</text></g>
       <g transform="translate(520 43) scale(.72)" fill="none" stroke="#1A1F36" stroke-width="3"><circle cx="-8" cy="-16" r="6"/><circle cx="8" cy="-16" r="6"/><path d="M-5-11 7 20M5-11-7 20"/></g>
@@ -252,9 +254,18 @@ function sorHojas(de, hojas, muestra) {
 }
 const sorLetras = () => Promise.all(['900 20px Archivo', '700 20px "Caja Mono"'].map((f) => document.fonts.load(f).catch(() => [])));
 // La hoja va echada y sin márgenes; y no se imprime hasta que el dibujo de la canasta llegó.
+// Lo mismo con el logo de la tienda, si tiene: se espera a que baje; si no llega (8 s), el ticket sale con el nombre de siempre.
+const lgEspera = (parte) => new Promise((ok) => {
+  const t0 = Date.now();
+  (function ver() {
+    const L = logoDe(parte); if (L) { const i = new Image(); i.src = lgUrl(LG_F[parte][0]); return void i.decode().then(ok, ok); }
+    if (lgSt[parte + "-" + DB.cfg.logo] !== "baja" || Date.now() - t0 > 8000) return ok();
+    setTimeout(ver, 60);
+  })();
+});
 function sorImprime(de, hojas, muestra) {
   const im = new Image(); im.src = "img/sorteo/canasta.png"; // el dibujo y las letras tienen que estar antes: al imprimir ya no se espera nada
-  return Promise.all([im.decode(), sorLetras()]).then(() => { printHtml("<style>@page{size:297mm 210mm;margin:0}</style>" + sorHojas(de, hojas, muestra), "fotos"); return true; }, () => toast("No llegó el dibujo del ticket. Conéctate a internet y vuelve a imprimir", true));
+  return Promise.all([im.decode(), sorLetras(), lgEspera("papel")]).then(() => { printHtml("<style>@page{size:297mm 210mm;margin:0}</style>" + sorHojas(de, hojas, muestra), "fotos"); return true; }, () => toast("No llegó el dibujo del ticket. Conéctate a internet y vuelve a imprimir", true));
 }
 // Un número que ya se entregó en una venta no se vuelve a imprimir: así nadie de adentro saca otra vez el ticket que ganó. Solo se
 // puede con los que se dieron cuando el bloque ya se había acabado (más allá de `imp`), menos los que salieron por la ticketera.
