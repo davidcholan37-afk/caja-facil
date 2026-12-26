@@ -4,6 +4,6 @@ const {open,SEED}=require('/home/claude/work/ncr/cj.js'),fs=require('fs');const 
 await ev(`window.__pr=0;window.print=()=>{window.__pr++};ui.tab='aj';ui.atab='cobros';ui.done=null;render();1`);await p.waitForTimeout(200);await p.click('[data-a=sorhojas]');await p.waitForTimeout(150);await p.fill('#sohn',H);await p.press('#sohn','Enter');await p.waitForFunction(()=>window.__pr===1,null,{timeout:60000});
 const r=await ev(`(()=>{const n=+DB.cfg.sorteo.imp;return {tienda:DB.biz.name,clv:DB.cfg.sorteo.clv,imp:n,t:Array.from({length:n},(_,i)=>[sorN4(i+1),sorClave(i+1),sorControl(i+1)])}})()`);
 if(r.tienda!==J.tienda||r.clv!==J.clv||r.imp!==J.imp||JSON.stringify(r.t)!==JSON.stringify(J.t)){console.log('NO COINCIDE con la lista: no se guarda');await o.b.close();process.exit(1);}
-const tx=await p.evaluate(()=>document.querySelector('#print').textContent);console.log('dice «por persona»:',/por persona/i.test(tx),'· dice «Si ganas»:',(tx.match(/Si ganas/g)||[]).length);
+const tx=await p.evaluate(()=>document.querySelector('#print').textContent);console.log('dice «por persona»:',/por persona/i.test(tx),'· dice «trae»:',/\btrae\b/i.test(tx),'· renglones para DNI:',(tx.match(/DNI/g)||[]).length);
 await p.pdf({path:D+'nuevo.pdf',preferCSSPageSize:true,printBackground:false,timeout:180000});fs.renameSync(D+'nuevo.pdf',D+'tickets.pdf');
 console.log('tickets',r.imp,'iguales a la lista: sí · hojas',H,'· errores',p.errs.length);await o.b.close();})().catch(e=>{console.log('EXC',e.message.slice(0,500));process.exit(1)});

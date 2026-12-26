@@ -3,7 +3,7 @@ import json,sys
 t=json.load(open('/home/claude/work/afs/trazos.json'))
 G='/usr/share/fonts/truetype/google-fonts/'
 W,H=1240,1525.6
-Y1,Y2,Y3=1041,1180,1344      # fecha, compra y franja
+Y1,Y2,Y3=1041,1160,1344      # fecha, compra y franja
 html=f'''<!doctype html><html lang="es"><meta charset="utf-8"><title>Afiche del sorteo · vitrina</title><style>
 @font-face{{font-family:Mo;src:url("file://{G}ofl/montserrat/Montserrat[wght].ttf");font-weight:100 900}}
 @font-face{{font-family:Mo;font-style:italic;src:url("file://{G}ofl/montserrat/Montserrat-Italic[wght].ttf");font-weight:100 900}}
@@ -25,11 +25,12 @@ svg{{position:absolute;left:0;top:0;display:block}}text{{font-family:Mo}}
 <g id="cin2" font-weight="900" font-style="italic" style="font-feature-settings:'case' 1"><text id="sor" x="0" y="0" font-size="86"><tspan fill="#fff" letter-spacing="5">¡</tspan><tspan fill="#fff">Y </tspan><tspan fill="#FFE500">MÁS</tspan><tspan fill="#fff"> SORPRESAS!</tspan></text></g>
 <g id="fecha"><rect x="0" y="{Y1}" width="{W}" height="{Y2-Y1}" fill="#FFE500"/>
  <g id="dia2"><text id="dia" style="font-family:An" font-size="80" fill="#A50014" letter-spacing="1.5" x="0" y="0">MARTES 29 DE DICIEMBRE</text></g>
- <rect x="853" y="{Y1+27}" width="6" height="{Y2-Y1-54}" fill="#A50014"/>
+ <rect x="853" y="{Y1+20}" width="6" height="{Y2-Y1-40}" fill="#A50014"/>
  <g id="hor"><text id="ho" style="font-family:An" font-size="80" fill="#A50014" letter-spacing="1.5" x="0" y="0">5:00 P. M.</text></g></g>
 <g id="como"><rect x="0" y="{Y2}" width="{W}" height="{Y3-Y2}" fill="#fff"/>
- <text id="cta" x="620" y="{Y2+82}" text-anchor="middle" font-size="77" font-weight="900" fill="#D0021B" letter-spacing="-1.6">Compra y pide aquí tu ticket</text>
- <text id="chi" x="620" y="{Y2+136}" text-anchor="middle" font-size="35" font-weight="700" fill="#2a0a0c" letter-spacing="-.2">Tickets limitados. Un premio por persona. Imagen referencial.</text></g>
+ <text id="cta" x="620" y="{Y2+73}" text-anchor="middle" font-size="77" font-weight="900" fill="#D0021B" letter-spacing="-1.6">Compra y pide aquí tu ticket</text>
+ <text id="chi" x="620" y="{Y2+127}" text-anchor="middle" font-size="45" font-weight="800" fill="#2a0a0c" letter-spacing="-.5">Cada persona puede ganar una sola vez.</text>
+ <text id="chx" x="620" y="{Y2+166}" text-anchor="middle" font-size="31" font-weight="650" fill="#2a0a0c">Tickets limitados. Imagen referencial.</text></g>
 <g id="franja"><rect x="0" y="{Y3}" width="{W}" height="{H-Y3}" fill="#E2001A"/><rect x="0" y="{Y3}" width="{W}" height="9" fill="#FFE500"/>
  <path d="{t['logo']}" fill="#fff" fill-rule="evenodd" transform="translate(46 {Y3+38}) scale(1.13) translate(-294 -8)"/>
  <text x="203" y="{Y3+61}" font-size="35" font-weight="800" font-style="italic" fill="#fff" letter-spacing="2.4">MINIMARKET</text>
@@ -47,8 +48,8 @@ document.fonts.load('900 italic 80px Mo').then(()=>Promise.all([document.fonts.l
  o.can=caja('cn','can',112,424,1012,190,'N');
  $('gorro').setAttribute('transform','translate(944 163) scale(.93)');
  o.sor=caja('sor','cin2',164,1015.5,912,53,'N');
- o.dia=caja('dia','dia2',36,{Y2-29.5},790,80,'N');o.hor=caja('ho','hor',886,{Y2-29.5},318,80,'5');
- for(const i of ['cta','chi','dl'])o[i]=Math.round($(i).getBBox().width);
+ o.dia=caja('dia','dia2',36,{Y2-19.5},790,80,'N');o.hor=caja('ho','hor',886,{Y2-19.5},318,80,'5');
+ for(const i of ['cta','chi','chx','dl'])o[i]=Math.round($(i).getBBox().width);
  window.LISTO=o}});
 </script></body></html>'''
 open('/home/claude/work/afs/vit/afiche_v.html','w').write(html)
