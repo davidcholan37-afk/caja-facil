@@ -3,7 +3,7 @@ import sys,os
 sys.path[:0]=['/home/claude/work/logo/v3'];os.chdir('/home/claude/work/logo/v3')
 from marca3d import marca,dib,VD,RO
 logo=dib(marca(7,'bolsa7'),0,ex='style="display:block;width:100%;height:auto"')
-os.chdir('/home/claude/work/afs/n2');foto=sys.argv[1]
+os.chdir('/home/claude/work/afs/n3');foto=sys.argv[1]
 G='/home/claude/work/logo/gf/ofl/';k=900/2480;y0=34;hf=(2640-y0)*k
 css=f'''@font-face{{font-family:Arc;src:url('file://{G}archivo/Archivo[wdth,wght].ttf');font-weight:100 900;font-stretch:62% 125%}}@font-face{{font-family:Fg;src:url('file://{G}figtree/Figtree[wght].ttf');font-weight:300 900}}*{{margin:0;box-sizing:border-box}}body{{background:#fff}}#h{{position:relative;width:900px;height:1107px;overflow:hidden;background:#fff;font-family:Fg}}'''
 h=f'''<!doctype html><meta charset=utf8><style>{css}</style><div id=h><img src="{foto}" style="position:absolute;left:0;top:{-y0*k:.1f}px;width:900px;display:block">

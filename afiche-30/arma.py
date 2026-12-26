@@ -4,7 +4,7 @@ sys.path[:0]=['/home/claude/work/logo/v3']
 import os; os.chdir('/home/claude/work/logo/v3')
 from marca3d import marca,dib,VD,RO
 logo=dib(marca(7,'bolsa7'),0,ex='style="display:block;width:100%;height:auto"')
-os.chdir('/home/claude/work/afs/n2')
+os.chdir('/home/claude/work/afs/n3')
 foto=sys.argv[1];sal=sys.argv[2]
 im=cv2.imread(foto);H1=int(round(im.shape[0]*2480/im.shape[1]))
 G='/home/claude/work/logo/gf/ofl/'

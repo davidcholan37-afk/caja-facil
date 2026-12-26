@@ -1,4 +1,4 @@
-from canastaza import *
+from peru import *
 from letras3 import letra3
 from rotulo import renglon,S as SR
 import sys,os
@@ -28,10 +28,10 @@ def armar():
     g,h2=letrero_('UNA CANASTA!',(61,21.5,18.2,4.6),140,2200,334+hg+52,-20,1.7,('caraoro',(1.0,.435,.003)),('cantooro',(.80,.27,.002)),red=5);q.append(g)
     g,h0=letrero_('GRAN SORTEO',(66,20.5,17.5,8.5),500,1480,84,-20,1.0,('caraletra',(.90,.90,.89)),('cantoletra',(.78,.78,.78)),red=5,esp=32);q.append(g);print('alturas',hg,h2,h0)
     B=canasta_llena();
-    for p in B: p.mueve(None,(-3.8,0,0))
-    q+=B;q.append(regalo(9.5,8.2,8.5,(.012,.17,.055),(.93,.55,.05),1).mueve(rot('y',22),(-19.6,0,-9)));q.append(regalo(6.4,5.2,6.4,(.86,.85,.82),(.60,.012,.022),2).mueve(rot('y',-18),(-19.3,0,4.0)))
+    for p in B: p.mueve(None,(-5.2,0,0))
+    q+=B;q.append(regalo(9.5,8.2,8.5,(.012,.17,.055),(.93,.55,.05),1).mueve(rot('y',22),(-21.4,0,-9)));q.append(regalo(6.4,5.2,6.4,(.86,.85,.82),(.60,.012,.022),2).mueve(rot('y',-18),(-21.7,0,8.2)))
     x,y,u=al_mundo(2094,1492,-18.4);r=186*u;q.append(disco(r).mueve(rot('z',7),(x,y,-20)))
-    q.append(cartel().mueve(rot('x',-4)@rot('y',-9),(14.85,0,9.6)))
+    q.append(cartel().mueve(rot('x',-4)@rot('y',-9),(15.35,0,9.6),.965))
     return q
 def disco(r,g=1.5):
     """sticker redondo pegado a la pared"""
