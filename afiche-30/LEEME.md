@@ -24,3 +24,5 @@ Las fotos de los productos las mandó David (17, el 26 dic 2026) y no están aqu
 5. Foto del ticket: `python3 tick4.py 2420 64 fin/ticket.png` (2 min).
 
 `marcas/fin/marcas.jpg` es la foto final del afiche y `marcas/fin/ticket.jpg` la del ticket: para cambiar solo textos no hace falta volver a dibujar.
+
+**PDF para imprimir desde el celular (Canon PRINT):** no usar `pdf.js`. La app de Canon pinta de NEGRO el degradado transparente de abajo. Se arma con `arma_pan.py fin/marcas_bond.jpg plano_bond`, `saca.js plano_bond 2` y se guarda como PDF de una sola imagen opaca (600 ppp, PIL).
