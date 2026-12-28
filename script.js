@@ -2913,8 +2913,10 @@ function vitBarHtml(v) {
   let h = ""; if (v.h) { const d = pk(v.h); h = `hasta el ${PV_DOW[d.getDay()].slice(0, 3)} ${dmy(v.h).slice(0, 5)}`; }
   return `<b>${esc(t)}</b>${h ? `<em>${h}</em>` : ""}`;
 }
+const vitIds = (L) => L.map((v) => v.id).join();
+let vitPint = ""; // las que están armadas en la pantalla
 function vitSlidesHtml() {
-  const L = vitLoop(); if (!L.length) return "";
+  const L = vitLoop(); vitPint = vitIds(L); if (!L.length) return "";
   const cur = (ui.vsi || 0) % L.length;
   // Solo se dibuja el afiche que se ve; los demás se dibujan cuando les toca (vitTurn): rápido aunque haya 12.
   return `<div class="vit-home custom vslides"><div class="vsbar">${vitBarHtml(L[cur])}</div>${L.map((v, i) => `<div class="vsl${i === cur ? " on" : ""}">${i === cur ? vitSlideHtml(v) : ""}</div>`).join("")}${L.length > 1 ? `<div class="vdots" aria-hidden="true">${L.map((v, i) => `<i class="${i === cur ? "on" : ""}"></i>`).join("")}</div>` : ""}</div>`;
@@ -2923,8 +2925,10 @@ function vitSlidesHtml() {
 function vitTurn() {
   const box = document.querySelector("#grid .vslides");
   if (box && !document.hidden) {
-    const sl = box.querySelectorAll(".vsl");
-    if (sl.length > 1) { const L = vitLoop(), n = ((ui.vsi || 0) + 1) % sl.length; ui.vsi = n; if (!sl[n].firstChild) { const v = L[n]; if (v) sl[n].innerHTML = vitSlideHtml(v); } sl.forEach((e, i) => e.classList.toggle("on", i === n)); box.querySelectorAll(".vdots i").forEach((e, i) => e.classList.toggle("on", i === n)); const bar = box.querySelector(".vsbar"), v = L[n]; if (bar && v) bar.innerHTML = vitBarHtml(v); }
+    const sl = box.querySelectorAll(".vsl"), L = vitLoop();
+    // Si un afiche venció con la caja abierta, se arma de nuevo: con uno solo no hay turno que lo note (Codex, PR #27).
+    if (vitIds(L) !== vitPint) paintGrid();
+    else if (sl.length > 1) { const n = ((ui.vsi || 0) + 1) % sl.length; ui.vsi = n; if (!sl[n].firstChild) { const v = L[n]; if (v) sl[n].innerHTML = vitSlideHtml(v); } sl.forEach((e, i) => e.classList.toggle("on", i === n)); box.querySelectorAll(".vdots i").forEach((e, i) => e.classList.toggle("on", i === n)); const bar = box.querySelector(".vsbar"), v = L[n]; if (bar && v) bar.innerHTML = vitBarHtml(v); }
   }
   setTimeout(vitTurn, Math.max(3, +DB.cfg.vitRot || 8) * 1000);
 }
