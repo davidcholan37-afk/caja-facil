@@ -2693,6 +2693,9 @@ const VIT_MAX = 12, VIT_MAX_IMG = 6;
 const vitId = () => "v" + Date.now().toString(36) + Math.floor(Math.random() * 999);
 function vitList() {
   if (!Array.isArray(DB.cfg.vits)) { const v = DB.cfg.vit; DB.cfg.vits = v && v.img ? [Object.assign({ id: vitId(), on: true, kind: "img" }, v)] : []; delete DB.cfg.vit; }
+  // `pausa`: apagada solo para que una caja con la versión anterior (que no entiende `solo`) ya no la muestre. Aquí se
+  // prende: mientras tanto la tapa el `solo` y, cuando este vence, vuelve a salir.
+  DB.cfg.vits.forEach((v) => { if (v.pausa) { v.on = true; delete v.pausa; } });
   return DB.cfg.vits;
 }
 const vitSel = () => vitList().find((x) => x.id === ui.vsl) || null;
@@ -2730,19 +2733,19 @@ function vitTxRow(t) {
 }
 function vitEditor() {
   const L = vitList(); if (ui.vsl && !vitSel()) ui.vsl = null;
-  const v = vitSel(), rot = +DB.cfg.vitRot || 8;
+  const v = vitSel(), rot = +DB.cfg.vitRot || 8, so = vitSolo()[0];
   return `<div class="card vted" style="margin-top:14px"><h2>Vitrina</h2>
     <p class="muted" style="margin-bottom:10px">Pon varias imágenes o diseños con tus productos: se turnan solos en la pantalla de venta mientras no estés buscando, y entre una y otra salen las fotos de la tienda. También puedes pedírselos a Luis: «haz una oferta de Inca Kola a 2.90».</p>
     ${L.length ? `<div class="vsths">${L.map((x, k) => vitThumb(x, k, L.length)).join("")}</div>` : `<p class="muted sm" style="margin-bottom:10px">Aún no hay vitrinas: se ve el mosaico de fotos.</p>`}
-    <div class="row wrap vtnew"><label class="btn sm">+ Subir imagen o PDF<input type="file" accept="image/*,application/pdf,.pdf" data-in="vitfile" hidden></label><button class="btn sec sm" data-a="vtpnew">+ Diseño con un producto</button><button class="btn sec sm" data-a="vianew">+ Dibujar con IA</button>
+    ${so ? `<p class="muted sm" style="margin-bottom:10px">Ahora sale sola la vitrina ${L.indexOf(so) + 1}${so.bar ? ` («${esc(so.bar)}»)` : ""}${so.h ? ` hasta el ${dmy(so.h).slice(0, 5)}` : ""}. Las demás y las fotos esperan; si quieres que vuelvan antes, ocúltala.</p>` : ""}<div class="row wrap vtnew"><label class="btn sm">+ Subir imagen o PDF<input type="file" accept="image/*,application/pdf,.pdf" data-in="vitfile" hidden></label><button class="btn sec sm" data-a="vtpnew">+ Diseño con un producto</button><button class="btn sec sm" data-a="vianew">+ Dibujar con IA</button>
       ${L.length ? `<label class="vtmini vtrot"><span>Cambiar cada</span><select class="inp" data-vrot="1">${[5, 8, 12, 20, 30].map((n) => `<option value="${n}"${n === rot ? " selected" : ""}>${n} segundos</option>`).join("")}</select></label>` : ""}</div>
     ${v ? (v.kind === "tpl" ? vitTplForm(v) : vitImgForm(v)) : L.length ? `<p class="muted sm" style="margin-top:12px">Toca una vitrina para editarla.</p>` : ""}</div>`;
 }
 function vitThumb(v, i, n) {
-  const on = v.on !== false, venc = !!(v.h && v.h < dkey());
-  return `<div class="vsth${v.id === ui.vsl ? " sel" : ""}${!on || venc ? " off" : ""}">
+  const on = v.on !== false, venc = !!(v.h && v.h < dkey()), so = vitSolo(), tapa = so.length > 0 && !so.includes(v);
+  return `<div class="vsth${v.id === ui.vsl ? " sel" : ""}${!on || venc || tapa ? " off" : ""}">
     <button class="vsth-p" data-a="vsel" data-id="${v.id}" aria-label="Editar vitrina ${i + 1}"><span class="vsth-box">${vitSlideHtml(v, true)}</span></button>
-    <div class="vsth-b"><span class="vsth-n">${i + 1}. ${esc(vitName(v))}${venc ? " · ya venció" : !on ? " · oculta" : ""}</span>
+    <div class="vsth-b"><span class="vsth-n">${i + 1}. ${esc(vitName(v))}${venc ? " · ya venció" : !on ? " · oculta" : tapa ? " · en espera" : so.length ? " · sale sola" : ""}</span>
       <span class="vsth-k"><button class="ib" data-a="vson" data-id="${v.id}">${on ? "Ocultar" : "Mostrar"}</button><button class="ib" data-a="vsmove" data-id="${v.id}" data-d="-1"${i ? "" : " disabled"} aria-label="Mover antes">↑</button><button class="ib" data-a="vsmove" data-id="${v.id}" data-d="1"${i < n - 1 ? "" : " disabled"} aria-label="Mover después">↓</button></span></div></div>`;
 }
 const vitName = (v) => v.kind === "tpl" ? (VIT_TPL_N[v.tpl] || "Diseño") + (v.pid && prod(v.pid) ? " · " + prod(v.pid).name : v.title ? " · " + v.title : "") : v.kind === "ia" ? "Dibujo con IA" : "Imagen";
@@ -2897,7 +2900,11 @@ const vitActive = () => { const hoy = dkey(); return vitList().filter((v) => v.o
 // de EE. UU.»): las pantallas de caja de allá turnan las ofertas con contenido de la tienda; aquí, después de los afiches sale
 // una vez el mosaico de fotos del día. Con un solo afiche: afiche, fotos, afiche… El mosaico no se guarda en DB.cfg.vits.
 const VIT_MOS = { id: "_fotos", kind: "fotos" };
-const vitLoop = () => { const L = vitActive(); return L.length ? L.concat(VIT_MOS) : L; };
+// `solo` (David, 27 dic 2026: «que el afiche del sorteo en la vitrina sea el único»): mientras ese afiche esté prendido y sin
+// vencer sale solo él, sin los otros ni las fotos; al vencer u ocultarlo, vuelven los demás. No tiene campo en Ajustes: se
+// manda en `cfg.vits` por la tabla `cambios`, como `bar`.
+const vitSolo = (L) => (L || vitActive()).filter((v) => v.solo);
+const vitLoop = () => { const L = vitActive(), S = vitSolo(L); return S.length ? S : L.length ? L.concat(VIT_MOS) : L; };
 // Barra de arriba de la vitrina en la caja «Kroger» (PC, tema claro; David, 10 dic 2026): qué es y hasta cuándo vale.
 function vitBarHtml(v) {
   if (v.kind === "fotos") return `<b>Bienvenido</b><em>${esc(DB.biz.name || "")}</em>`;
@@ -2906,8 +2913,10 @@ function vitBarHtml(v) {
   let h = ""; if (v.h) { const d = pk(v.h); h = `hasta el ${PV_DOW[d.getDay()].slice(0, 3)} ${dmy(v.h).slice(0, 5)}`; }
   return `<b>${esc(t)}</b>${h ? `<em>${h}</em>` : ""}`;
 }
+const vitIds = (L) => L.map((v) => v.id).join();
+let vitPint = ""; // las que están armadas en la pantalla
 function vitSlidesHtml() {
-  const L = vitLoop(); if (!L.length) return "";
+  const L = vitLoop(); vitPint = vitIds(L); if (!L.length) return "";
   const cur = (ui.vsi || 0) % L.length;
   // Solo se dibuja el afiche que se ve; los demás se dibujan cuando les toca (vitTurn): rápido aunque haya 12.
   return `<div class="vit-home custom vslides"><div class="vsbar">${vitBarHtml(L[cur])}</div>${L.map((v, i) => `<div class="vsl${i === cur ? " on" : ""}">${i === cur ? vitSlideHtml(v) : ""}</div>`).join("")}${L.length > 1 ? `<div class="vdots" aria-hidden="true">${L.map((v, i) => `<i class="${i === cur ? "on" : ""}"></i>`).join("")}</div>` : ""}</div>`;
@@ -2916,8 +2925,10 @@ function vitSlidesHtml() {
 function vitTurn() {
   const box = document.querySelector("#grid .vslides");
   if (box && !document.hidden) {
-    const sl = box.querySelectorAll(".vsl");
-    if (sl.length > 1) { const L = vitLoop(), n = ((ui.vsi || 0) + 1) % sl.length; ui.vsi = n; if (!sl[n].firstChild) { const v = L[n]; if (v) sl[n].innerHTML = vitSlideHtml(v); } sl.forEach((e, i) => e.classList.toggle("on", i === n)); box.querySelectorAll(".vdots i").forEach((e, i) => e.classList.toggle("on", i === n)); const bar = box.querySelector(".vsbar"), v = L[n]; if (bar && v) bar.innerHTML = vitBarHtml(v); }
+    const sl = box.querySelectorAll(".vsl"), L = vitLoop();
+    // Si un afiche venció con la caja abierta, se arma de nuevo: con uno solo no hay turno que lo note (Codex, PR #27).
+    if (vitIds(L) !== vitPint) paintGrid();
+    else if (sl.length > 1) { const n = ((ui.vsi || 0) + 1) % sl.length; ui.vsi = n; if (!sl[n].firstChild) { const v = L[n]; if (v) sl[n].innerHTML = vitSlideHtml(v); } sl.forEach((e, i) => e.classList.toggle("on", i === n)); box.querySelectorAll(".vdots i").forEach((e, i) => e.classList.toggle("on", i === n)); const bar = box.querySelector(".vsbar"), v = L[n]; if (bar && v) bar.innerHTML = vitBarHtml(v); }
   }
   setTimeout(vitTurn, Math.max(3, +DB.cfg.vitRot || 8) * 1000);
 }
@@ -3110,8 +3121,8 @@ act({
       if (pc && ck && ck.checked) { if (can("precios")) { pc.oferta = { p: r2(+v.price), hasta: v.h || "" }; log("Precio de oferta", `${pc.name}: ${money(v.price)}${v.h ? " hasta " + dmy(v.h) : ""} (Luis)`); cobro = ` La caja ya cobra ${pc.name} a ${money(v.price)}${v.h ? ` hasta el ${dmy(v.h).slice(0, 5)}` : ""}.`; } else cobro = " El precio de la caja no lo cambié: tu usuario no tiene permiso de precios."; }
       ui.vsi = vitActive().findIndex((x) => x.id === n.id); save(); log("Vitrina", (v.kind === "ia" ? "Dibujo con IA" : vitName(n)) + " (Luis)");
       if (ui.tab === "venta") paintSale();
-      const otra = DB.cfg.view !== "vit";
-      vitCardDone(c, { t: (otra ? "Listo, ya está guardada. Tu pantalla de venta no está en modo Vitrina; actívalo para verla." : `Listo, ya está en tu vitrina. Se turna con ${vitActive().length > 1 ? "las demás y con " : ""}las fotos de la tienda cada ${+DB.cfg.vitRot || 8} segundos.`) + cobro, o: otra ? { node: vitVerBtn() } : {} });
+      const otra = DB.cfg.view !== "vit", so = vitSolo()[0];
+      vitCardDone(c, { t: (otra ? "Listo, ya está guardada. Tu pantalla de venta no está en modo Vitrina; actívalo para verla." : so ? `Listo, ya está guardada. Ahora la vitrina muestra un solo afiche${so.bar ? ` («${so.bar}»)` : ""}${so.h ? ` hasta el ${dmy(so.h).slice(0, 5)}` : ""}; después sale la tuya.` : `Listo, ya está en tu vitrina. Se turna con ${vitActive().length > 1 ? "las demás y con " : ""}las fotos de la tienda cada ${+DB.cfg.vitRot || 8} segundos.`) + cobro, o: otra ? { node: vitVerBtn() } : {} });
     }, "Cambiar la vitrina");
   },
   vlVer: () => { DB.cfg.view = "vit"; save(); helpClose(); go("venta"); }
