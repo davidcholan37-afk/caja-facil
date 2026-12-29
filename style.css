@@ -5329,7 +5329,7 @@ html.payin:not([data-theme=dark]) body #modal#modal#modal#modal#modal .sheet.pay
 .hjdel{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:4px;background:none;color:var(--m)!important;font-size:14px}
 .hjdel:hover{background:var(--nos);color:var(--no)!important}
 .cjsm{display:grid}
-.cjsm button{display:grid;grid-template-columns:54px minmax(0,1fr) 108px;gap:8px;align-items:center;min-height:34px;padding:0 16px;border:0;border-top:1px solid var(--l2);background:none;text-align:left;font-size:14px}
+.cjsm button{display:grid;grid-template-columns:54px minmax(0,1fr) 128px;gap:8px;align-items:center;min-height:34px;padding:0 16px;border:0;border-top:1px solid var(--l2);background:none;text-align:left;font-size:14px}
 .cjsm button:first-child{border-top:0}
 .cjsm button.on{background:var(--bs)}
 .cjsm button.on span{font-weight:700}
@@ -6277,4 +6277,11 @@ html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#v
 @media (min-width:960px){html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjpd{border-width:0 0 1px 4px;border-radius:0;padding:10px 12px 10px 14px}
 html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjpb .cjb.on{border-color:#0B2F5E!important;background:#134A9A!important;color:#fff!important}
 html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjn.pend{background:var(--sos)!important}
-html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjn.pend b,html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjn.pend span{color:var(--so)!important}}
+html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjn.pend b,html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjn.pend span{color:var(--so)!important}
+html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjn.ok{background:var(--oks)!important}
+html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjn.ok b,html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjn.ok span{color:var(--ok)!important}
+html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjn.short{background:var(--nos)!important}
+html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjn.short b,html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjn.short span{color:var(--no)!important}
+html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjn.over{background:var(--sos)!important}
+html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjn.over b,html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjn.over span{color:var(--so)!important}
+html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjtb.cs .tr > .num{font-size:13px!important;white-space:nowrap}}

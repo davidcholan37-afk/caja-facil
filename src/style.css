@@ -7472,7 +7472,7 @@ html.payin:not([data-theme=dark]) body #modal#modal#modal#modal#modal .sheet.pay
 .hjdel:hover{background:var(--nos);color:var(--no)!important}
 /* la semana */
 .cjsm{display:grid}
-.cjsm button{display:grid;grid-template-columns:54px minmax(0,1fr) 108px;gap:8px;align-items:center;min-height:34px;padding:0 16px;border:0;border-top:1px solid var(--l2);background:none;text-align:left;font-size:14px}
+.cjsm button{display:grid;grid-template-columns:54px minmax(0,1fr) 128px;gap:8px;align-items:center;min-height:34px;padding:0 16px;border:0;border-top:1px solid var(--l2);background:none;text-align:left;font-size:14px}
 .cjsm button:first-child{border-top:0}
 .cjsm button.on{background:var(--bs)}.cjsm button.on span{font-weight:700}
 .cjsm i{position:relative;display:block;height:16px;border-radius:2px;background:linear-gradient(var(--l),var(--l)) 50% 0/1px 100% no-repeat}
@@ -8615,4 +8615,10 @@ html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#
 html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjpb .cjb.on{border-color:#0B2F5E!important;background:#134A9A!important;color:#fff!important}
 html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjn.pend{background:var(--sos)!important}
 html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjn.pend :is(b,span){color:var(--so)!important}
+/* el primer cuadro de un día cerrado vuelve a decir con color si cuadró, faltó o sobró */
+html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjn.ok{background:var(--oks)!important}html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjn.ok :is(b,span){color:var(--ok)!important}
+html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjn.short{background:var(--nos)!important}html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjn.short :is(b,span){color:var(--no)!important}
+html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjn.over{background:var(--sos)!important}html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjn.over :is(b,span){color:var(--so)!important}
+/* montos de miles en «Cajas del día»: en un solo renglón */
+html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjtb.cs .tr > .num{font-size:13px!important;white-space:nowrap}
 }
