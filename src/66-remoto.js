@@ -94,7 +94,7 @@ function remSetPath(path, v) {
 function remApply(d, quiet, meta) {
   if (!d) return;
   const idx = {}, mapOf = (t) => idx[t] || (idx[t] = (() => { const m = new Map(); cloudEach(t, (x, k) => m.set(k, x)); return m; })());
-  const cerradas = [], zs = [], mvs = [];
+  const cerradas = [], contadas = [], zs = [], mvs = [];
   // Corregir el medio de pago de ventas (David, 10 dic 2026: ventas cobradas por Yape que se anotaron como efectivo,
   // encontradas con el estado de cuenta de Yape). Solo si la venta sigue como cuando se revisó (`de` y `total`); si
   // alguien ya la cambió aquí, no se toca. La caja de esas ventas y su cierre del día se vuelven a calcular abajo.
@@ -127,6 +127,10 @@ function remApply(d, quiet, meta) {
     } else if (c.op === "set" && x) {
       const cierra = c.t === "shifts" && c.f && c.f.t1;
       if (cierra && x.t1) return; // el cajero ya la cerró aquí: vale la de la tienda
+      // Una caja «sin contar» que contaron desde otro equipo. Si contaron S/ 0, `counted` no viene en el cambio (ya valía 0): se nota
+      // porque se va `pend` (Codex, PR #28). Si la tienda ya la contó, vale lo de la tienda; igual se rehace el Z, que llegó con lo otro.
+      const cuenta = c.t === "shifts" && !!x.t1 && ((c.un || []).includes("pend") || (!!c.f && "counted" in c.f));
+      if (cuenta) contadas.push(x); if (cuenta && !x.pend) return;
       Object.assign(x, c.f || {}); (c.un || []).forEach((q) => { delete x[q]; }); mesDe(c.t, x);
       if (cierra) cerradas.push(x);
     }
@@ -139,10 +143,10 @@ function remApply(d, quiet, meta) {
     if (o) mv.shift = o.id;
   });
   // Cajas cerradas y cierres del día: lo que debía haber se calcula con las ventas de la tienda (siguió vendiendo).
-  cerradas.forEach((sh) => { const S = shiftSummary(sh); sh.expected = S.expected; sh.diff = r2((+sh.counted || 0) - S.expected); sh.sum = S; });
+  cerradas.forEach(cajaRecalc);
   zs.forEach((z) => { z.sum = zSummary(z.date); z.z = ++DB.zseq; });
   if (vp.n) {
-    vp.cajas.forEach((id) => { const sh = DB.shifts.find((x) => x.id === id); if (sh && sh.t1) { const S = shiftSummary(sh); sh.expected = S.expected; sh.diff = r2((+sh.counted || 0) - S.expected); sh.sum = S; } });
+    vp.cajas.forEach((id) => { const sh = DB.shifts.find((x) => x.id === id); if (sh && sh.t1) cajaRecalc(sh); });
     vp.fechas.forEach((k) => { const z = DB.closes.find((x) => x.date === k); if (z) z.sum = zSummary(k, z.t); }); // mismo n.º de Z, sin cajas abiertas después
     remState.fechas = (remState.fechas || []).concat([...vp.fechas]);
     if (!quiet) log("Medio de pago cambiado (a distancia)", `${vp.n} venta${vp.n === 1 ? "" : "s"} · ${money(vp.s)} · ${METHODS[vp.de] || vp.de} → ${vp.a.split("+").map((m) => METHODS[m] || m).join(" + ")}${d.vpNota ? " · " + d.vpNota : ""}`);
@@ -156,6 +160,14 @@ function remApply(d, quiet, meta) {
   (d.kx || []).forEach((e) => { const p = prod(e.p); if (p && p.stock != null) stockAdd(p, +e.q || 0, e.ty || "ajuste", (e.r ? e.r + " · " : "") + "desde otro equipo"); });
   Object.keys(d.c || {}).forEach((p) => remSetPath(p, d.c[p]));
   (d.cu || []).forEach((p) => remSetPath(p, undefined));
+  // Una caja «sin contar» que contaron a distancia: la diferencia y su Z salen de las ventas de esta tienda.
+  contadas.forEach((sh) => { cajaRecalc(sh); const z = DB.closes.find((x) => x.date === sh.d0); if (z) z.sum = zSummary(sh.d0, z.t); });
+  // Separar por día una caja que se quedó abierta (28 dic 2026): `pordias` = [id de la caja], `por` = quién lo pidió. Ver `cajaPorDias`.
+  (d.pordias || []).forEach((id) => {
+    const sh = DB.shifts.find((x) => x.id === id), r = cajaPorDias(sh, (d.por || "Dueño") + " (a distancia)");
+    if (r) remState.fechas = (remState.fechas || []).concat(r.fechas);
+    if (!quiet) log("Caja separada por días (a distancia)", r ? `${sh.un}: ${r.dias.map(cajaFecha).join(", ")} ${r.dias.length === 1 ? "quedó cerrada" : "quedaron cerradas"} sin contar` : "No hubo nada que separar");
+  });
   if (d.cierre) remCierreApply(d.cierre, quiet); // paquetes del primer «Cerrar caja» a distancia (26 oct 2026)
   if (!DB.users.some((u) => u.on && u.role === "admin")) { const a = DB.users.find((u) => u.role === "admin") || DB.users[0]; if (a) { a.on = true; a.role = "admin"; } }
   if (quiet) return;
@@ -375,9 +387,10 @@ function remOfrecerHtml() {
 // Cambios que solo entiende una versión nueva llegan con «aplicado» en una fecha del año 2000: 2000-01-01 = medio de
 // pago de ventas (`vp`, 10 dic 2026), 2000-01-02 = volver a calcular un Z (`zre`) y movimientos `fijo` (11 dic 2026),
 // 2001-01-01 = `vp` con `pays` (una venta pagada con dos medios, 12 dic 2026), 2002-01-01 = productos con `pack` («lleva 3
-// por S/ 1», 17 dic 2026). Esta versión toma todo lo anterior a 2003 (`REM_HASTA`); la del 12 dic tomaba hasta 2002, la del
-// 11 dic solo el año 2000 y la del 10 dic solo 2000-01-01, así no marcan como aplicado lo que no entienden.
-const REM_NUEVA = "2000-01-01T00:00:00Z", REM_HASTA = "2003-01-01T00:00:00Z";
+// por S/ 1», 17 dic 2026), 2003-01-01 = separar por día una caja que se quedó abierta (`pordias`, 28 dic 2026). Esta versión toma
+// todo lo anterior a 2004 (`REM_HASTA`); la del 17 dic tomaba hasta 2003, la del 12 dic hasta 2002, la del 11 dic solo el año 2000 y
+// la del 10 dic solo 2000-01-01, así no marcan como aplicado lo que no entienden.
+const REM_NUEVA = "2000-01-01T00:00:00Z", REM_HASTA = "2004-01-01T00:00:00Z";
 // Ids ya aplicados aquí: si falla el «aplicado» en la nube, no se aplican dos veces. Desde el 13 dic 2026 van en `DB.remOk`,
 // que se guarda en la misma escritura que los datos que cambiaron: antes iban a localStorage ANTES de guardar los datos y, con
 // un corte de luz justo en ese momento, el cambio quedaba como aplicado sin estarlo (lo encontró Codex). La lista vieja de

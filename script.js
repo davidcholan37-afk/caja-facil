@@ -3940,12 +3940,53 @@ function dayTotals(k, upto) {
 function expectedCash(k, upto) { return r2(DB.shifts.filter((s) => s.d0 === k && zEn(upto)(s)).reduce((a, s) => a + (s.t1 ? s.expected : shiftSummary(s).expected), 0)); }
 const countTotal = (q) => r2(DENOMS.reduce((a, d) => a + d * (q[d] || 0), 0));
 
+/* ---------- cajas cerradas sin contar ---------- */
+// David, 28 dic 2026: la caja de la NCR se quedó abierta desde el 25 y juntó las ventas de cuatro días («cierra la caja de esos días y
+// de ayer también, haz como un pendiente a esas cajas»). `pend` = 1: se cerró sabiendo cuánto debía haber, pero nadie contó la plata.
+// `counted` y `diff` quedan en 0 solo para que ninguna cuenta falle: no valen hasta que alguien toque «Contar» (`shcount`), que quita `pend`.
+const cajaContada = (s) => !!s.t1 && !s.pend;
+const cajasPend = () => DB.shifts.filter((s) => s.t1 && s.pend).sort((a, b) => a.t0 - b.t0);
+// Vuelve a calcular una caja cerrada con las ventas y movimientos que tiene ahora.
+function cajaRecalc(sh) { const S = shiftSummary(sh); sh.expected = S.expected; sh.diff = sh.pend ? 0 : r2((+sh.counted || 0) - S.expected); sh.sum = S; }
+// El día de la caja: lo de 12 a 5 a. m. es de la noche anterior (igual que `hjDia` en 61-hoja).
+const cajaDia = (t, k) => { const d = new Date(t); return d.getHours() < 5 && k === dkey(d) ? addD(k, -1) : k; };
+// Separa por día una caja que se quedó abierta (o que se cerró varios días después). Cada venta y movimiento pasa a la caja de su día;
+// los días pasados quedan cerrados «sin contar» y con su Z, y lo de hoy sigue en una caja abierta. Si ya la habían cerrado, lo contado
+// queda en el último día, que es cuando se contó. La suma de lo que debía haber no cambia. Las claves salen de la caja y el día: así el
+// equipo que la mira a distancia arma las mismas. Devuelve {dias, fechas} (días que quedaron sin contar y fechas por guardar) o null.
+function cajaPorDias(sh, por) {
+  if (!sh || sh.pend || hjArchivado(sh.d0)) return null;
+  const ya = Date.now(), ult = sh.t1 ? cajaDia(sh.t1, dkey(new Date(sh.t1))) : cajaDia(ya, dkey()); if (sh.d0 >= ult) return null;
+  const D = new Map(), en = (t, k) => { let d = cajaDia(t, k); if (d < sh.d0) d = sh.d0; if (d > ult) d = ult; const o = D.get(d); if (!o) D.set(d, { a: t, z: t }); else { o.a = Math.min(o.a, t); o.z = Math.max(o.z, t); } return d; };
+  const id = (k) => (k === sh.d0 ? sh.id : `${sh.id}-${k.slice(5).replace("-", "")}`), fin = sh.t1 ? { t1: sh.t1, d1: sh.d1, q: sh.q, counted: sh.counted, note: sh.note, by: sh.by } : null, fechas = new Set();
+  D.set(sh.d0, { a: sh.t0, z: sh.t0 }); if (fin) D.set(ult, { a: fin.t1, z: fin.t1 });
+  const ventas = DB.sales.filter((s) => s.shift === sh.id).map((s) => [s, en(s.t, s.date)]), movs = DB.moves.filter((m) => m.shift === sh.id).map((m) => [m, en(m.t, m.date)]);
+  // Anuladas: si la venta era de esta misma caja, la anulación va con ella (no hubo movimiento de reembolso); si no, al día en que se anuló.
+  const anul = DB.sales.filter((s) => s.void && s.void.shift === sh.id).map((s) => [s, s.shift === sh.id ? "" : en(s.void.t, dkey(new Date(s.void.t)))]);
+  const ks = [...D.keys()].sort(), cajas = new Map(ks.map((k) => [k, k === sh.d0 ? sh : { id: id(k), u: sh.u, un: sh.un, t0: D.get(k).a, d0: k, open: 0, t1: 0, auto: true }]));
+  ventas.forEach(([s, k]) => { if (k !== sh.d0) { s.shift = id(k); fechas.add(s.date); } });
+  movs.forEach(([m, k]) => { if (k !== sh.d0) { m.shift = id(k); fechas.add(m.date); } });
+  anul.forEach(([s, k]) => { const n = k ? id(k) : s.shift; if (s.void.shift !== n) { s.void.shift = n; fechas.add(s.date); } });
+  ks.forEach((k) => {
+    const c = cajas.get(k); if (c !== sh) DB.shifts.push(c);
+    if (k === ult) { if (fin) Object.assign(c, fin); } else Object.assign(c, { t1: D.get(k).z, d1: k, q: {}, counted: 0, note: "", by: por, pend: 1 });
+  });
+  ks.forEach((k) => { const c = cajas.get(k); if (c.t1) cajaRecalc(c); });
+  const dias = ks.filter((k) => k !== ult);
+  ks.forEach((k) => {
+    const z = DB.closes.find((x) => x.date === k); fechas.add(k);
+    if (z) z.sum = zSummary(k, z.t);
+    else if (k !== ult && !DB.shifts.some((s) => s.d0 === k && !s.t1)) DB.closes.push({ id: `${id(k)}-z`, z: ++DB.zseq, date: k, t: ya, un: por, sum: zSummary(k) });
+  });
+  return { dias, fechas: [...fechas] };
+}
+
 /* ---------- abrir y cerrar caja ---------- */
 function openShift(after) {
-  const last = DB.shifts.filter((s) => s.t1).sort((a, b) => b.t1 - a.t1)[0];
+  const ult = DB.shifts.filter((s) => s.t1).sort((a, b) => b.t1 - a.t1)[0], last = ult && !ult.pend ? ult : null;
   openModal(`<div class="qhead"><img class="qimg" src="${IB("dinero")}" alt=""><div><h2>Abrir caja</h2><p class="muted">${esc(me().name)} · ${fmtDT(Date.now())}</p></div></div>
     <label class="fld"><span>¿Con cuánto efectivo empiezas? (sencillo en el cajón)</span><input class="inp num big" id="shopen" inputmode="decimal" placeholder="0.00" autofocus${last && last.d1 === dkey() ? ` value="${last.counted.toFixed(2)}"` : ""}></label>
-    ${last ? `<p class="muted" style="margin:-4px 0 12px">${last.d1 === dkey() ? `El turno anterior (${esc(last.un)}) dejó ${money(last.counted)} en el cajón.` : `El último cierre (${esc(last.un)}) contó ${money(last.counted)}.`}</p>` : ""}
+    ${last ? `<p class="muted" style="margin:-4px 0 12px">${last.d1 === dkey() ? `El turno anterior (${esc(last.un)}) dejó ${money(last.counted)} en el cajón.` : `El último cierre (${esc(last.un)}) contó ${money(last.counted)}.`}</p>` : ult ? `<p class="muted" style="margin:-4px 0 12px">La última caja se cerró sin contar: cuenta el sencillo que hay ahora.</p>` : ""}
     <div class="btns h"><button class="btn sec" data-a="close">Ahora no</button><button class="btn" data-enter id="shok">Abrir caja</button></div>`);
   $("#shok").onclick = (e) => {
     e.stopPropagation();
@@ -3992,12 +4033,12 @@ function cerrarDia() {
 // (pedido de David, 26 oct 2026) y con «Contaste S/ X» + «Ver lo que contaste». Todo se pone al día sin redibujar la ventana.
 const denLbl = (d) => (d < 1 ? `S/ ${d.toFixed(2)}` : `S/ ${d}`);
 function closeShiftUI(id) {
-  const sh = DB.shifts.find((s) => s.id === id); if (!sh) return;
+  const sh = DB.shifts.find((s) => s.id === id); if (!sh) return; if (sh.pend) { if (hjArchivado(sh.d0)) return toast("Las ventas de ese mes ya se archivaron: no se puede contar esa caja", true); ui.turno = ui.dia = false; }
   ui.cnt = ui.cnt && ui.cnt.id === id ? ui.cnt : { id, q: {}, direct: "" };
   const S = shiftSummary(sh), q = ui.cnt.q, conDen = Object.values(q).some((n) => n > 0);
   const val = ui.cnt.direct !== "" ? ui.cnt.direct : conDen ? countTotal(q).toFixed(2) : "";
-  const tit = ui.turno ? "Cambiar turno" : ui.dia ? "Cerrar caja del día" : `Cerrar la caja de ${esc(sh.un)}`;
-  const ok = ui.turno ? "Cerrar y pasar la caja" : ui.dia ? "Cerrar caja del día" : "Cerrar caja";
+  const tit = sh.pend ? `Contar la caja del ${cajaFecha(sh.d0)}` : ui.turno ? "Cambiar turno" : ui.dia ? "Cerrar caja del día" : `Cerrar la caja de ${esc(sh.un)}`;
+  const ok = sh.pend ? "Guardar lo contado" : ui.turno ? "Cerrar y pasar la caja" : ui.dia ? "Cerrar caja del día" : "Cerrar caja";
   const ln = (t, a, cls) => `<div class="kv${cls ? " " + cls : ""}"><span>${t}</span><b class="num">${money(a)}</b></div>`;
   const dig = (S.by.yape || 0) + (S.by.plin || 0) + (S.by.bcp || 0) + (S.by.culqi || 0) + (S.by.tarjeta || 0) + (S.by.transferencia || 0);
   openModal(`<div class="arqv"><h2>${tit}</h2><p class="muted">${esc(sh.un)} · abierta ${fmtDT(sh.t0)} · ${S.n === 1 ? "1 venta" : S.n + " ventas"}</p>
@@ -4046,14 +4087,14 @@ function liqHtml(sh) {
     ${S.abonos ? `<div class="l"><span>Cobros de deudas</span><span>${money(S.abonos)}</span></div>` : ""}${S.ingresos ? `<div class="l"><span>Otros ingresos</span><span>${money(S.ingresos)}</span></div>` : ""}
     ${S.prov ? `<div class="l"><span>Proveedores</span><span>- ${money(S.prov)}</span></div>` : ""}${S.pers ? `<div class="l"><span>Personal</span><span>- ${money(S.pers)}</span></div>` : ""}${S.gastos ? `<div class="l"><span>Gastos</span><span>- ${money(S.gastos)}</span></div>` : ""}${S.retiros ? `<div class="l"><span>Retiros</span><span>- ${money(S.retiros)}</span></div>` : ""}${S.devol || S.anul ? `<div class="l"><span>Devoluciones/anulaciones</span><span>- ${money(S.devol + S.anul)}</span></div>` : ""}
     <hr><div class="l"><span>Caja inicial</span><span>${money(sh.open)}</span></div><div class="l t"><span>EFECTIVO ESPERADO</span><span>${money(sh.t1 ? sh.expected : S.expected)}</span></div>
-    ${sh.t1 ? `<div class="l t"><span>CONTADO</span><span>${money(sh.counted)}</span></div><div class="l t"><span>${sh.diff === 0 ? "CUADRA" : sh.diff < 0 ? "FALTANTE" : "SOBRANTE"}</span><span>${money(Math.abs(sh.diff))}</span></div>` : ""}
+    ${sh.pend ? `<div class="l t"><span>CONTADO</span><span>FALTA CONTAR</span></div>` : sh.t1 ? `<div class="l t"><span>CONTADO</span><span>${money(sh.counted)}</span></div><div class="l t"><span>${sh.diff === 0 ? "CUADRA" : sh.diff < 0 ? "FALTANTE" : "SOBRANTE"}</span><span>${money(Math.abs(sh.diff))}</span></div>` : ""}
     ${sh.note ? `<div class="c">${esc(sh.note)}</div>` : ""}<hr><div class="c">Firma: ____________________</div>`;
 }
 function zSummary(k, upto) {
   const en = zEn(upto), T = dayTotals(k, upto), sales = DB.sales.filter((s) => s.date === k && en(s)), docs = {};
   sales.forEach((s) => { const d = s.doc || { type: "NV", s: "NV01", n: s.id }, o = docs[d.s] || (docs[d.s] = { type: d.type, from: d.n, to: d.n, n: 0, total: 0, igv: 0 }); o.from = Math.min(o.from, d.n); o.to = Math.max(o.to, d.n); if (!s.void) { o.n++; o.total = r2(o.total + s.total); o.igv = r2(o.igv + (s.igv || 0)); } });
   const shifts = DB.shifts.filter((s) => s.d0 === k && en(s));
-  return { T, docs, shifts: shifts.map((s) => ({ un: s.un, expected: s.t1 ? s.expected : shiftSummary(s).expected, counted: s.counted || 0, diff: s.diff || 0, open: !s.t1 })), counted: r2(shifts.reduce((a, s) => a + (s.counted || 0), 0)), expected: expectedCash(k, upto) };
+  return { T, docs, shifts: shifts.map((s) => ({ un: s.un, expected: s.t1 ? s.expected : shiftSummary(s).expected, counted: s.counted || 0, diff: s.diff || 0, open: !s.t1, ...(s.pend ? { pend: 1 } : {}) })), counted: r2(shifts.reduce((a, s) => a + (s.counted || 0), 0)), expected: expectedCash(k, upto) };
 }
 function zHtml(z) {
   const S = z.sum, T = S.T;
@@ -4064,8 +4105,8 @@ function zHtml(z) {
     ${T.gastos || T.prov ? `<div class="l"><span>Gastos y proveedores</span><span>- ${money(T.gastos + T.prov)}</span></div>` : ""}${T.pers ? `<div class="l"><span>Personal</span><span>- ${money(T.pers)}</span></div>` : ""}<hr>
     <div class="c"><b>Comprobantes</b></div>${Object.entries(S.docs).map(([s, o]) => `<div class="l"><span>${s} ${o.from}–${o.to} (${o.n})</span><span>${money(o.total)}</span></div>`).join("") || `<div class="c">Sin comprobantes</div>`}
     ${DB.cfg.igvOn ? `<div class="l"><span>IGV incluido</span><span>${money(Object.values(S.docs).reduce((a, o) => a + o.igv, 0))}</span></div>` : ""}<hr>
-    <div class="c"><b>Cajas</b></div>${S.shifts.map((s) => `<div class="l"><span>${esc(s.un)}${s.open ? " (abierta)" : ""}</span><span>${money(s.counted)} / ${money(s.expected)}</span></div>`).join("")}
-    <div class="l t"><span>EFECTIVO ESPERADO</span><span>${money(S.expected)}</span></div><div class="l t"><span>CONTADO</span><span>${money(S.counted)}</span></div><div class="l t"><span>DIFERENCIA</span><span>${money(r2(S.counted - S.expected))}</span></div>`;
+    <div class="c"><b>Cajas</b></div>${S.shifts.map((s) => `<div class="l"><span>${esc(s.un)}${s.open ? " (abierta)" : s.pend ? " (sin contar)" : ""}</span><span>${money(s.counted)} / ${money(s.expected)}</span></div>`).join("")}
+    <div class="l t"><span>EFECTIVO ESPERADO</span><span>${money(S.expected)}</span></div>${S.shifts.some((s) => s.pend) ? `<div class="l t"><span>CONTADO</span><span>FALTA CONTAR</span></div>` : `<div class="l t"><span>CONTADO</span><span>${money(S.counted)}</span></div><div class="l t"><span>DIFERENCIA</span><span>${money(r2(S.counted - S.expected))}</span></div>`}`;
 }
 
 /* ---------- pantalla de caja ---------- */
@@ -4073,6 +4114,13 @@ function zHtml(z) {
 // De Toast: el cierre es una lista de pasos y cada uno se marca con ✓ al terminar. De Oracle Xstore: la tabla con lo que debe haber,
 // lo contado y la diferencia de cada caja. De arriba a abajo: 4 números · los pasos del cierre y la cuenta del cajón · ventas por
 // medio y cajas del día · movimientos · cómo cuadró la semana. Las acciones son las mismas de siempre.
+const CJ_D = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"], cajaFecha = (k) => `${CJ_D[pk(k).getDay()]} ${dmy(k).slice(0, 5)}`;
+// Aviso arriba de Caja: los días que se cerraron sin contar. Tocar uno lleva a ese día, donde está «Contar».
+function cajaPendHtml(k) {
+  const l = cajasPend(); if (!l.length || !can("cierre")) return "";
+  const ks = [...new Set(l.map((s) => s.d0))].sort();
+  return `<div class="cjpd"><div><b>${ks.length === 1 ? "Falta contar 1 día" : `Falta contar ${ks.length} días`}</b><span>Se cerraron sin contar la plata. Debía haber ${money(r2(l.reduce((a, s) => a + s.expected, 0)))}${ks.length > 1 ? " en total" : ""}.</span></div><div class="cjpb">${ks.slice(-7).map((d) => `<button class="cjb${d === k ? " on" : ""}" data-a="cjdia" data-k="${d}"${d === k ? ` aria-current="date"` : ""}>${cajaFecha(d)}</button>`).join("")}</div></div>`;
+}
 const cjDif = (d) => (d === 0 ? `<i class="cjt ok">cuadra</i>` : `<i class="cjt ${d < 0 ? "short" : "over"}">${d < 0 ? "falta" : "sobra"} ${money(Math.abs(d))}</i>`);
 function cajaMedios(T, sales) {
   const n = {}; sales.forEach((s) => paysOf(s).forEach((p) => { n[p.m] = (n[p.m] || 0) + 1; }));
@@ -4085,7 +4133,7 @@ function cajaMedios(T, sales) {
 }
 // Los pasos del cierre: qué ya está, qué toca ahora y qué falta.
 function cajaPasos({ k, today, mine, shifts, z, T }) {
-  const ab = shifts.filter((s) => !s.t1), ce = shifts.filter((s) => s.t1), hay = shifts.length > 0, hi = REM ? null : hojaInfo(k), bo = REM || !can("cierre") ? null : hjBorrador(k), P = [];
+  const ab = shifts.filter((s) => !s.t1), pe = shifts.filter((s) => s.t1 && s.pend), ce = shifts.filter(cajaContada), hay = shifts.length > 0, hi = REM ? null : hojaInfo(k), bo = REM || !can("cierre") ? null : hjBorrador(k), P = [];
   const p1 = mine || ab[0] || shifts[0];
   P.push({ ok: hay, now: !hay && today, t: hay ? (mine ? (REM ? `Caja abierta · ${esc(mine.un)}` : "Tu caja está abierta") : ab.length ? "Caja abierta" : "Se abrió la caja") : REM ? "Su caja está cerrada" : "Abrir la caja",
     d: hay ? `${hhmm(p1.t0)} · ${esc(p1.un)} · sencillo ${money(p1.open)}${mine ? ` <button class="hjl" data-a="shopenedit" data-id="${mine.id}">${mine.open ? "Cambiar" : "Anotar sencillo"}</button>` : ""}` : today ? (REM ? "Se abre sola con su primera venta, o ábrela aquí con el sencillo del cajón." : "Pon el sencillo del cajón y empieza a cobrar.") : "Nadie abrió caja este día.",
@@ -4093,7 +4141,9 @@ function cajaPasos({ k, today, mine, shifts, z, T }) {
   if (!REM && can("cierre")) P.push({ ok: !!hi && !bo, op: 1, now: !!bo, t: "Pasar la hoja del día", d: bo ? `Te falta terminar: ${bo.n === 1 ? "1 anotación escrita" : `${bo.n} anotaciones escritas`}, sin registrar.` : hi ? `${hi.n === 1 ? "1 anotación" : hi.n + " anotaciones"} a las ${hhmm(hi.t)}` : "Solo si alguien anotó en papel: ventas, pagos, retiros y fiados.",
     b: hay && !isLocked(k) && !hjArchivado(k) ? `<button class="cjb ${bo ? "go" : ""}" data-a="hoja">${bo ? "Seguir" : hi ? "Pasar otra" : "Pasar la hoja"}</button>` : "" });
   const mio = !!mine, difs = r2(ce.reduce((a, s) => a + (s.diff || 0), 0));
-  P.push({ ok: hay && !ab.length, now: !!ab.length && !bo, t: hay && !ab.length ? "Caja contada" : "Contar y cerrar", d: hay && !ab.length ? `Contaron ${money(r2(ce.reduce((a, s) => a + (s.counted || 0), 0)))} · ${cjDif(difs)}` : mio ? "Cuenta los billetes y monedas: la caja te dice si cuadra." : ab.length ? `Falta cerrar la caja de ${ab.map((s) => esc(s.un)).join(", ")}.` : "Se cuenta el efectivo en la noche.",
+  if (pe.length && !ab.length) P.push({ ok: false, now: !bo, t: "Falta contar", d: `Se cerró sin contar la plata. Debía haber ${money(r2(pe.reduce((a, s) => a + s.expected, 0)))}.`,
+    b: can("cierre") ? pe.slice(0, 2).map((s) => `<button class="cjb go" data-a="shcount" data-id="${s.id}">Contar${pe.length > 1 ? ` la caja de ${esc(s.un)}` : ""}</button>`).join("") : "" });
+  else P.push({ ok: hay && !ab.length, now: !!ab.length && !bo, t: hay && !ab.length ? "Caja contada" : "Contar y cerrar", d: hay && !ab.length ? `Contaron ${money(r2(ce.reduce((a, s) => a + (s.counted || 0), 0)))} · ${cjDif(difs)}` : mio ? "Cuenta los billetes y monedas: la caja te dice si cuadra." : ab.length ? `Falta cerrar la caja de ${ab.map((s) => esc(s.un)).join(", ")}.` : "Se cuenta el efectivo en la noche.",
     b: mio ? `<button class="cjb go" data-a="cerrardia">${svg("lock", "bi")}Cerrar caja del día</button><button class="cjb" data-a="shturno" data-id="${mine.id}">${svg("swap", "bi")}Cambiar turno</button>` : ab.length && can("cierre") ? ab.slice(0, 2).map((s) => `<button class="cjb go" data-a="shcount" data-id="${s.id}">Contar la caja de ${esc(s.un)}</button>`).join("") : "" });
   const lista = !z && !ab.length && (hay || (!today && T.n > 0));
   if (can("cierre") || z || lista) P.push({ ok: !!z, now: lista && !bo, t: z ? "Día cerrado" : "Cierre del día (Z)", d: z ? `Z N° ${pad(z.z, 4)} · ${esc(z.un)} · ${hhmm(z.t)}` : lista ? "Todas las cajas están contadas." : "Se hace solo al cerrar la última caja.",
@@ -4103,10 +4153,10 @@ function cajaPasos({ k, today, mine, shifts, z, T }) {
 // Cómo cuadró cada día, como el registro de «over/short» de las cajas de EE. UU.: la barra sale del centro, a la izquierda lo que
 // faltó y a la derecha lo que sobró. Así se ve de un vistazo si se repite.
 function cajaSemana(k) {
-  const D = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"], hoy = dkey(), ult = addD(k, 3) > hoy ? hoy : addD(k, 3);
-  const L = Array.from({ length: 7 }, (_, i) => addD(ult, i - 6)).map((d) => { const c = DB.shifts.filter((s) => s.d0 === d), ce = c.filter((s) => s.t1), df = r2(ce.reduce((a, s) => a + (s.diff || 0), 0)); return { d, df, st: !c.length ? "no" : !ce.length ? "ab" : df === 0 ? "ok" : df < 0 ? "short" : "over" }; });
-  const max = Math.max(20, ...L.map((x) => Math.abs(x.df))), con = L.filter((x) => x.st !== "no" && x.st !== "ab"), tot = r2(con.reduce((a, x) => a + x.df, 0));
-  return `<div class="cjsm">${L.map((x) => `<button class="${x.st}${x.d === k ? " on" : ""}" data-a="cjdia" data-k="${x.d}" aria-label="${dmy(x.d)}"${x.d === k ? ` aria-current="date"` : ""}><span>${x.d === hoy ? "hoy" : D[pk(x.d).getDay()]} ${+x.d.slice(8)}</span><i><em style="width:${x.st === "short" || x.st === "over" ? Math.max(3, Math.round((Math.abs(x.df) / max) * 50)) : 0}%"></em></i><b class="num">${x.st === "no" ? "sin caja" : x.st === "ab" ? "abierta" : x.st === "ok" ? "✓ cuadra" : (x.df < 0 ? "falta " : "sobra ") + money(Math.abs(x.df))}</b></button>`).join("")}</div>${con.length > 1 ? `<p class="cjv">En ${con.length} días cerrados ${tot === 0 ? "la caja cuadra" : `${tot < 0 ? "faltan" : "sobran"} ${money(Math.abs(tot))} en total`}.</p>` : ""}`;
+  const D = CJ_D, hoy = dkey(), ult = addD(k, 3) > hoy ? hoy : addD(k, 3);
+  const L = Array.from({ length: 7 }, (_, i) => addD(ult, i - 6)).map((d) => { const c = DB.shifts.filter((s) => s.d0 === d), ce = c.filter((s) => s.t1), df = r2(ce.reduce((a, s) => a + (s.diff || 0), 0)); return { d, df, st: !c.length ? "no" : !ce.length ? "ab" : ce.some((s) => s.pend) ? "pe" : df === 0 ? "ok" : df < 0 ? "short" : "over" }; });
+  const max = Math.max(20, ...L.map((x) => Math.abs(x.df))), con = L.filter((x) => !["no", "ab", "pe"].includes(x.st)), tot = r2(con.reduce((a, x) => a + x.df, 0));
+  return `<div class="cjsm">${L.map((x) => `<button class="${x.st}${x.d === k ? " on" : ""}" data-a="cjdia" data-k="${x.d}" aria-label="${dmy(x.d)}"${x.d === k ? ` aria-current="date"` : ""}><span>${x.d === hoy ? "hoy" : D[pk(x.d).getDay()]} ${+x.d.slice(8)}</span><i><em style="width:${x.st === "short" || x.st === "over" ? Math.max(3, Math.round((Math.abs(x.df) / max) * 50)) : 0}%"></em></i><b class="num">${x.st === "no" ? "sin caja" : x.st === "ab" ? "abierta" : x.st === "pe" ? "sin contar" : x.st === "ok" ? "✓ cuadra" : (x.df < 0 ? "falta " : "sobra ") + money(Math.abs(x.df))}</b></button>`).join("")}</div>${con.length > 1 ? `<p class="cjv">En ${con.length} días cerrados ${tot === 0 ? "la caja cuadra" : `${tot < 0 ? "faltan" : "sobran"} ${money(Math.abs(tot))} en total`}.</p>` : ""}`;
 }
 const CJ_MAX = 8;
 VIEWS.caja = function viewCash(v) {
@@ -4120,16 +4170,16 @@ VIEWS.caja = function viewCash(v) {
   // Una caja vieja con sus ventas ya archivadas: solo el total que se guardó al cerrarla.
   const lin0 = foco ? cuentaCaja(foco) : [], lin = Math.abs(lin0.reduce((a, l) => a + l[1] * l[2], 0) - exp) < 0.005 ? lin0 : [];
   const salio = r2(moves.reduce((a, m) => a - Math.min(0, cashEffect(m)), 0)), ver = ui.cjTodo ? moves : moves.slice(0, CJ_MAX);
-  const f1 = foco && foco.t1 ? `<div class="cjn ${foco.diff === 0 ? "ok" : foco.diff < 0 ? "short" : "over"}"><span>${foco.diff === 0 ? "La caja cuadró" : foco.diff < 0 ? "Faltó en la caja" : "Sobró en la caja"}</span><b class="num">${foco.diff === 0 ? money(foco.counted) : money(Math.abs(foco.diff))}</b></div>` : `<div class="cjn main"><span>${foco ? "Debe haber en el cajón" : "Caja cerrada"}</span><b class="num">${money(exp)}</b></div>`;
+  const f1 = foco && foco.pend ? `<div class="cjn pend"><span>Falta contar · debía haber</span><b class="num">${money(exp)}</b></div>` : foco && foco.t1 ? `<div class="cjn ${foco.diff === 0 ? "ok" : foco.diff < 0 ? "short" : "over"}"><span>${foco.diff === 0 ? "La caja cuadró" : foco.diff < 0 ? "Faltó en la caja" : "Sobró en la caja"}</span><b class="num">${foco.diff === 0 ? money(foco.counted) : money(Math.abs(foco.diff))}</b></div>` : `<div class="cjn main"><span>${foco ? "Debe haber en el cajón" : "Caja cerrada"}</span><b class="num">${money(exp)}</b></div>`;
   v.innerHTML = `<section class="cj"><header class="cjh"><h1>Caja</h1>
       <div class="cjdt"><button data-a="dstep" data-d="-1" aria-label="Día anterior">‹</button><label><span>${esc(fmtDate(k))}${!today ? ` · ${dmy(k)}` : ""}</span><input type="date" value="${k}" max="${dkey()}" data-in="date" aria-label="Elegir fecha"></label><button data-a="dstep" data-d="1" aria-label="Día siguiente" ${today ? "disabled" : ""}>›</button></div>
       ${can("caja") ? `<div class="cjac"><button class="cjb" data-a="mv" data-t="gasto">Gasto</button><button class="cjb" data-a="mv" data-t="retiro">Retiro</button><button class="cjb" data-a="mv" data-t="yape">Anotar Yapes</button><button class="cjb" data-a="cajamas">Más</button><button class="cjb cjlu" data-a="stluis"><i aria-hidden="true">L</i>Luis</button></div>` : ""}</header>
-    <div class="cjns">${f1}<div class="cjn"><span>Vendiste</span><b class="num">${money(T.sales)}</b><small>${T.n === 1 ? "1 venta" : T.n + " ventas"}</small></div><div class="cjn"><span>Yape</span><b class="num">${money(T.yapeAll)}</b></div><div class="cjn"><span>Salió del cajón</span><b class="num">${money(salio)}</b></div></div>
+    ${cajaPendHtml(k)}<div class="cjns">${f1}<div class="cjn"><span>Vendiste</span><b class="num">${money(T.sales)}</b><small>${T.n === 1 ? "1 venta" : T.n + " ventas"}</small></div><div class="cjn"><span>Yape</span><b class="num">${money(T.yapeAll)}</b></div><div class="cjn"><span>Salió del cajón</span><b class="num">${money(salio)}</b></div></div>
     <div class="cjg"><div class="cjco"><section class="cjc"><h2>Cierre del día</h2>${can("caja") ? cajaPasos({ k, today, mine: today ? mine : null, shifts, z, T }) : `<p class="cjv">Tu usuario solo puede ver la caja.</p>`}${REM ? `<p class="cjv">Ves la última copia que subió su caja. Lo que hagas aquí le llega en un minuto y allá se calcula con todas sus ventas.</p>` : ""}</section>
       <section class="cjc"><h2>Ventas por medio de pago</h2>${cajaMedios(T, sales)}</section>
       <section class="cjc"><h2>Movimientos${moves.length ? `<small>${moves.length}</small>` : ""}</h2>${moves.length ? `<div class="cjtb mv"><div class="hd"><span>Hora</span><span>Movimiento</span><span>Medio</span><span>Monto</span><span></span></div>${ver.map((m) => { const sg = (MOVE[m.type] || [0, 0])[1] < 0, d = esc(m.note || ""); return `<div class="tr ${sg ? "sale" : ""}"><span class="num">${hhmm(m.t)}</span><span><b>${MOVE[m.type] ? MOVE[m.type][0] : esc(m.type)}${m.hoja ? `<i class="cjt">hoja</i>` : ""}</b>${d ? `<small>${d}</small>` : ""}</span><span>${METHODS[m.m || "efectivo"]}${m.u ? `<small>${esc(m.u)}</small>` : ""}</span><b class="num">${sg ? "−" : "+"} ${money(m.amount)}</b><span>${can("cierre") && !["abono", "devolucion", "anulacion"].includes(m.type) && !isLocked(m.date) ? `<button class="hjdel" data-a="mvdel" data-id="${m.id}" aria-label="Borrar movimiento">✕</button>` : ""}</span></div>`; }).join("")}</div>${moves.length > CJ_MAX ? `<button class="hjl cjmas" data-a="cjtodo">${ui.cjTodo ? "Ver menos" : `Ver los ${moves.length} movimientos`}</button>` : ""}` : `<p class="cjv">Sin gastos, pagos ni ingresos anotados.</p>`}</section></div>
-      <div class="cjco"><section class="cjc"><h2>La cuenta del cajón${foco && shifts.length > 1 ? `<small>${esc(foco.un)} · ${hhmm(foco.t0)}</small>` : ""}</h2>${foco ? `${lin.map(([t, a, sg, c]) => `<div class="hjk"><span>${sg < 0 ? "−" : c === "open" ? "" : "+"} ${t}</span><b class="num">${money(a)}</b></div>`).join("")}<div class="hjexp"><span>Debe haber</span><b class="num">${money(exp)}</b></div>${foco.t1 ? `<div class="hjk"><span>Contaron</span><b class="num">${money(foco.counted)}</b></div>` : ""}` : `<p class="cjv">Aún no hay caja este día.</p>`}</section>
-      <section class="cjc"><h2>Cajas del día</h2>${shifts.length ? `<div class="cjtb cs"><div class="hd"><span>Cajero</span><span>Debe haber</span><span>Contado</span><span>Diferencia</span></div>${shifts.map((s) => `<div class="tr click" data-a="liq" data-id="${s.id}" tabindex="0" role="button"><span><b>${esc(s.un)}</b><small><span>${hhmm(s.t0)}</span>${s.t1 ? ` <span>a ${hhmm(s.t1)}</span>` : ""}</small></span><span class="num">${money(s.t1 ? s.expected : shiftSummary(s).expected)}</span><span class="num">${s.t1 ? money(s.counted) : "—"}</span><span>${s.t1 ? cjDif(s.diff) + (s.diff && can("cierre") ? `<button class="hjl" data-a="cjpis" data-id="${s.id}">Pistas</button>` : "") : `<i class="cjt">abierta</i>`}</span></div>`).join("")}</div>` : `<p class="cjv">Nadie abrió caja este día.</p>`}
+      <div class="cjco"><section class="cjc"><h2>La cuenta del cajón${foco && shifts.length > 1 ? `<small>${esc(foco.un)} · ${hhmm(foco.t0)}</small>` : ""}</h2>${foco ? `${lin.map(([t, a, sg, c]) => `<div class="hjk"><span>${sg < 0 ? "−" : c === "open" ? "" : "+"} ${t}</span><b class="num">${money(a)}</b></div>`).join("")}<div class="hjexp"><span>${foco.pend ? "Debía haber" : "Debe haber"}</span><b class="num">${money(exp)}</b></div>${foco.pend ? `<div class="hjk"><span>Contaron</span><b class="cjt pend">sin contar</b></div>` : foco.t1 ? `<div class="hjk"><span>Contaron</span><b class="num">${money(foco.counted)}</b></div>` : ""}` : `<p class="cjv">Aún no hay caja este día.</p>`}</section>
+      <section class="cjc"><h2>Cajas del día</h2>${shifts.length ? `<div class="cjtb cs"><div class="hd"><span>Cajero</span><span>Debe haber</span><span>Contado</span><span>Diferencia</span></div>${shifts.map((s) => `<div class="tr click" data-a="liq" data-id="${s.id}" tabindex="0" role="button"><span><b>${esc(s.un)}</b><small><span>${hhmm(s.t0)}</span>${s.t1 ? ` <span>a ${hhmm(s.t1)}</span>` : ""}</small></span><span class="num">${money(s.t1 ? s.expected : shiftSummary(s).expected)}</span><span class="num">${cajaContada(s) ? money(s.counted) : "—"}</span><span>${s.pend ? `<i class="cjt pend">sin contar</i>${can("cierre") ? `<button class="hjl" data-a="shcount" data-id="${s.id}">Contar</button>` : ""}` : s.t1 ? cjDif(s.diff) + (s.diff && can("cierre") ? `<button class="hjl" data-a="cjpis" data-id="${s.id}">Pistas</button>` : "") : `<i class="cjt">abierta</i>`}</span></div>`).join("")}</div>` : `<p class="cjv">Nadie abrió caja este día.</p>`}
         </section>
       ${can("cierre") ? `<section class="cjc"><h2>Cómo cuadró la semana</h2>${cajaSemana(k)}</section>` : ""}</div></div></section>`;
 };
@@ -4164,7 +4214,7 @@ act({
     const sh = DB.shifts.find((s) => s.id === el.dataset.id); if (!sh) return; ui.turno = ui.dia = false;
     if (!sh.t1 && sh.u !== ui.user) return can("cierre") ? confirmBox(`¿Cerrar la caja de ${sh.un}?`, "Hacer arqueo", () => { ui.cnt = null; closeShiftUI(sh.id); }, false) : toast("Solo un supervisor puede cerrar una caja ajena");
     if (!sh.t1) { ui.cnt = null; return closeShiftUI(sh.id); }
-    openModal(`<div class="rcpt">${liqHtml(sh)}</div><div class="btns h"><button class="btn sec" data-a="close">Cerrar</button><button class="btn" data-a="liqprint" data-id="${sh.id}">${svg("print", "bi")}Imprimir</button></div>`);
+    openModal(`<div class="rcpt">${liqHtml(sh)}</div><div class="btns h"><button class="btn sec" data-a="close">Cerrar</button><button class="btn${sh.pend && can("cierre") ? " sec" : ""}" data-a="liqprint" data-id="${sh.id}">${svg("print", "bi")}Imprimir</button>${sh.pend && can("cierre") ? `<button class="btn" data-a="shcount" data-id="${sh.id}">Contar</button>` : ""}</div>`);
   },
   liqprint: (el) => { const sh = DB.shifts.find((s) => s.id === el.dataset.id); if (sh) printHtml(liqHtml(sh)); },
   den: (el) => {
@@ -4179,6 +4229,13 @@ act({
   shclose: (el) => {
     const sh = DB.shifts.find((s) => s.id === el.dataset.id), c = ui.cnt; if (!sh || !c) return;
     const S = shiftSummary(sh), counted = c.direct !== "" ? r2(num(c.direct)) : countTotal(c.q);
+    // Una caja que se había cerrado sin contar: solo se completa lo contado (sigue cerrada ese mismo día) y se rehace su Z, con el mismo número.
+    if (sh.pend) {
+      Object.assign(sh, { q: c.q, counted, note: ($("#cntn") || { value: "" }).value.trim(), by: me().name, tc: Date.now() }); delete sh.pend; cajaRecalc(sh);
+      const z = DB.closes.find((x) => x.date === sh.d0); if (z) z.sum = zSummary(sh.d0, z.t);
+      log("Caja contada después", `${sh.un}, ${dmy(sh.d0)}: esperado ${money(sh.expected)}, contado ${money(counted)}`);
+      ui.cnt = null; save(sh.d0); closeModal(); render(); return cajaListo(sh);
+    }
     Object.assign(sh, { t1: Date.now(), d1: dkey(), q: c.q, counted, expected: S.expected, diff: r2(counted - S.expected), note: ($("#cntn") || { value: "" }).value.trim(), by: me().name, sum: S });
     log("Cierre de caja", `${sh.un}: esperado ${money(S.expected)}, contado ${money(counted)}`);
     ui.cnt = null; save(sh.d0); closeModal(); render();
@@ -4473,15 +4530,15 @@ function hjUpd() {
 function hojaView(v) {
   const H = ui.hj; if (H.ok) return hojaLista(v);
   const l = hjCajas(H.k), sh = hjCaja(); if (!sh) { ui.hj = null; return VIEWS.caja(v); }
-  const nom = (s) => `${s.un} · ${hhmm(s.t0)}${s.t1 ? " a " + hhmm(s.t1) + " (cerrada)" : " (abierta)"}`;
+  const nom = (s) => `${s.un} · ${hhmm(s.t0)}${s.t1 ? " a " + hhmm(s.t1) + (s.pend ? " (sin contar)" : " (cerrada)") : " (abierta)"}`;
   v.innerHTML = `<section class="cj hj" id="hjroot">
     <header class="cjh"><button class="cjb" data-a="hjback">‹ Caja</button><h1>Hoja del día</h1><span class="hjd">${esc(fmtDate(H.k))} · ${dmy(H.k)}</span>${l.length > 1 ? `<label class="hjsel"><span>Va a la caja de</span><select id="hjsh">${l.map((s) => `<option value="${s.id}" ${s.id === H.sh ? "selected" : ""}>${esc(nom(s))}</option>`).join("")}</select></label>` : `<span class="hjd">Caja de ${esc(nom(sh))}</span>`}</header>
     <div class="hjg"><div class="hjm"><nav class="hjt" id="hjt" aria-label="Partes de la hoja"></nav><div class="hjtb" id="hjtb"></div>
       <p class="hjay"><kbd>Enter</kbd> pasa a la siguiente casilla y, en una fila vacía, a la siguiente parte. En el monto, <kbd>E</kbd> <kbd>Y</kbd> <kbd>T</kbd> cambian con qué se pagó.</p></div>
       <aside class="hjc"><h2>Cuadre en vivo</h2><div class="hjcs"><div id="hjk"></div><div class="hjexp" id="hjexp"></div>
-        <label class="hjin"><span>${sh.t1 ? "Contado al cerrar" : "Efectivo que contaste"}</span><input id="hjcont" class="num" inputmode="decimal" autocomplete="off" placeholder="0.00" maxlength="10" value="${esc(sh.t1 ? sh.counted.toFixed(2) : H.cont)}" ${sh.t1 ? "readonly" : ""}></label><div id="hjres" aria-live="polite"></div>
+        <label class="hjin"><span>${cajaContada(sh) ? "Contado al cerrar" : "Efectivo que contaste"}</span><input id="hjcont" class="num" inputmode="decimal" autocomplete="off" placeholder="0.00" maxlength="10" value="${esc(cajaContada(sh) ? sh.counted.toFixed(2) : H.cont)}" ${cajaContada(sh) ? "readonly" : ""}></label><div id="hjres" aria-live="polite"></div>
         <label class="hjin"><span>Yape de tu celular<small id="hjys"></small></span><input id="hjyape" class="num" inputmode="decimal" autocomplete="off" placeholder="Opcional" maxlength="10" value="${esc(H.yape)}"></label><div id="hjyr"></div></div><div class="hjfin"><button class="cjb go" id="hjok" data-a="hjok"></button></div></aside><div class="hjp" id="hjp" aria-live="polite"></div></div></section>`;
-  if (sh.t1) H.cont = sh.counted.toFixed(2);
+  if (cajaContada(sh)) H.cont = sh.counted.toFixed(2);
   hjTabla(); hjEventos($("#hjroot"));
 }
 // Lista de nombres mientras se escribe (proveedor o cliente): los que coinciden y, al final, «Crear».
@@ -4595,7 +4652,7 @@ function hjRegistra() {
   });
   H.rows.f.forEach((x) => { const a = hjMonto(x); if (!(a > 0)) return; hjVenta({ k, t: cuando(x), sh, a, m: "credito", nom: x.d.trim() || "Fiado (hoja)", c: quien("f", x), hoja }); n++; });
   // Si esa caja ya estaba cerrada, se vuelve a calcular lo que debía haber y el cierre del día (mismo número de Z).
-  if (sh.t1) { const S = shiftSummary(sh); sh.expected = S.expected; sh.diff = r2((+sh.counted || 0) - S.expected); sh.sum = S; }
+  if (sh.t1) cajaRecalc(sh);
   if (z) z.sum = zSummary(k, z.t);
   log("Hoja del día pasada", `${dmy(k)}: ${n} ${n === 1 ? "anotación" : "anotaciones"} · ventas ${money(r2(C.ve + C.vy))} · proveedores ${money(C.tot.p)} · retiros ${money(C.re)} · fiados ${money(C.tot.f)}`);
   save(k, sh.d0); if (typeof soldReset === "function") soldReset(); hjPon(k, null);
@@ -4603,7 +4660,7 @@ function hjRegistra() {
   render(); mkTop();
 }
 function hojaLista(v) {
-  const H = ui.hj, o = H.ok, sh = hjCaja(), S = shiftSummary(sh), exp = S.expected, conT = String(H.cont || "").trim() !== "", diff = sh.t1 ? sh.diff : conT ? r2(num(H.cont) - exp) : null;
+  const H = ui.hj, o = H.ok, sh = hjCaja(), S = shiftSummary(sh), exp = S.expected, conT = String(H.cont || "").trim() !== "", diff = cajaContada(sh) ? sh.diff : conT ? r2(num(H.cont) - exp) : null;
   const yd = String(H.yape || "").trim() !== "" ? r2(num(H.yape) - hjDia(H.k).yape) : null, P = diff != null && Math.abs(diff) >= 0.05 ? cajaPistas({ diff, yd, k: H.k, sh }) : [];
   const ln = (t, a) => (a ? `<div class="hjk"><span>${t}</span><b class="num">${money(a)}</b></div>` : "");
   v.innerHTML = `<section class="cj hj"><header class="cjh"><button class="cjb" data-a="hjback">‹ Caja</button><h1>Hoja del día</h1><span class="hjd">${esc(fmtDate(H.k))} · ${dmy(H.k)}</span></header>
@@ -4613,7 +4670,7 @@ function hojaLista(v) {
       <div class="hjexp"><span>Debe haber en el cajón</span><b class="num">${money(exp)}</b></div>
       ${diff == null ? "" : `<div class="hjv ${diff === 0 ? "ok" : diff < 0 ? "short" : "over"}"><span>${diff === 0 ? "La caja cuadra" : diff < 0 ? "Falta" : "Sobra"}</span><b class="num">${diff === 0 ? "✓" : money(Math.abs(diff))}</b></div>`}
       ${P.length ? `<div class="hjp"><h3>Pistas para encontrarlo</h3><ul>${pistasHtml(P)}</ul></div>` : ""}
-      <div class="hjbs"><button class="cjb" data-a="hjback">Volver a Caja</button>${sh.t1 ? "" : `<button class="cjb go" data-a="hjcerrar" data-enter autofocus>Contar y cerrar la caja</button>`}</div></div></section>`;
+      <div class="hjbs"><button class="cjb" data-a="hjback">Volver a Caja</button>${cajaContada(sh) ? "" : `<button class="cjb go" data-a="hjcerrar" data-enter autofocus>${sh.pend ? "Contar esta caja" : "Contar y cerrar la caja"}</button>`}</div></div></section>`;
   const b = $(".hjbs .go"); if (b && DESK()) b.focus();
 }
 act({
@@ -4636,13 +4693,13 @@ act({
   },
   // Pasa lo contado al arqueo de siempre.
   hjcerrar: () => {
-    const H = ui.hj, sh = H && hjCaja(); if (!sh || sh.t1) return; const c = String(H.cont || "").trim(), mia = curShift(); ui.hj = null; ui.date = sh.d0 === dkey() ? dkey() : H.k; render();
+    const H = ui.hj, sh = H && hjCaja(); if (!sh || cajaContada(sh)) return; const c = String(H.cont || "").trim(), mia = curShift(); ui.hj = null; ui.date = sh.d0 === dkey() ? dkey() : H.k; render();
     if (mia && mia.id === sh.id && sh.d0 === dkey()) A.cerrardia(); else A.shcount({ dataset: { id: sh.id } });
     if (c && ui.cnt && ui.cnt.id === sh.id) { ui.cnt.direct = r2(num(c)).toFixed(2); closeShiftUI(sh.id); }
   },
   // Pistas de una caja ya cerrada que no cuadró.
   cjpis: (el) => {
-    const sh = DB.shifts.find((s) => s.id === el.dataset.id); if (!sh || !sh.t1) return;
+    const sh = DB.shifts.find((s) => s.id === el.dataset.id); if (!sh || !cajaContada(sh)) return;
     openModal(`<h2>${sh.diff < 0 ? "Faltan" : "Sobran"} ${money(Math.abs(sh.diff))} en la caja de ${esc(sh.un)}</h2><p class="muted" style="margin-bottom:8px">Debía haber ${money(sh.expected)} y se contaron ${money(sh.counted)}.</p><div class="hjp"><ul>${pistasHtml(cajaPistas({ diff: sh.diff, yd: null, k: sh.d0, sh }))}</ul></div><div class="btns h"><button class="btn" data-a="close" data-enter>Entendido</button></div>`);
   }
 });
@@ -5323,7 +5380,7 @@ function remSetPath(path, v) {
 function remApply(d, quiet, meta) {
   if (!d) return;
   const idx = {}, mapOf = (t) => idx[t] || (idx[t] = (() => { const m = new Map(); cloudEach(t, (x, k) => m.set(k, x)); return m; })());
-  const cerradas = [], zs = [], mvs = [];
+  const cerradas = [], contadas = [], zs = [], mvs = [];
   // Corregir el medio de pago de ventas (David, 10 dic 2026: ventas cobradas por Yape que se anotaron como efectivo,
   // encontradas con el estado de cuenta de Yape). Solo si la venta sigue como cuando se revisó (`de` y `total`); si
   // alguien ya la cambió aquí, no se toca. La caja de esas ventas y su cierre del día se vuelven a calcular abajo.
@@ -5356,6 +5413,10 @@ function remApply(d, quiet, meta) {
     } else if (c.op === "set" && x) {
       const cierra = c.t === "shifts" && c.f && c.f.t1;
       if (cierra && x.t1) return; // el cajero ya la cerró aquí: vale la de la tienda
+      // Una caja «sin contar» que contaron desde otro equipo. Si contaron S/ 0, `counted` no viene en el cambio (ya valía 0): se nota
+      // porque se va `pend` (Codex, PR #28). Si la tienda ya la contó, vale lo de la tienda; igual se rehace el Z, que llegó con lo otro.
+      const cuenta = c.t === "shifts" && !!x.t1 && ((c.un || []).includes("pend") || (!!c.f && "counted" in c.f));
+      if (cuenta) contadas.push(x); if (cuenta && !x.pend) return;
       Object.assign(x, c.f || {}); (c.un || []).forEach((q) => { delete x[q]; }); mesDe(c.t, x);
       if (cierra) cerradas.push(x);
     }
@@ -5368,10 +5429,10 @@ function remApply(d, quiet, meta) {
     if (o) mv.shift = o.id;
   });
   // Cajas cerradas y cierres del día: lo que debía haber se calcula con las ventas de la tienda (siguió vendiendo).
-  cerradas.forEach((sh) => { const S = shiftSummary(sh); sh.expected = S.expected; sh.diff = r2((+sh.counted || 0) - S.expected); sh.sum = S; });
+  cerradas.forEach(cajaRecalc);
   zs.forEach((z) => { z.sum = zSummary(z.date); z.z = ++DB.zseq; });
   if (vp.n) {
-    vp.cajas.forEach((id) => { const sh = DB.shifts.find((x) => x.id === id); if (sh && sh.t1) { const S = shiftSummary(sh); sh.expected = S.expected; sh.diff = r2((+sh.counted || 0) - S.expected); sh.sum = S; } });
+    vp.cajas.forEach((id) => { const sh = DB.shifts.find((x) => x.id === id); if (sh && sh.t1) cajaRecalc(sh); });
     vp.fechas.forEach((k) => { const z = DB.closes.find((x) => x.date === k); if (z) z.sum = zSummary(k, z.t); }); // mismo n.º de Z, sin cajas abiertas después
     remState.fechas = (remState.fechas || []).concat([...vp.fechas]);
     if (!quiet) log("Medio de pago cambiado (a distancia)", `${vp.n} venta${vp.n === 1 ? "" : "s"} · ${money(vp.s)} · ${METHODS[vp.de] || vp.de} → ${vp.a.split("+").map((m) => METHODS[m] || m).join(" + ")}${d.vpNota ? " · " + d.vpNota : ""}`);
@@ -5385,6 +5446,14 @@ function remApply(d, quiet, meta) {
   (d.kx || []).forEach((e) => { const p = prod(e.p); if (p && p.stock != null) stockAdd(p, +e.q || 0, e.ty || "ajuste", (e.r ? e.r + " · " : "") + "desde otro equipo"); });
   Object.keys(d.c || {}).forEach((p) => remSetPath(p, d.c[p]));
   (d.cu || []).forEach((p) => remSetPath(p, undefined));
+  // Una caja «sin contar» que contaron a distancia: la diferencia y su Z salen de las ventas de esta tienda.
+  contadas.forEach((sh) => { cajaRecalc(sh); const z = DB.closes.find((x) => x.date === sh.d0); if (z) z.sum = zSummary(sh.d0, z.t); });
+  // Separar por día una caja que se quedó abierta (28 dic 2026): `pordias` = [id de la caja], `por` = quién lo pidió. Ver `cajaPorDias`.
+  (d.pordias || []).forEach((id) => {
+    const sh = DB.shifts.find((x) => x.id === id), r = cajaPorDias(sh, (d.por || "Dueño") + " (a distancia)");
+    if (r) remState.fechas = (remState.fechas || []).concat(r.fechas);
+    if (!quiet) log("Caja separada por días (a distancia)", r ? `${sh.un}: ${r.dias.map(cajaFecha).join(", ")} ${r.dias.length === 1 ? "quedó cerrada" : "quedaron cerradas"} sin contar` : "No hubo nada que separar");
+  });
   if (d.cierre) remCierreApply(d.cierre, quiet); // paquetes del primer «Cerrar caja» a distancia (26 oct 2026)
   if (!DB.users.some((u) => u.on && u.role === "admin")) { const a = DB.users.find((u) => u.role === "admin") || DB.users[0]; if (a) { a.on = true; a.role = "admin"; } }
   if (quiet) return;
@@ -5604,9 +5673,10 @@ function remOfrecerHtml() {
 // Cambios que solo entiende una versión nueva llegan con «aplicado» en una fecha del año 2000: 2000-01-01 = medio de
 // pago de ventas (`vp`, 10 dic 2026), 2000-01-02 = volver a calcular un Z (`zre`) y movimientos `fijo` (11 dic 2026),
 // 2001-01-01 = `vp` con `pays` (una venta pagada con dos medios, 12 dic 2026), 2002-01-01 = productos con `pack` («lleva 3
-// por S/ 1», 17 dic 2026). Esta versión toma todo lo anterior a 2003 (`REM_HASTA`); la del 12 dic tomaba hasta 2002, la del
-// 11 dic solo el año 2000 y la del 10 dic solo 2000-01-01, así no marcan como aplicado lo que no entienden.
-const REM_NUEVA = "2000-01-01T00:00:00Z", REM_HASTA = "2003-01-01T00:00:00Z";
+// por S/ 1», 17 dic 2026), 2003-01-01 = separar por día una caja que se quedó abierta (`pordias`, 28 dic 2026). Esta versión toma
+// todo lo anterior a 2004 (`REM_HASTA`); la del 17 dic tomaba hasta 2003, la del 12 dic hasta 2002, la del 11 dic solo el año 2000 y
+// la del 10 dic solo 2000-01-01, así no marcan como aplicado lo que no entienden.
+const REM_NUEVA = "2000-01-01T00:00:00Z", REM_HASTA = "2004-01-01T00:00:00Z";
 // Ids ya aplicados aquí: si falla el «aplicado» en la nube, no se aplican dos veces. Desde el 13 dic 2026 van en `DB.remOk`,
 // que se guarda en la misma escritura que los datos que cambiaron: antes iban a localStorage ANTES de guardar los datos y, con
 // un corte de luz justo en ese momento, el cambio quedaba como aplicado sin estarlo (lo encontró Codex). La lista vieja de
@@ -7845,6 +7915,7 @@ const HELP_KB = [
   { k: ["cambiar medio", "medio de pago", "era yape", "era plin", "pulse efectivo", "puse efectivo", "me equivoque de pago", "cambiar pago"], t: "Cambiar el medio de pago de una venta", go: "ventas", s: ["Entra a Ventas y toca la venta (o, recién cobrada, toca «¿Te equivocaste? Cambiar medio de pago»).", "Toca «Cambiar medio de pago» y elige con qué pagó de verdad (Efectivo, Yape, Plin, BCP o Tarjeta).", "La caja se acomoda sola y queda en la Bitácora. Solo se puede mientras la caja de esa venta siga abierta."] },
   { k: ["anular", "devol", "me equivoque", "cancelar venta", "error en la venta"], t: "Anular o devolver una venta", go: "ventas", s: ["Entra a Ventas.", "Abre la venta equivocada.", "Elige anular o devolver. Necesitas permiso para hacerlo."] },
   { k: ["abrir caja", "cerrar caja", "cierro mi caja", "arqueo", "cierre", "cerrar dia", "contar"], t: "Abrir y cerrar la caja", go: "caja", s: ["En Caja toca «Abrir caja» y pon el sencillo inicial.", "En la noche toca «Cerrar caja del día»: cuenta los billetes y monedas con − y + (o escribe el total) y te dice si cuadra; «Ver lo que contaste» muestra el detalle.", "Al cerrar se guarda el cierre del día (Z). Si quieres papel, toca «Imprimir caja» o «Imprimir Z»."] },
+  { k: ["sin contar", "falta contar", "no cerre la caja", "no cerraron la caja", "olvide cerrar", "se olvidaron de cerrar", "caja de ayer", "caja pendiente"], t: "Contar una caja que se cerró sin contar", go: "caja", s: ["En Caja, arriba sale «Falta contar» con los días que se cerraron sin contar la plata. Toca el día.", "Si ese día faltó anotar pagos a proveedores o retiros, toca primero «Pasar la hoja».", "Toca «Contar», escribe cuánta plata había y toca «Guardar lo contado». La caja te dice si cuadra y el cierre del día queda con el mismo número."] },
   { k: ["hoja", "hoja del dia", "pasar la hoja", "hoja de papel", "anotaron en papel", "cuaderno", "anotaciones"], t: "Pasar la hoja del día", go: "caja", s: ["En Caja, paso 2, toca «Pasar la hoja». Tiene las 4 partes de la hoja: ventas, retiros, proveedores y fiados.", "Escribe y pasa con Enter: «330» es 3:30 p. m.; en el monto, E, Y o T dicen con qué se pagó. Si la caja ya tiene ventas de ese turno te pregunta si la hoja es el total o ventas aparte.", "Al costado sale cuánto debe haber. Escribe lo que contaste y toca «Registrar la hoja». Si no terminas, queda guardada en este equipo."] },
   { k: ["no cuadra", "falta plata", "falta dinero", "sobra dinero", "sobra plata", "pistas", "por que no cuadra", "descuadre"], t: "La caja no cuadra", go: "caja", s: ["Primero cuenta otra vez.", "Al contar, toca «¿Por qué no cuadra?»: la caja busca ventas o pagos de ese monto, Yapes marcados como efectivo y números al revés.", "En una caja ya cerrada, toca «Pistas» en «Cajas del día»."] },
   { k: ["turno", "cambio de turno", "cambiar turno", "turno de la tarde", "turno de la noche", "pasar la caja", "otro cajero"], t: "Cambiar turno", go: "caja", s: ["En Caja toca «Cambiar turno».", "Escribe cuánto hay en el cajón y toca «Cerrar y pasar la caja».", "El que sigue abre la caja: ya sale lo que se contó como sencillo."] },
@@ -8548,7 +8619,7 @@ VIEWS.rep = function viewReports(v) {
         : `<p class="muted">Sin ventas en este periodo.</p>`, prods.length > 40 ? `<p class="muted sm rpf">Se muestran los 40 que más vendieron de ${nf(prods.length)}.</p>` : ""); },
     cat: () => { const e = Object.entries(A.cat).sort((a, b) => b[1] - a[1]), tot = e.reduce((a, [, m]) => a + m, 0), mx = e.length ? e[0][1] : 1;
       return rpCard("Por categoría", perC, e.length ? `<table class="tbl rpt"><thead><tr><th>Categoría</th><th class="r">Vendido</th><th class="r">%</th><th class="rpbc"></th></tr></thead><tbody>${e.map(([c, m]) => `<tr><td>${esc(c)}</td><td class="r num">${money(m)}</td><td class="r num rpp">${tot ? ((m / tot) * 100).toFixed(1) : "0.0"} %</td><td class="rpbc">${rpBar(m, mx)}</td></tr>`).join("")}</tbody><tfoot><tr><td>Total</td><td class="r num">${money(tot)}</td><td class="r num">100 %</td><td class="rpbc"></td></tr></tfoot></table>` : `<p class="muted">Sin datos en este periodo.</p>`); },
-    caj: () => `${cajeros()}${shifts.length ? rpCard("Liquidaciones por cajero", "toca una para verla", `<div class="tablewrap"><table class="tbl rpt"><thead><tr><th>Cajero</th><th>Fecha</th><th class="r">Esperado</th><th class="r">Contado</th><th class="r">Diferencia</th></tr></thead><tbody>${shifts.map((s) => { const e = s.t1 ? s.expected : shiftSummary(s).expected; return `<tr class="click" data-a="liq" data-id="${s.id}"><td>${esc(s.un)}</td><td class="num">${dmy(s.d0)} ${hhmm(s.t0)}</td><td class="r num">${money(e)}</td><td class="r num">${s.t1 ? money(s.counted) : "abierta"}</td><td class="r num ${s.diff < 0 ? "loss" : s.diff > 0 ? "gain" : ""}">${s.t1 ? money(s.diff) : ""}</td></tr>`; }).join("")}</tbody></table></div>`) : ""}`,
+    caj: () => `${cajeros()}${shifts.length ? rpCard("Liquidaciones por cajero", "toca una para verla", `<div class="tablewrap"><table class="tbl rpt"><thead><tr><th>Cajero</th><th>Fecha</th><th class="r">Esperado</th><th class="r">Contado</th><th class="r">Diferencia</th></tr></thead><tbody>${shifts.map((s) => { const e = s.t1 ? s.expected : shiftSummary(s).expected; return `<tr class="click" data-a="liq" data-id="${s.id}"><td>${esc(s.un)}</td><td class="num">${dmy(s.d0)} ${hhmm(s.t0)}</td><td class="r num">${money(e)}</td><td class="r num">${s.pend ? "sin contar" : s.t1 ? money(s.counted) : "abierta"}</td><td class="r num ${s.diff < 0 ? "loss" : s.diff > 0 ? "gain" : ""}">${cajaContada(s) ? money(s.diff) : ""}</td></tr>`; }).join("")}</tbody></table></div>`) : ""}`,
     doc: () => rpCard("Comprobantes e IGV", perC, `<table class="tbl rpt"><thead><tr><th>Tipo</th><th class="r">Cant.</th><th class="r">Op. gravada</th><th class="r">IGV</th><th class="r">Total</th></tr></thead><tbody>${Object.entries(A.doc).map(([d, o]) => `<tr><td>${DOCS[d] || d}</td><td class="r num">${nf(o.n)}</td><td class="r num">${money(o.grav)}</td><td class="r num">${money(o.igv)}</td><td class="r num">${money(o.m)}</td></tr>`).join("") || `<tr><td colspan="5" class="muted">Sin comprobantes.</td></tr>`}</tbody></table>`, `<p class="muted sm rpf">Útil para tu declaración mensual. Las notas de venta no son comprobantes de pago.</p>`),
     tie: tiendas,
   };
@@ -8572,7 +8643,7 @@ function reportHtml() {
     <h3>Comprobantes</h3><table class="tbl"><thead><tr><th>Tipo</th><th class="r">Cant.</th><th class="r">Gravada</th><th class="r">IGV</th><th class="r">Total</th></tr></thead><tbody>${Object.entries(A.doc).map(([d, o]) => `<tr><td>${DOCS[d] || d}</td><td class="r">${o.n}</td><td class="r">${money(o.grav)}</td><td class="r">${money(o.igv)}</td><td class="r">${money(o.m)}</td></tr>`).join("")}</tbody></table>
     <h3>Productos más vendidos</h3><table class="tbl"><thead><tr><th>Producto</th><th class="r">Cant.</th><th class="r">Vendido</th></tr></thead><tbody>${top.map(([n, o]) => `<tr><td>${esc(n)}</td><td class="r">${fmtQ(o.q)}</td><td class="r">${money(o.m)}</td></tr>`).join("")}</tbody></table>
     <h3>Por usuario</h3><table class="tbl"><tbody>${Object.entries(A.user).map(([u, o]) => `<tr><td>${esc(u)}</td><td class="r">${o.n} ventas</td><td class="r">${money(o.m)}</td></tr>`).join("")}</tbody></table>
-    ${shifts.length ? `<h3>Liquidaciones</h3><table class="tbl"><thead><tr><th>Cajero</th><th>Apertura</th><th class="r">Esperado</th><th class="r">Contado</th><th class="r">Dif.</th></tr></thead><tbody>${shifts.map((s) => `<tr><td>${esc(s.un)}</td><td>${fmtDT(s.t0)}</td><td class="r">${money(s.t1 ? s.expected : shiftSummary(s).expected)}</td><td class="r">${s.t1 ? money(s.counted) : "abierta"}</td><td class="r">${s.t1 ? money(s.diff) : ""}</td></tr>`).join("")}</tbody></table>` : ""}`;
+    ${shifts.length ? `<h3>Liquidaciones</h3><table class="tbl"><thead><tr><th>Cajero</th><th>Apertura</th><th class="r">Esperado</th><th class="r">Contado</th><th class="r">Dif.</th></tr></thead><tbody>${shifts.map((s) => `<tr><td>${esc(s.un)}</td><td>${fmtDT(s.t0)}</td><td class="r">${money(s.t1 ? s.expected : shiftSummary(s).expected)}</td><td class="r">${s.pend ? "sin contar" : s.t1 ? money(s.counted) : "abierta"}</td><td class="r">${cajaContada(s) ? money(s.diff) : ""}</td></tr>`).join("")}</tbody></table>` : ""}`;
 }
 act({
   rscope: (el) => { ui.rscope = el.dataset.s; render(); },
