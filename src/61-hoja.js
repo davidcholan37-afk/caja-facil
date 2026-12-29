@@ -7,7 +7,9 @@ const HJ_KEY = "cf-hoja";
 const HJ_SEC = { v: ["1", "Ventas", "Venta total de la hoja"], r: ["2", "Retiros", "Lo que salió de la caja"], p: ["3", "Proveedores", "Pagos a proveedores"], f: ["4", "Fiados", "Se llevaron sin pagar"] };
 const HJ_ORD = ["v", "r", "p", "f"];
 const HJ_CAMPOS = { v: ["h", "a", "m"], r: ["h", "d", "q", "a"], p: ["h", "n", "d", "a", "m"], f: ["h", "n", "d", "a"] };
-const HJ_MED = { v: [["efectivo", "E", "Efectivo"], ["yape", "Y", "Yape"]], p: [["efectivo", "E", "Efectivo"], ["yape", "Y", "Yape"], ["transferencia", "T", "Transferencia"]] };
+const HJ_MED = { v: [["efectivo", "E", "Efectivo"], ["yape", "Y", "Yape"]], p: [["efectivo", "E", "Efectivo de esta caja"], ["central", "CC", "Caja central"], ["yape", "Y", "Yape"], ["transferencia", "T", "Transferencia"]] };
+// La letra que se aprieta: la primera (C = caja central, que en la hoja de papel va al lado de «Mi caja» y «Yape»; David, 28 dic 2026).
+const hjLetra = (s, k) => (HJ_MED[s] || []).find((o) => o[1][0].toLowerCase() === String(k).toLowerCase());
 const hjFila = (s) => ({ h: "", n: "", id: "", d: "", q: "", a: "", m: s === "v" || s === "p" ? "efectivo" : "", t: "", ab: false });
 const hjVacia = (x) => !x.h && !x.n && !x.d && !x.q && !x.a;
 const hjNoche = () => { const n = +DB.cfg.hojaN; return n >= 15 && n <= 23 ? n : 19; }; // desde qué hora es «noche»
@@ -197,7 +199,7 @@ const pistasHtml = (P) => P.map((p) => `<li class="${p.s ? "s" : ""}">${p.t}${p.
 const hjId = (s, i, f) => `hj-${s}-${i}-${f}`;
 // Al toque (sin esperar): si se escribe rápido, el siguiente número ya cae en la casilla nueva.
 function hjFoco(s, i, f) { const e = document.getElementById(hjId(s, i, f)); if (e) { e.focus(); if (e.select && e.value) e.select(); } }
-const hjCirc = (s, i, f, ops, val) => `<span class="hjo" id="${hjId(s, i, f)}" tabindex="0" role="radiogroup" aria-label="${f === "m" ? "Con qué pagó" : "Turno"}">${ops.map(([v, l, n]) => `<button type="button" tabindex="-1" role="radio" aria-checked="${v === val}" class="${v === val ? "on" : ""} o-${v}" data-a="hjcirc" data-s="${s}" data-i="${i}" data-f="${f}" data-v="${v}" title="${n}" aria-label="${n}">${l}</button>`).join("")}</span>`;
+const hjCirc = (s, i, f, ops, val) => `<span class="hjo" id="${hjId(s, i, f)}" tabindex="0" role="radiogroup" aria-label="${f === "m" ? (s === "p" ? "De dónde salió la plata" : "Con qué pagó") : "Turno"}">${ops.map(([v, l, n]) => `<button type="button" tabindex="-1" role="radio" aria-checked="${v === val}" class="${v === val ? "on" : ""} o-${v}" data-a="hjcirc" data-s="${s}" data-i="${i}" data-f="${f}" data-v="${v}" title="${n}" aria-label="${n}">${l}</button>`).join("")}</span>`;
 function hjFilaHtml(s, i) {
   const x = ui.hj.rows[s][i], inp = (f, ph, cls = "", mode = "") => `<input class="hji ${cls}" id="${hjId(s, i, f)}" data-s="${s}" data-i="${i}" data-f="${f}" value="${esc(x[f])}" placeholder="${ph}" autocomplete="off" enterkeyhint="next" maxlength="${f === "a" ? 9 : 50}"${mode ? ` inputmode="${mode}"` : ""} aria-label="${{ h: "Hora", a: "Monto", n: s === "p" ? "Proveedor" : "Cliente", d: s === "r" ? "Motivo" : s === "p" ? "Qué entregó o número de factura" : "Qué se llevó", q: "Quién lo sacó" }[f]}">`;
   const nom = () => `<span class="hjn">${inp("n", s === "p" ? "Proveedor" : "Cliente")}</span>`;
@@ -209,12 +211,13 @@ function hjFilaHtml(s, i) {
 }
 // Debajo de la fila: si es nuevo, o si le debes (para decir que el pago es a cuenta de esa deuda y no una boleta de hoy).
 function hjChip(s, x) {
-  if (!x.n.trim()) return "";
-  if (!x.id) return `<i class="nv">${s === "p" ? "Proveedor nuevo" : "Cliente nuevo"}: se crea al registrar</i>`;
-  if (s === "p") { const su = supp(x.id), b = su ? suppBal(su) : 0; return b > 0 ? `<i>Le debes ${money(b)}.</i> <button type="button" tabindex="-1" class="ab ${x.ab ? "on" : ""}" aria-pressed="${!!x.ab}" data-a="hjabono">${x.ab ? "✓ " : ""}Es a cuenta de esa deuda</button>` : ""; }
+  const cc = s === "p" && x.m === "central" ? `<i class="nv">Caja central: no sale de esta caja</i>` : "";
+  if (!x.n.trim()) return cc;
+  if (!x.id) return `<i class="nv">${s === "p" ? "Proveedor nuevo" : "Cliente nuevo"}: se crea al registrar</i>${cc}`;
+  if (s === "p") { const su = supp(x.id), b = su ? suppBal(su) : 0; return (b > 0 ? `<i>Le debes ${money(b)}.</i> <button type="button" tabindex="-1" class="ab ${x.ab ? "on" : ""}" aria-pressed="${!!x.ab}" data-a="hjabono">${x.ab ? "✓ " : ""}Es a cuenta de esa deuda</button>` : "") + cc; }
   return "";
 }
-const HJ_CAB = { v: ["", "Hora", "Turno", "Monto S/", "Pagó con", ""], r: ["", "Hora", "Motivo", "Quién", "Monto S/", ""], p: ["", "Hora", "Proveedor", "Qué entregó", "Monto S/", "Pagó con", ""], f: ["", "Hora", "Cliente", "Qué se llevó", "Monto S/", ""] };
+const HJ_CAB = { v: ["", "Hora", "Turno", "Monto S/", "Pagó con", ""], r: ["", "Hora", "Motivo", "Quién", "Monto S/", ""], p: ["", "Hora", "Proveedor", "Qué entregó", "Monto S/", "¿De dónde salió?", ""], f: ["", "Hora", "Cliente", "Qué se llevó", "Monto S/", ""] };
 function hjTabla() {
   const H = ui.hj, s = H.sec, el = $("#hjtb"); if (!el) return;
   el.innerHTML = `<div class="hjcab s-${s}">${HJ_CAB[s].map((t) => `<span>${t}</span>`).join("")}</div><div class="hjfs">${H.rows[s].map((x, i) => hjFilaHtml(s, i)).join("")}</div>${s === "v" ? `<div class="hjq" id="hjq"></div>` : ""}`;
@@ -259,7 +262,7 @@ function hojaView(v) {
   v.innerHTML = `<section class="cj hj" id="hjroot">
     <header class="cjh"><button class="cjb" data-a="hjback">‹ Caja</button><h1>Hoja del día</h1><span class="hjd">${esc(fmtDate(H.k))} · ${dmy(H.k)}</span>${l.length > 1 ? `<label class="hjsel"><span>Va a la caja de</span><select id="hjsh">${l.map((s) => `<option value="${s.id}" ${s.id === H.sh ? "selected" : ""}>${esc(nom(s))}</option>`).join("")}</select></label>` : `<span class="hjd">Caja de ${esc(nom(sh))}</span>`}</header>
     <div class="hjg"><div class="hjm"><nav class="hjt" id="hjt" aria-label="Partes de la hoja"></nav><div class="hjtb" id="hjtb"></div>
-      <p class="hjay"><kbd>Enter</kbd> pasa a la siguiente casilla y, en una fila vacía, a la siguiente parte. En el monto, <kbd>E</kbd> <kbd>Y</kbd> <kbd>T</kbd> cambian con qué se pagó.</p></div>
+      <p class="hjay"><kbd>Enter</kbd> pasa a la siguiente casilla y, en una fila vacía, a la siguiente parte. En el monto, <kbd>E</kbd> <kbd>Y</kbd> <kbd>T</kbd> cambian con qué se pagó y, en proveedores, <kbd>C</kbd> es caja central.</p></div>
       <aside class="hjc"><h2>Cuadre en vivo</h2><div class="hjcs"><div id="hjk"></div><div class="hjexp" id="hjexp"></div>
         <label class="hjin"><span>${cajaContada(sh) ? "Contado al cerrar" : "Efectivo que contaste"}</span><input id="hjcont" class="num" inputmode="decimal" autocomplete="off" placeholder="0.00" maxlength="10" value="${esc(cajaContada(sh) ? sh.counted.toFixed(2) : H.cont)}" ${cajaContada(sh) ? "readonly" : ""}></label><div id="hjres" aria-live="polite"></div>
         <label class="hjin"><span>Yape de tu celular<small id="hjys"></small></span><input id="hjyape" class="num" inputmode="decimal" autocomplete="off" placeholder="Opcional" maxlength="10" value="${esc(H.yape)}"></label><div id="hjyr"></div></div><div class="hjfin"><button class="cjb go" id="hjok" data-a="hjok"></button></div></aside><div class="hjp" id="hjp" aria-live="polite"></div></div></section>`;
@@ -293,7 +296,7 @@ function hjOtra(s, i) { const l = ui.hj.rows[s]; if (i !== l.length - 1 || hjVac
 function hjMedio(s, i, f, v) {
   const x = ui.hj.rows[s][i]; x[f] = v; const g = document.getElementById(hjId(s, i, f));
   if (g) g.querySelectorAll("button").forEach((b) => { const on = b.dataset.v === v; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
-  hjUpd();
+  if (s === "p") hjPinta(s, i); hjUpd();
 }
 function hjEventos(root) {
   root.addEventListener("input", (e) => {
@@ -321,14 +324,14 @@ function hjEventos(root) {
     if (sug && e.key === "Escape") { fin(); return hjSugCierra(); }
     if (t.id === "hjcont" || t.id === "hjyape") { if (e.key === "Enter") { fin(); const n = t.id === "hjcont" ? $("#hjyape") : $("#hjok"); if (n) n.focus(); } return; }
     if (t.classList.contains("hjo")) {
-      const [, s, i, f] = t.id.split("-"), ops = f === "t" ? [["T", "T"], ["N", "N"]] : HJ_MED[s], v = ops.find((o) => o[1].toLowerCase() === e.key.toLowerCase());
+      const [, s, i, f] = t.id.split("-"), ops = f === "t" ? [["T", "T"], ["N", "N"]] : HJ_MED[s], v = f === "t" ? ops.find((o) => o[1].toLowerCase() === e.key.toLowerCase()) : hjLetra(s, e.key);
       if (v) { fin(); return hjMedio(s, +i, f, v[0]); }
       if (e.key === "ArrowLeft" || e.key === "ArrowRight") { fin(); const c = ops.findIndex((o) => o[0] === (f === "t" ? hjTurno(H.rows[s][+i]) : H.rows[s][+i][f])); return hjMedio(s, +i, f, ops[(c + (e.key === "ArrowRight" ? 1 : ops.length - 1)) % ops.length][0]); }
       if (e.key === "Enter") { fin(); return hjSigue(t); }
     }
     const f = t.dataset && t.dataset.f; if (!f && !t.classList.contains("hjo")) return;
     const s = f ? t.dataset.s : t.id.split("-")[1], i = +(f ? t.dataset.i : t.id.split("-")[2]);
-    if (f === "a" && HJ_MED[s] && /^[eyt]$/i.test(e.key)) { const m = HJ_MED[s].find((o) => o[1].toLowerCase() === e.key.toLowerCase()); fin(); if (m) hjMedio(s, i, "m", m[0]); return; }
+    if (f === "a" && HJ_MED[s] && /^[eytc]$/i.test(e.key)) { const m = hjLetra(s, e.key); fin(); if (m) hjMedio(s, i, "m", m[0]); return; }
     if (e.key === "Enter" && f) { fin(); if (f === "n" && sug) hjElige(t, $(".on", sug)); return hjSigue(t); }
     if (e.key === "ArrowUp" || e.key === "ArrowDown") { const j = i + (e.key === "ArrowUp" ? -1 : 1); if (H.rows[s][j]) { fin(); hjFoco(s, j, f || t.id.split("-")[3]); } }
   });
@@ -371,8 +374,9 @@ function hjRegistra() {
     const deuda = x.ab ? Math.min(a, suppBal(s)) : 0;
     [["pago", deuda], ["compra", r2(a - deuda)]].forEach(([type, amt]) => {
       if (!(amt > 0)) return;
-      const mv = addMove("proveedor", amt, `${s.name}${note ? " · " + note : ""}`, { m: x.m, sup: s.id, date: k, t, shift: sh.id, hoja });
-      DB.sm.push({ id: uid(), sid: s.id, t, date: k, type, amt, note, m: x.m, u: u ? u.id : "", un: u ? u.name : "", mv: mv.id, hoja });
+      // Con «Caja central» la plata no sale de esta caja: no hay movimiento de caja (igual que al pagar en Proveedores).
+      const mv = x.m === "central" ? null : addMove("proveedor", amt, `${s.name}${note ? " · " + note : ""}`, { m: x.m, sup: s.id, date: k, t, shift: sh.id, hoja });
+      DB.sm.push({ id: uid(), sid: s.id, t, date: k, type, amt, note, m: x.m, u: u ? u.id : "", un: u ? u.name : "", ...(mv ? { mv: mv.id } : {}), hoja });
     }); n++;
   });
   H.rows.f.forEach((x) => { const a = hjMonto(x); if (!(a > 0)) return; hjVenta({ k, t: cuando(x), sh, a, m: "credito", nom: x.d.trim() || "Fiado (hoja)", c: quien("f", x), hoja }); n++; });

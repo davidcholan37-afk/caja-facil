@@ -7501,12 +7501,12 @@ html.payin:not([data-theme=dark]) body #modal#modal#modal#modal#modal .sheet.pay
 .hjr{position:relative;padding-block:4px;border-top:1px solid var(--l2)}
 .s-v{grid-template-columns:20px 104px 92px 150px minmax(92px,1fr) 28px}
 .s-r{grid-template-columns:20px 104px minmax(0,1.5fr) minmax(0,1fr) 116px 28px}
-.s-p{grid-template-columns:18px 86px minmax(0,1.35fr) minmax(0,1fr) 94px 114px 24px;gap:6px}
+.s-p{grid-template-columns:18px 92px minmax(0,1.35fr) minmax(0,.9fr) 92px 146px 24px;gap:6px}
 .s-f{grid-template-columns:20px 104px minmax(0,1.2fr) minmax(0,1.2fr) 116px 28px}
 .hjno{font-size:13px;color:var(--m);text-align:center}
 .cj .hji{width:100%;height:40px;padding:0 10px;border:1px solid var(--l);border-radius:4px;box-sizing:border-box;background:var(--p);color:var(--t);font:550 16px/1 var(--f)}
 .cj .hji.a{text-align:right;font:700 18px/1 Archivo,var(--f);font-variant-numeric:tabular-nums}
-.cj .hji.h{font-size:14.5px;padding:0 8px}
+.cj .hji.h{font-size:14.5px;padding:0 8px}.cj .s-p .hji.h{font-size:13.5px;padding:0 6px}
 .cj .hji::placeholder,.hjin input::placeholder{color:var(--m);opacity:.62;font-weight:450}
 .cj .hji:focus,.hjin input:focus,.hjo:focus{outline:0;border-color:#134A9A;box-shadow:0 0 0 2px #134A9A inset}
 .hjo{display:inline-flex;gap:6px;padding:3px;border:1px solid transparent;border-radius:22px;width:max-content}
@@ -7518,7 +7518,7 @@ html.payin:not([data-theme=dark]) body #modal#modal#modal#modal#modal .sheet.pay
 .hjx:empty{display:none}.hjx i{font-style:normal}.hjx .nv{color:var(--b)}
 .hjx .ab{min-height:28px;padding:0 10px;border:1px solid var(--l);border-radius:4px;background:var(--p);color:var(--b)!important;font:650 13px/1 var(--f)}
 .hjx .ab.on{border-color:#134A9A;background:#134A9A;color:#fff!important}
-.s-p .hjo{gap:4px;padding:2px}.s-p .hjo button{width:33px;height:33px}
+.s-p .hjo{gap:3px;padding:2px}.s-p .hjo button{width:33px;height:33px}.s-p .hjo .o-central{font-size:13px;letter-spacing:-.3px}
 .hjsug{position:absolute;z-index:20;left:0;right:0;top:44px;min-width:320px;border:1px solid var(--b);border-radius:4px;background:var(--p);box-shadow:0 10px 24px rgba(8,24,56,.22);overflow:hidden}
 .hjsug button{display:flex;justify-content:space-between;gap:8px;width:100%;min-height:40px;padding:8px 12px;border:0;background:none;text-align:left;font-size:15px;font-weight:600;align-items:center}
 .hjsug button.on{background:#134A9A;color:#fff}.hjsug small{font-size:12.5px;font-weight:500;opacity:.85}.hjsug .cr:not(.on){color:var(--b)}
