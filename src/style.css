@@ -7419,6 +7419,15 @@ html.payin:not([data-theme=dark]) body #modal#modal#modal#modal#modal .sheet.pay
 .hjl{padding:0;border:0;background:none;color:var(--b)!important;font:650 inherit;font-size:inherit;text-decoration:underline;text-underline-offset:2px}
 .cjt{display:inline-block;padding:3px 8px;border-radius:3px;background:var(--l2);color:var(--m);font-size:13px;font-weight:650;font-style:normal;white-space:nowrap}
 .cjt.ok{background:var(--oks);color:var(--ok)}.cjt.short{background:var(--nos);color:var(--no)}.cjt.over{background:var(--sos);color:var(--so)}
+/* Cajas cerradas sin contar (28 dic 2026): ámbar = falta algo por hacer. */
+.cjt.pend,.cjn.pend{background:var(--sos);color:var(--so)}
+.cjn.pend span{color:inherit}.cjn.pend b{font-size:34px;line-height:1}
+.cjpd{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;padding:10px 12px 10px 16px;border:1px solid var(--l);border-left:4px solid #C98A1B;border-radius:4px;background:var(--sos);color:var(--so)}
+.cjpd b{display:block;font:700 16px/1.25 var(--f)}
+.cjpd span{display:block;margin-top:2px;font-size:14px;line-height:1.35}
+.cjpb{display:flex;gap:8px;flex-wrap:wrap}
+.cj .cjpb .cjb{background:var(--p);color:var(--t)}
+.cj .cjpb .cjb.on{border-color:#134A9A;background:#134A9A;color:#fff}
 /* pasos del cierre */
 .cjps{list-style:none}
 .cjps li{position:relative;display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:4px 12px;align-items:center;min-height:64px;padding:10px 12px 10px 16px;border-top:1px solid var(--l2);box-sizing:border-box}
@@ -7470,7 +7479,7 @@ html.payin:not([data-theme=dark]) body #modal#modal#modal#modal#modal .sheet.pay
 .cjsm em{position:absolute;top:3px;height:10px;border-radius:2px}
 .cjsm .short em{right:50%;background:#C9372C}.cjsm .over em{left:50%;background:#C98A1B}
 .cjsm b{font-weight:650;text-align:right;white-space:nowrap}
-.cjsm .ok b{color:var(--ok)}.cjsm .short b{color:var(--no)}.cjsm .over b{color:var(--so)}.cjsm :is(.no,.ab) b{color:var(--m);font-weight:500}
+.cjsm .ok b{color:var(--ok)}.cjsm .short b{color:var(--no)}.cjsm :is(.over,.pe) b{color:var(--so)}.cjsm :is(.no,.ab) b{color:var(--m);font-weight:500}
 /* ---------- Hoja del día ---------- */
 .hjd{font-size:14.5px;color:var(--m)}.hjd + .hjd::before{content:"";display:inline-block;width:1px;height:14px;margin-right:12px;background:var(--l);vertical-align:-2px}
 .hjsel{display:flex;align-items:center;gap:8px;margin-left:auto;font-size:14.5px;color:var(--m)}
@@ -7563,9 +7572,11 @@ html.payin:not([data-theme=dark]) body #modal#modal#modal#modal#modal .sheet.pay
 .arqver{display:inline-block}.arqver + .arqver{margin-left:16px}
 .arqlist.hjp{padding:10px 12px;font-family:var(--f)}
 html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .arqlist.hjp{padding:10px 12px;font-family:var(--f)!important}
-/* la ventana de contar, del mismo azul que Caja */
+/* la ventana de contar, del mismo azul que Caja (solo en computadora: en el celular los títulos quedaban oscuros sobre azul y no se leían; 28 dic 2026) */
+@media (min-width:960px){
 html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv > h2,html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv > .cols2 > div:last-child > p.muted,html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqfin) > .arqfin::before{background:#0B2F5E}
 html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .kv.strong,html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .strong{background:#0B2F5E!important}
+}
 /* en la hoja, el botón de Luis taparía «Registrar» */
 body:where(.m-hoja):not(#_) .help-launcher{display:none!important}
 /* en computadora Luis va en la barra de Caja: flotando tapaba los montos de la derecha */
@@ -8596,4 +8607,12 @@ html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#v
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .lines > .cart-empty .celg.lg .clb{width:100%;height:100%;background:none;transform-origin:50% 100%}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .lines > .cart-empty .celg.lg .clp{left:50%;top:45%}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .lines > .cart-empty .celg.lg .clh{left:9%;right:9%}
+}
+
+/* ===== Cajas cerradas sin contar, con el acabado de la caja (28 dic 2026; David: «haz como un pendiente a esas cajas») ===== */
+@media (min-width:960px){
+html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjpd{border-width:0 0 1px 4px;border-radius:0;padding:10px 12px 10px 14px}
+html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjpb .cjb.on{border-color:#0B2F5E!important;background:#134A9A!important;color:#fff!important}
+html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjn.pend{background:var(--sos)!important}
+html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjn.pend :is(b,span){color:var(--so)!important}
 }

@@ -5271,6 +5271,15 @@ html.payin:not([data-theme=dark]) body #modal#modal#modal#modal#modal .sheet.pay
 .cjt.ok{background:var(--oks);color:var(--ok)}
 .cjt.short{background:var(--nos);color:var(--no)}
 .cjt.over{background:var(--sos);color:var(--so)}
+.cjt.pend,.cjn.pend{background:var(--sos);color:var(--so)}
+.cjn.pend span{color:inherit}
+.cjn.pend b{font-size:34px;line-height:1}
+.cjpd{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;padding:10px 12px 10px 16px;border:1px solid var(--l);border-left:4px solid #C98A1B;border-radius:4px;background:var(--sos);color:var(--so)}
+.cjpd b{display:block;font:700 16px/1.25 var(--f)}
+.cjpd span{display:block;margin-top:2px;font-size:14px;line-height:1.35}
+.cjpb{display:flex;gap:8px;flex-wrap:wrap}
+.cj .cjpb .cjb{background:var(--p);color:var(--t)}
+.cj .cjpb .cjb.on{border-color:#134A9A;background:#134A9A;color:#fff}
 .cjps{list-style:none}
 .cjps li{position:relative;display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:4px 12px;align-items:center;min-height:64px;padding:10px 12px 10px 16px;border-top:1px solid var(--l2);box-sizing:border-box}
 .cjps li:first-child{border-top:0}
@@ -5331,7 +5340,7 @@ html.payin:not([data-theme=dark]) body #modal#modal#modal#modal#modal .sheet.pay
 .cjsm b{font-weight:650;text-align:right;white-space:nowrap}
 .cjsm .ok b{color:var(--ok)}
 .cjsm .short b{color:var(--no)}
-.cjsm .over b{color:var(--so)}
+.cjsm :is(.over,.pe) b{color:var(--so)}
 .cjsm :is(.no,.ab) b{color:var(--m);font-weight:500}
 .hjd{font-size:14.5px;color:var(--m)}
 .hjd + .hjd::before{content:"";display:inline-block;width:1px;height:14px;margin-right:12px;background:var(--l);vertical-align:-2px}
@@ -5445,8 +5454,8 @@ html.payin:not([data-theme=dark]) body #modal#modal#modal#modal#modal .sheet.pay
 .arqver + .arqver{margin-left:16px}
 .arqlist.hjp{padding:10px 12px;font-family:var(--f)}
 html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .arqlist.hjp{padding:10px 12px;font-family:var(--f)!important}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv > h2,html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv > .cols2 > div:last-child > p.muted,html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqfin) > .arqfin::before{background:#0B2F5E}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .kv.strong,html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .strong{background:#0B2F5E!important}
+@media (min-width:960px){html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv > h2,html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv > .cols2 > div:last-child > p.muted,html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqfin) > .arqfin::before{background:#0B2F5E}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .kv.strong,html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .strong{background:#0B2F5E!important}}
 body:where(.m-hoja):not(#_) .help-launcher{display:none!important}
 @media (min-width:960px){body[data-tab=caja].m-cjlu .help-launcher{display:none!important}}
 .cjlu i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#1F63B8;color:#fff;font:700 12px/1 var(--f);font-style:normal}
@@ -6265,3 +6274,7 @@ html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#v
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .lines > .cart-empty .celg.lg .clb{width:100%;height:100%;background:none;transform-origin:50% 100%}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .lines > .cart-empty .celg.lg .clp{left:50%;top:45%}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .lines > .cart-empty .celg.lg .clh{left:9%;right:9%}}
+@media (min-width:960px){html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjpd{border-width:0 0 1px 4px;border-radius:0;padding:10px 12px 10px 14px}
+html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjpb .cjb.on{border-color:#0B2F5E!important;background:#134A9A!important;color:#fff!important}
+html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjn.pend{background:var(--sos)!important}
+html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjn.pend b,html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjn.pend span{color:var(--so)!important}}

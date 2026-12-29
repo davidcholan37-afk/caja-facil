@@ -255,15 +255,15 @@ function hjUpd() {
 function hojaView(v) {
   const H = ui.hj; if (H.ok) return hojaLista(v);
   const l = hjCajas(H.k), sh = hjCaja(); if (!sh) { ui.hj = null; return VIEWS.caja(v); }
-  const nom = (s) => `${s.un} · ${hhmm(s.t0)}${s.t1 ? " a " + hhmm(s.t1) + " (cerrada)" : " (abierta)"}`;
+  const nom = (s) => `${s.un} · ${hhmm(s.t0)}${s.t1 ? " a " + hhmm(s.t1) + (s.pend ? " (sin contar)" : " (cerrada)") : " (abierta)"}`;
   v.innerHTML = `<section class="cj hj" id="hjroot">
     <header class="cjh"><button class="cjb" data-a="hjback">‹ Caja</button><h1>Hoja del día</h1><span class="hjd">${esc(fmtDate(H.k))} · ${dmy(H.k)}</span>${l.length > 1 ? `<label class="hjsel"><span>Va a la caja de</span><select id="hjsh">${l.map((s) => `<option value="${s.id}" ${s.id === H.sh ? "selected" : ""}>${esc(nom(s))}</option>`).join("")}</select></label>` : `<span class="hjd">Caja de ${esc(nom(sh))}</span>`}</header>
     <div class="hjg"><div class="hjm"><nav class="hjt" id="hjt" aria-label="Partes de la hoja"></nav><div class="hjtb" id="hjtb"></div>
       <p class="hjay"><kbd>Enter</kbd> pasa a la siguiente casilla y, en una fila vacía, a la siguiente parte. En el monto, <kbd>E</kbd> <kbd>Y</kbd> <kbd>T</kbd> cambian con qué se pagó.</p></div>
       <aside class="hjc"><h2>Cuadre en vivo</h2><div class="hjcs"><div id="hjk"></div><div class="hjexp" id="hjexp"></div>
-        <label class="hjin"><span>${sh.t1 ? "Contado al cerrar" : "Efectivo que contaste"}</span><input id="hjcont" class="num" inputmode="decimal" autocomplete="off" placeholder="0.00" maxlength="10" value="${esc(sh.t1 ? sh.counted.toFixed(2) : H.cont)}" ${sh.t1 ? "readonly" : ""}></label><div id="hjres" aria-live="polite"></div>
+        <label class="hjin"><span>${cajaContada(sh) ? "Contado al cerrar" : "Efectivo que contaste"}</span><input id="hjcont" class="num" inputmode="decimal" autocomplete="off" placeholder="0.00" maxlength="10" value="${esc(cajaContada(sh) ? sh.counted.toFixed(2) : H.cont)}" ${cajaContada(sh) ? "readonly" : ""}></label><div id="hjres" aria-live="polite"></div>
         <label class="hjin"><span>Yape de tu celular<small id="hjys"></small></span><input id="hjyape" class="num" inputmode="decimal" autocomplete="off" placeholder="Opcional" maxlength="10" value="${esc(H.yape)}"></label><div id="hjyr"></div></div><div class="hjfin"><button class="cjb go" id="hjok" data-a="hjok"></button></div></aside><div class="hjp" id="hjp" aria-live="polite"></div></div></section>`;
-  if (sh.t1) H.cont = sh.counted.toFixed(2);
+  if (cajaContada(sh)) H.cont = sh.counted.toFixed(2);
   hjTabla(); hjEventos($("#hjroot"));
 }
 // Lista de nombres mientras se escribe (proveedor o cliente): los que coinciden y, al final, «Crear».
@@ -377,7 +377,7 @@ function hjRegistra() {
   });
   H.rows.f.forEach((x) => { const a = hjMonto(x); if (!(a > 0)) return; hjVenta({ k, t: cuando(x), sh, a, m: "credito", nom: x.d.trim() || "Fiado (hoja)", c: quien("f", x), hoja }); n++; });
   // Si esa caja ya estaba cerrada, se vuelve a calcular lo que debía haber y el cierre del día (mismo número de Z).
-  if (sh.t1) { const S = shiftSummary(sh); sh.expected = S.expected; sh.diff = r2((+sh.counted || 0) - S.expected); sh.sum = S; }
+  if (sh.t1) cajaRecalc(sh);
   if (z) z.sum = zSummary(k, z.t);
   log("Hoja del día pasada", `${dmy(k)}: ${n} ${n === 1 ? "anotación" : "anotaciones"} · ventas ${money(r2(C.ve + C.vy))} · proveedores ${money(C.tot.p)} · retiros ${money(C.re)} · fiados ${money(C.tot.f)}`);
   save(k, sh.d0); if (typeof soldReset === "function") soldReset(); hjPon(k, null);
@@ -385,7 +385,7 @@ function hjRegistra() {
   render(); mkTop();
 }
 function hojaLista(v) {
-  const H = ui.hj, o = H.ok, sh = hjCaja(), S = shiftSummary(sh), exp = S.expected, conT = String(H.cont || "").trim() !== "", diff = sh.t1 ? sh.diff : conT ? r2(num(H.cont) - exp) : null;
+  const H = ui.hj, o = H.ok, sh = hjCaja(), S = shiftSummary(sh), exp = S.expected, conT = String(H.cont || "").trim() !== "", diff = cajaContada(sh) ? sh.diff : conT ? r2(num(H.cont) - exp) : null;
   const yd = String(H.yape || "").trim() !== "" ? r2(num(H.yape) - hjDia(H.k).yape) : null, P = diff != null && Math.abs(diff) >= 0.05 ? cajaPistas({ diff, yd, k: H.k, sh }) : [];
   const ln = (t, a) => (a ? `<div class="hjk"><span>${t}</span><b class="num">${money(a)}</b></div>` : "");
   v.innerHTML = `<section class="cj hj"><header class="cjh"><button class="cjb" data-a="hjback">‹ Caja</button><h1>Hoja del día</h1><span class="hjd">${esc(fmtDate(H.k))} · ${dmy(H.k)}</span></header>
@@ -395,7 +395,7 @@ function hojaLista(v) {
       <div class="hjexp"><span>Debe haber en el cajón</span><b class="num">${money(exp)}</b></div>
       ${diff == null ? "" : `<div class="hjv ${diff === 0 ? "ok" : diff < 0 ? "short" : "over"}"><span>${diff === 0 ? "La caja cuadra" : diff < 0 ? "Falta" : "Sobra"}</span><b class="num">${diff === 0 ? "✓" : money(Math.abs(diff))}</b></div>`}
       ${P.length ? `<div class="hjp"><h3>Pistas para encontrarlo</h3><ul>${pistasHtml(P)}</ul></div>` : ""}
-      <div class="hjbs"><button class="cjb" data-a="hjback">Volver a Caja</button>${sh.t1 ? "" : `<button class="cjb go" data-a="hjcerrar" data-enter autofocus>Contar y cerrar la caja</button>`}</div></div></section>`;
+      <div class="hjbs"><button class="cjb" data-a="hjback">Volver a Caja</button>${cajaContada(sh) ? "" : `<button class="cjb go" data-a="hjcerrar" data-enter autofocus>${sh.pend ? "Contar esta caja" : "Contar y cerrar la caja"}</button>`}</div></div></section>`;
   const b = $(".hjbs .go"); if (b && DESK()) b.focus();
 }
 act({
@@ -418,13 +418,13 @@ act({
   },
   // Pasa lo contado al arqueo de siempre.
   hjcerrar: () => {
-    const H = ui.hj, sh = H && hjCaja(); if (!sh || sh.t1) return; const c = String(H.cont || "").trim(), mia = curShift(); ui.hj = null; ui.date = sh.d0 === dkey() ? dkey() : H.k; render();
+    const H = ui.hj, sh = H && hjCaja(); if (!sh || cajaContada(sh)) return; const c = String(H.cont || "").trim(), mia = curShift(); ui.hj = null; ui.date = sh.d0 === dkey() ? dkey() : H.k; render();
     if (mia && mia.id === sh.id && sh.d0 === dkey()) A.cerrardia(); else A.shcount({ dataset: { id: sh.id } });
     if (c && ui.cnt && ui.cnt.id === sh.id) { ui.cnt.direct = r2(num(c)).toFixed(2); closeShiftUI(sh.id); }
   },
   // Pistas de una caja ya cerrada que no cuadró.
   cjpis: (el) => {
-    const sh = DB.shifts.find((s) => s.id === el.dataset.id); if (!sh || !sh.t1) return;
+    const sh = DB.shifts.find((s) => s.id === el.dataset.id); if (!sh || !cajaContada(sh)) return;
     openModal(`<h2>${sh.diff < 0 ? "Faltan" : "Sobran"} ${money(Math.abs(sh.diff))} en la caja de ${esc(sh.un)}</h2><p class="muted" style="margin-bottom:8px">Debía haber ${money(sh.expected)} y se contaron ${money(sh.counted)}.</p><div class="hjp"><ul>${pistasHtml(cajaPistas({ diff: sh.diff, yd: null, k: sh.d0, sh }))}</ul></div><div class="btns h"><button class="btn" data-a="close" data-enter>Entendido</button></div>`);
   }
 });
