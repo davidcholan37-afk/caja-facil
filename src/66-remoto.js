@@ -127,8 +127,12 @@ function remApply(d, quiet, meta) {
     } else if (c.op === "set" && x) {
       const cierra = c.t === "shifts" && c.f && c.f.t1;
       if (cierra && x.t1) return; // el cajero ya la cerró aquí: vale la de la tienda
+      // Una caja «sin contar» que contaron desde otro equipo. Si contaron S/ 0, `counted` no viene en el cambio (ya valía 0): se nota
+      // porque se va `pend` (Codex, PR #28). Si la tienda ya la contó, vale lo de la tienda; igual se rehace el Z, que llegó con lo otro.
+      const cuenta = c.t === "shifts" && !!x.t1 && ((c.un || []).includes("pend") || (!!c.f && "counted" in c.f));
+      if (cuenta) contadas.push(x); if (cuenta && !x.pend) return;
       Object.assign(x, c.f || {}); (c.un || []).forEach((q) => { delete x[q]; }); mesDe(c.t, x);
-      if (cierra) cerradas.push(x); else if (c.t === "shifts" && x.t1 && c.f && "counted" in c.f) contadas.push(x); // la contaron desde otro equipo
+      if (cierra) cerradas.push(x);
     }
   });
   // Movimientos hechos a distancia: van a la caja abierta de la tienda (la de esa persona o la única abierta).
