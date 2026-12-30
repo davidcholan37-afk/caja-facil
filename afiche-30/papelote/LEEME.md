@@ -9,3 +9,7 @@ Para pegarlo afuera cuando empieza el sorteo. 2 × 4 hojas A4 echadas = 56,6 × 
 ## Frase final: «¡HOY GRAN SORTEO!» (30 dic, 1:30 p. m.)
 
 David: «no pongas ya empezó el sorteo, pon otra frase como gran sorteo… y mejóralo más». `python3 hoy.py 1.35 27 H.png` (7 min) dibuja las tres filas rojas y deja en `focos.json` dónde van los focos de SORTEO; `junta.py … focos` los prende. Las hojas 2, 7 y 8 no cambiaron.
+
+## Versión que se quedó: como afiche de supermercado de EE. UU. (30 dic, 2:40 p. m.)
+
+David: «hazlo ver más como de los supermercados de USA» (los focos se veían a casino). Pared roja lisa, «GRAN SORTEO», la canasta el doble de grande y un cartel de precio con «HOY · ¡Ven con tu ticket!», logo y letra chica en el pie. `node cartel.js` (cartel), `python3 super.py abajo 1.1 22 Sab.png` y `arriba 1.35 22 Sar.png` (10 min), `bond.py`, `python3 pie.py && node pie.js`, `python3 junta2.py Sarb.png Sabb.png 2 Sb.png` y `parte.py`.

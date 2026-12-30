@@ -23,4 +23,4 @@ else:
     d.text((X0+tw+gx/2,92),'Cómo van las 8 hojas',font=fu(44,760),fill='#1d1d1f',anchor='mm')
     for i,t in enumerate(T):
         x=X0+(i%2)*(tw+gx);y=Y0+(i//2)*(th+gy+16);b=Image.new('RGB',(tw,round(tw*210/297)),'white');e=tw/297;b.paste(t.resize((round(283*e),round(196*e)),Image.LANCZOS),(round(7*e),round(7*e)));hoja(b,x,y,tw,b.height,14);d.ellipse((x+tw/2-24,y+b.height-12,x+tw/2+24,y+b.height+36),fill='#1F5FAD',outline='white',width=4);d.text((x+tw/2,y+b.height+12),str(i+1),font=fu(32,800),fill='white',anchor='mm')
-    y=Y0+4*(th+gy+16)+8;[d.text((X0+tw+gx/2,y+i*42),s,font=fu(33,600),fill='#4d4a45',anchor='mm') for i,s in enumerate(('Corta el borde blanco','y pégalas juntas, en este orden'))];o.save(sys.argv[3],quality=93);print(o.size)
+    y=Y0+4*(th+gy+16)+8;[d.text((X0+tw+gx/2,y+i*42),s,font=fu(33,600),fill='#4d4a45',anchor='mm') for i,s in enumerate(('Corta el borde blanco','y pégalas bien juntas, en este orden'))];o.save(sys.argv[3],quality=93);print(o.size)
