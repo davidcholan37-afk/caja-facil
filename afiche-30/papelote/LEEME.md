@@ -13,3 +13,7 @@ David: «no pongas ya empezó el sorteo, pon otra frase como gran sorteo… y me
 ## Versión que se quedó: como afiche de supermercado de EE. UU. (30 dic, 2:40 p. m.)
 
 David: «hazlo ver más como de los supermercados de USA» (los focos se veían a casino). Pared roja lisa, «GRAN SORTEO», la canasta el doble de grande y un cartel de precio con «HOY · ¡Ven con tu ticket!», logo y letra chica en el pie. `node cartel.js` (cartel), `python3 super.py abajo 1.1 22 Sab.png` y `arriba 1.35 22 Sar.png` (10 min), `bond.py`, `python3 pie.py && node pie.js`, `python3 junta2.py Sarb.png Sabb.png 2 Sb.png` y `parte.py`.
+
+## La última: más llamativa (30 dic, 3:07 p. m.)
+
+`super2.py` = la de supermercado con rayos en la pared, placa azul detrás de las letras y estallido «¡GANA!» (`abajo 1.05 19 Gab.png`, `arriba 1.2 19 Gar.png`, 9 min) y `junta2.py … marco` pone el marco amarillo.
