@@ -17,3 +17,7 @@ David: «hazlo ver más como de los supermercados de USA» (los focos se veían 
 ## La última: más llamativa (30 dic, 3:07 p. m.)
 
 `super2.py` = la de supermercado con rayos en la pared, placa azul detrás de las letras y estallido «¡GANA!» (`abajo 1.05 19 Gab.png`, `arriba 1.2 19 Gar.png`, 9 min) y `junta2.py … marco` pone el marco amarillo.
+
+## Letras nuevas (30 dic, 4:23 p. m.) — la última
+
+David: «mejora las letras de gran sorteo». `fondo2.py` saca la pared con rayos sin letras (`Fon.png`; `Fon2.png` = igualada a la de abajo) y `letras4.py 2 T.png lilita Fon2.png` dibuja «GRAN SORTEO» con la letra Lilita One (OFL): borde redondeado, contorno azul relleno, filo blanco y bloque 3D. Solo cambian las hojas 1 a 4 (`parte.py … 4`); las 5 a 8 son iguales.

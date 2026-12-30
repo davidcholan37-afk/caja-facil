@@ -11,7 +11,7 @@ if sys.argv[1]!='mapa':
     im=Image.open(sys.argv[1]).convert('RGB');k=(im.width/2)/283;P=[]
     for i,t in enumerate(trozos(im)):
         p=Image.new('RGB',(round(297*k),round(210*k)),'white');t=t.resize((round(283*k),round(196*k)),Image.LANCZOS);p.paste(t,(round(7*k),round(7*k)));d=ImageDraw.Draw(p);x0,y0=round(7*k)-2,round(7*k)-2;d.rectangle((x0,y0,x0+t.width+3,y0+t.height+3),outline='#8f8f8f',width=2);d.text((round(9*k),round(5.3*k)),f'HOJA {i+1} de 8  ·  {NOM[i]}  ·  corta el borde blanco',font=fu(2.7*k,700),fill='#444',anchor='ls');P.append(p)
-    P[0].save(sys.argv[2],'PDF',resolution=k*25.4,save_all=True,append_images=P[1:],quality=92);print(len(P),P[0].size,'%.0f puntos por pulgada'%(k*25.4))
+    P=P[:int(sys.argv[3])] if len(sys.argv)>3 else P;P[0].save(sys.argv[2],'PDF',resolution=k*25.4,save_all=True,append_images=P[1:],quality=92);print(len(P),P[0].size,'%.0f puntos por pulgada'%(k*25.4))
 else:
     im=Image.open(sys.argv[2]).convert('RGB');W,H=1700,1560;o=Image.new('RGB',(W,H),'#E7E3DC');d=ImageDraw.Draw(o)
     def hoja(t,x,y,w,h,s=26):
