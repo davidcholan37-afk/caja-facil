@@ -26,3 +26,9 @@ David: «solo pon las letras de remate nomás, para que ahorres espacio, y los o
 
 - `remate3d3.py titulos,14n,18n,20n,22n 1.2 14 h_`, `fin3b.py` (precios `AN=690 AL=960 IDS=3,4`, título `AN=2480 AL=460 IDS=3,2`) → `t_*.png`; el 25 es `s_25.png` de la versión grande.
 - `fotos3.py`, `todo3.sh` (usa `cartel3.py` y `hojas3.py`).
+
+## Sin nombres (la última de verdad)
+
+David: «que el panetón ocupe todo el recuadro, que no haya nombre porque es obvio». El panetón va recortado (`fotos4.py`, con transparencia y sombra), llena el blanco y se monta un poco en el amarillo; el precio va encima, recortado de la pared con el número de material del dibujo (`suelto` en `cartel4.py`), y el «S/» abajo, sobre la esquina del panetón. «Antes» arriba, en el amarillo.
+
+- `remate3d4.py 14b,18b,20b,22b,25b 1.2 14 z_`, `fin3b.py` (`AN=760 AL=896 IDS=3,4`; el 25 con `AN=980`) → `u_*.png`; el título es el mismo `t_titulos.png`. Luego `todo4.sh`.
