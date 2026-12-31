@@ -32,3 +32,10 @@ David: «solo pon las letras de remate nomás, para que ahorres espacio, y los o
 David: «que el panetón ocupe todo el recuadro, que no haya nombre porque es obvio». El panetón va recortado (`fotos4.py`, con transparencia y sombra), llena el blanco y se monta un poco en el amarillo; el precio va encima, recortado de la pared con el número de material del dibujo (`suelto` en `cartel4.py`), y el «S/» abajo, sobre la esquina del panetón. «Antes» arriba, en el amarillo.
 
 - `remate3d4.py 14b,18b,20b,22b,25b 1.2 14 z_`, `fin3b.py` (`AN=760 AL=896 IDS=3,4`; el 25 con `AN=980`) → `u_*.png`; el título es el mismo `t_titulos.png`. Luego `todo4.sh`.
+
+## Para pegar sin cortar (30 dic 2026, 23:16)
+David: «dame las partes y a veces sobra un espacio en blanco, no quiero que sobre nada y tampoco quiero cortar las hojas».
+- `remate3d5.py`: el letrero «¡REMATE!» de 2480 × 877 (REM | ATE! a cada lado de la unión). Se termina con `fin3b.py` (`AN=2480 AL=877 IDS=3,2`).
+- `cartel5.py cartulina`: el afiche de 2480 × 3508 con 4 filas iguales de 877; ninguna tarjeta cruza una unión (solo el 2 | 5 de la caja de 25).
+- `saca2.js 2 fA.png fB.png`, `n7/bond.py` (color para papel bond) y `hojas5.py`: `foto` = cómo van pegadas; `pdf` = 8 hojas A4 paradas (cada afiche 42 × 59 cm, para la cartulina de 50 × 65) y 16 echadas (59 × 84 cm, para la pared). Cada página va llena hasta la orilla.
+- La Canon G3010 deja un filo blanco de 3 a 5 mm por lado en papel bond: es de la impresora.
