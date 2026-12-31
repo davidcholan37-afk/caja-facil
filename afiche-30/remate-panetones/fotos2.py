@@ -1,15 +1,17 @@
 # foto de cada panetón sobre blanco limpio, con su sombra (borde suave y piso). Salen a 2 px por cada px del afiche
 import cv2,numpy as np,sys,os
-NUE=('todinnob','gumi','natale','blancaflor')      # agrandadas con la red (x4) y usadas a la mitad
+MED=('todinnoc','blancaflor')
+NUE=('todinnob','gumi','natale','blancaflor','gloriac')      # agrandadas con la red (x4) y usadas a la mitad
 N4='/home/claude/work/afs/n4/';BF=[(128.8,121.3),(670,120.8),(670.8,211.7),(669,232.5),(664,256),(653,300),(648.8,370.8),(644.6,454),(635.8,516.7),(626.7,583),(625,621),(625,716),(526.7,721.7),(401.7,722.5),(276.7,720.8),(176.7,714.6),(176.7,621),(172.5,579),(164,508),(156.7,450),(151.7,375),(143.3,308),(141,248),(130.8,233),(128.3,212.5)]
 BO=dict(gumi=4,natale=3,gloriac=3,gloriab=3,donofriob=4,sayon=3,donofrioc=2,todinnob=1,todinnoc=1)      # cuánto se mete el recorte para no llevarse el filo blanco
-TH=dict(gumi=46,todinnob=26,todinnoc=26,natale=24,gloriac=24,gloriab=24,donofriob=24,sayon=22,donofrioc=16)
+TH=dict(blancaflorc=20,gumi=46,todinnob=26,todinnoc=26,natale=24,gloriac=24,gloriab=24,donofriob=24,sayon=22,donofrioc=16)
 def coh(img,n=2,bl=.4):
     img=img.astype(np.float32)
     for _ in range(n):
         g=cv2.cvtColor(img,cv2.COLOR_BGR2GRAY);e=cv2.cornerEigenValsAndVecs(g,7,3).reshape(*g.shape,3,2);x,y=e[:,:,1,0],e[:,:,1,1];gg=lambda a,b:cv2.Sobel(g,cv2.CV_32F,a,b,ksize=5);v=x*x*gg(2,0)+2*x*y*gg(1,1)+y*y*gg(0,2);m=(v<0)[...,None];img=img*(1-bl)+np.where(m,cv2.dilate(img,None),cv2.erode(img,None))*bl
     return img
 def base(k):
+    if k=='blancaflorc': return cv2.resize(cv2.imread('/home/claude/work/remate/bf1.png'),None,fx=.75,fy=.75,interpolation=cv2.INTER_AREA).astype(np.float32)
     f=N4+f'nit/rm_{k}_f.png'
     if k in NUE and os.path.exists(f): return cv2.resize(cv2.imread(f),None,fx=.5,fy=.5,interpolation=cv2.INTER_AREA).astype(np.float32)
     if k in ('gloriab','donofriob','todinnoc','sayon'): return cv2.imread(N4+f'nit/rm_{k}_f.png').astype(np.float32)
@@ -17,6 +19,8 @@ def base(k):
     x0,y0,x1,y1={'todinnob':(100,140,700,690),'gloriac':(262,60,990,960),'gumi':(0,0,872,872),'natale':(322,0,1000,1000),'blancaflor':(110,100,690,740)}[k];a=cv2.imread(k+'_o.png')[y0:y1,x0:x1];s={'todinnob':2.4,'gloriac':1.7,'gumi':2.1,'natale':2.0,'blancaflor':2.1}[k];a=cv2.resize(a,None,fx=s,fy=s,interpolation=cv2.INTER_LANCZOS4);a=coh(a);return np.clip(a+(a-cv2.GaussianBlur(a,(0,0),2.4))*.6,0,255)
 def masc(k,a):
     H,W=a.shape[:2]
+    if k=='blancaflorc':                                     # caja: silueta por sus esquinas (px de 900) y el asa de cinta por color
+        q=[(170.5,726),(214,190.5),(333,170.5),(687,172),(693,190),(727,648),(660,755)];m=np.zeros((H*2,W*2),np.uint8);cv2.fillPoly(m,[np.int32([(x*1.8*2,y*1.8*2) for x,y in q])],255);m=cv2.resize(m,(W,H),interpolation=cv2.INTER_AREA);d=(255-cv2.GaussianBlur(a,(0,0),1.)).max(2);z=(d>26).astype(np.uint8);w_=np.zeros_like(z);w_[int(118*1.8):int(176*1.8),int(322*1.8):int(606*1.8)]=1;z=cv2.morphologyEx(z*w_,cv2.MORPH_CLOSE,np.ones((7,7),np.uint8));return cv2.GaussianBlur(np.maximum(m,z*255).astype(np.float32)/255,(0,0),1.1)
     if k=='blancaflor': m=np.zeros((H*4,W*4),np.uint8);q=(118,110,2.) if os.path.exists(N4+'nit/rm_blancaflor_f.png') else (110,100,2.1);cv2.fillPoly(m,[np.int32([((x-q[0])*q[2]*4,(y-q[1])*q[2]*4) for x,y in BF])],255);return cv2.resize(m,(W,H),interpolation=cv2.INTER_AREA).astype(np.float32)/255
     d=cv2.GaussianBlur((255-a).max(2),(0,0),1.2);nb=(d>TH[k]).astype(np.uint8);nb=cv2.morphologyEx(nb,cv2.MORPH_CLOSE,np.ones((9,9),np.uint8))
     if k.startswith('todinno'):                               # la sombra gris del piso no es parte del producto
@@ -38,7 +42,7 @@ def foto(k,BW,BH):
     S=(1-(1-halo)*(1-piso))*(1-Mk);bx=np.minimum(np.arange(W),np.arange(W)[::-1]);by=np.minimum(np.arange(H),np.arange(H)[::-1]);ve=np.clip(np.minimum(bx[None],by[:,None])/46.,0,1);ve=ve*ve*(3-2*ve);S=S*ve;F=255-(255-F)*ve[...,None];K3=Mk[...,None];o=A*K3+F*(1-S[...,None]*np.array([.92,.95,1.]))*(1-K3);cv2.imwrite(f'{PF}{k}.jpg',o.clip(0,255).astype(np.uint8),[1,95]);print(k,'x%.2f'%s,o.shape,flush=True);return o
 if __name__=='__main__':
     # cajas (px del afiche) para la versión grande: dos por fila y una sola en la última
-    for k in sys.argv[1:] or ['gumi','sayon','todinnob','natale','gloriab','gloriac','donofriob','blancaflor','todinnoc','donofrioc']: foto(k,*((660,760) if k in ('todinnoc','donofrioc') else (660,612)))
+    for k in sys.argv[1:] or ['gumi','sayon','todinnob','natale','gloriab','gloriac','donofriob','blancaflor','todinnoc','donofrioc','blancaflorc']: foto(k,*((660,760) if k in ('donofrioc',) else ((486,536) if k in MED else (660,612))))
     # las mismas, más altas, para la hoja A4
     PF='k_'
-    for k in sys.argv[1:] or ['gumi','sayon','todinnob','natale','gloriab','gloriac','donofriob','blancaflor','todinnoc','donofrioc']: foto(k,*((660,800) if k in ('todinnoc','donofrioc') else (660,712)))
+    for k in sys.argv[1:] or ['gumi','sayon','todinnob','natale','gloriab','gloriac','donofriob','blancaflor','todinnoc','donofrioc','blancaflorc']: foto(k,*((660,800) if k in ('donofrioc',) else ((486,600) if k in MED else (660,712))))

@@ -17,3 +17,5 @@ David: «ocupa todo el espacio, ya no pongas el logo, que los precios se vean».
 - `remate3d2.py titulos,14,18,20,22,25 1.2 14 g_`, luego `fin3b.py` (precios: `AN=1012 AL=960 IDS=3,4`; títulos: `AN=2480 AL=1352 IDS=4,3,2`) → `s_*.png`.
 - `fotos2.py`: las fotos chicas pasan antes por `nitida.py` y `fiel.py`; se nota mucho al imprimir.
 - `todo2.sh`: cartulina llena (49.6 × 64.5 cm, 8 hojas; la unión del medio cae entre las dos cifras) y hoja A4 llena (20 × 28.5 cm).
+- `cajabf.py`: la foto de la caja Blanca Flor era de 225 px. La forma sale de ella (agrandada con la red) y el logo, la tajada, los adornos y los octógonos se pasan de la foto grande de la bolsa, que tiene el mismo arte.
+- Última fila de la cartulina 2: dos productos, cada uno con su precio (`22n`, `20n` = números angostos, tarjeta de 690 px).

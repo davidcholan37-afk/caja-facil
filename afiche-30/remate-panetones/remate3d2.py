@@ -37,9 +37,12 @@ def escena_(que):
             am=co=='am';m=pone(gr,T,B,15 if am else 8,96 if am else 44);p1,pl=placas(m,*((30,9,22) if am else (21,8,18)));z=0 if am else 1.2;c=lambda X,Y,T=T,B=B:np.stack([np.ones_like(X),.53-.27*np.clip((Y-T-.3*(B-T))/(.7*(B-T)),0,1)**1.3,.004+0*X],-1)
             q+=[inflada(pl,2.2+z,('filo',(.92,.92,.92)),('azulc',(.006,.035,.30)),7,5,paso=3.),inflada(p1,2.5+z,('azul',(.006,.050,.42)),('azulc',(.006,.04,.32)),10,7,paso=3.),inflada(m,(4.4 if am else 3.4)+z,('bril',c) if am else ('blan',(.93,.93,.93)),('brib',(.80,.20,.002)) if am else ('blan',(.62,.64,.70)),*RR,paso=2.2)]
         return q,(0,0,2480,2*O_)
-    p=str(int(que));T,B=CY+160,CY+800;q=[rayos('amT',1240,y(860),(255,176,0),(255,176,0),30,luz=((255,200,30),1500,.25),giro=0),f];G,h=glf(p);w=[g.shape[1] for g in G];k=340/max(w[1],1);w1=w[0]*k;x1=1228-w1;sw=min(158,x1-16-CX-24)
-    M=np.maximum(pone([(p[0],x1,1228)],T,B,0),pone([(p[1],1252,1252+w[1]*k)],T,B,0));M=np.maximum(M,pone([('S/',x1-16-sw,x1-16)],T,T+sw*1.62,7));p1,pl=placas(M,19,.01,18)
-    rj=lambda X,Y:np.stack([.66-.10*np.clip((Y-T)/(B-T),0,1),.004+0*X,.010+0*X],-1);return q+[inflada(p1,1.5,('filo',(.93,.93,.93)),('rojoc',(.20,.004,.008)),8,6,paso=3.),inflada(M,3.4,('rojo',rj),('rojoc',(.34,.004,.010)),46,27,paso=2.4)],(CX,CY,CW,CH)
+    an=que.endswith('n');p=que.strip('n');T,B=(CY+200,CY+760) if an else (CY+160,CY+800);q=[rayos('amT',1240,y(860),(255,176,0),(255,176,0),30,luz=((255,200,30),1500,.25),giro=0),f];G,h=glf(p);w=[g.shape[1] for g in G]
+    if an:                                                       # angosto: dos productos con su precio en la misma fila (tarjeta de 690)
+        k=(530-14)/sum(w);w1=w[0]*k;sw=84;gs=8;x1=895+(690-622)/2+sw+gs;x2=x1+w1+14;caj=(895,CY,690,CH)
+    else: k=340/max(w[1],1);w1=w[0]*k;x1=1228-w1;x2=1252;gs=16;sw=min(158,x1-gs-CX-24);caj=(CX,CY,CW,CH)
+    M=np.maximum(pone([(p[0],x1,x1+w1)],T,B,0),pone([(p[1],x2,x2+w[1]*k)],T,B,0));M=np.maximum(M,pone([('S/',x1-gs-sw,x1-gs)],T,T+sw*1.62,7 if not an else 5));p1,pl=placas(M,19,.01,18)
+    rj=lambda X,Y:np.stack([.66-.10*np.clip((Y-T)/(B-T),0,1),.004+0*X,.010+0*X],-1);return q+[inflada(p1,1.5,('filo',(.93,.93,.93)),('rojoc',(.20,.004,.008)),8,6,paso=3.),inflada(M,3.4,('rojo',rj),('rojoc',(.34,.004,.010)),*((40,24) if an else (46,27)),paso=2.4)],caj
 if __name__=='__main__':
     for que in sys.argv[1].split(','):
         t=time.time();esc,n,sal=float(sys.argv[2]),int(sys.argv[3]),sys.argv[4]+que+'.png';q,(x0,y0,w_,h_)=escena_(que);cam=ES.recorte(x0,y0-DY_,w_,h_);w,h=int(w_*esc),int(h_*esc);b=N7+'/d/'+sal[:-4];escena(q,cam,ES.luces(),ES.AM2,TEX,b+'.bin')
