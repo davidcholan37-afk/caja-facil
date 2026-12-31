@@ -9,3 +9,11 @@ Dos letreros para cartulina de 50 × 65 cm (8 hojas A4 cada uno) y la versión d
 5. `saca.js 2 fA.png fB.png`, luego `bond.py` (tono para papel bond) y `hojas.py` (PDF).
 
 Las fotos de los panetones no están en el repo.
+
+## Versión grande (la que se usó)
+
+David: «ocupa todo el espacio, ya no pongas el logo, que los precios se vean». Dos panetones por fila con **un solo precio gigante al medio** (los que cuestan igual van juntos) y uno solo en la última. Sin logo ni recuadro de «Ahorra».
+
+- `remate3d2.py titulos,14,18,20,22,25 1.2 14 g_`, luego `fin3b.py` (precios: `AN=1012 AL=960 IDS=3,4`; títulos: `AN=2480 AL=1352 IDS=4,3,2`) → `s_*.png`.
+- `fotos2.py`: las fotos chicas pasan antes por `nitida.py` y `fiel.py`; se nota mucho al imprimir.
+- `todo2.sh`: cartulina llena (49.6 × 64.5 cm, 8 hojas; la unión del medio cae entre las dos cifras) y hoja A4 llena (20 × 28.5 cm).
