@@ -1,0 +1,2 @@
+const {chromium}=require('playwright');(async()=>{const e=+process.argv[2]||1;const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--allow-file-access-from-files']});const p=await b.newPage({viewport:{width:1240,height:877},deviceScaleFactor:e});
+for(const k of ['gumi','todinnob','blancaflorc']){await p.goto('file://'+__dirname+'/S_'+k+'.html');await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(250);await p.screenshot({path:__dirname+'/s_'+k+'.png'})}await b.close()})()

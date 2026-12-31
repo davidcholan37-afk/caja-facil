@@ -45,3 +45,6 @@ David: «¿Pero ocupa toda la cartulina?». La de 8 hojas (42 × 59 cm) dejaba u
 - Cartulina ECHADA (65 × 50) con 6 hojas A4 paradas, 3 × 2 = 63 × 59,4 cm. Lo que sobra abajo (9,4 cm) va en rojo y se dobla hacia atrás. Queda 1 cm libre a cada costado. Cada panetón va en su propia hoja; ninguna letra, precio ni panetón cruza una unión (la caja de 25: el panetón en una hoja y el precio en la otra).
 - `remate3d6.py`: título ancho con la letra Chango (¡RE | MA | TE!), 2480 × 423 a escala 1.8 (`fin3b.py` con `AN=2480 AL=423 IDS=3,2`, sigma 1.75) → `w_titulos.png`.
 - `cartel6.py` → `saca3.js 2 fA.png fB.png` → `n7/bond.py` → `hojas6.py pdf` y `hojas6.py foto`.
+
+## Hojas sueltas (31 dic 2026, 16:19)
+Un panetón por hoja A4 echada, solo con su precio y sin título: Doña Gumi bolsa, Todinno bolsa y Blanca Flor caja. Precios dibujados otra vez a escala 2.0 (`remate3d4.py 14b 2.0 12 y_` y `fin3b.py` con `AN=760 AL=896 IDS=3,4`, sigma 2) para 300 puntos por pulgada. `solos.py k_ 2.0` → `solos.js 2.829` → `n7/bond.py` → `solos_pdf.py`. Los octógonos de cada panetón quedan a la vista.
