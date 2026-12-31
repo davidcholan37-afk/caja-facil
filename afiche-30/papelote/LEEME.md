@@ -21,3 +21,7 @@ David: «hazlo ver más como de los supermercados de USA» (los focos se veían 
 ## Letras nuevas (30 dic, 4:23 p. m.) — la última
 
 David: «mejora las letras de gran sorteo». `fondo2.py` saca la pared con rayos sin letras (`Fon.png`; `Fon2.png` = igualada a la de abajo) y `letras4.py 2 T.png lilita Fon2.png` dibuja «GRAN SORTEO» con la letra Lilita One (OFL): borde redondeado, contorno azul relleno, filo blanco y bloque 3D. Solo cambian las hojas 1 a 4 (`parte.py … 4`); las 5 a 8 son iguales.
+
+## Letras realistas (30 dic, 4:35 p. m.) — la que se usó
+
+David: «que se vea más realista». `real.py 1.2 14 R.png` hace las letras infladas en 3D con la luz de la canasta; `fin3.py` limpia el grano, `brillo3.py` pone el reflejo y `une3.py` calza con las hojas 5 a 8. Para su cartulina de 50 × 65: `ESCALA=.8 python3 parte.py Gb3.png salida.pdf`.
