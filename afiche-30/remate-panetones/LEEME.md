@@ -39,3 +39,9 @@ David: «dame las partes y a veces sobra un espacio en blanco, no quiero que sob
 - `cartel5.py cartulina`: el afiche de 2480 × 3508 con 4 filas iguales de 877; ninguna tarjeta cruza una unión (solo el 2 | 5 de la caja de 25).
 - `saca2.js 2 fA.png fB.png`, `n7/bond.py` (color para papel bond) y `hojas5.py`: `foto` = cómo van pegadas; `pdf` = 8 hojas A4 paradas (cada afiche 42 × 59 cm, para la cartulina de 50 × 65) y 16 echadas (59 × 84 cm, para la pared). Cada página va llena hasta la orilla.
 - La Canon G3010 deja un filo blanco de 3 a 5 mm por lado en papel bond: es de la impresora.
+
+## Que llene la cartulina (31 dic 2026, 00:32)
+David: «¿Pero ocupa toda la cartulina?». La de 8 hojas (42 × 59 cm) dejaba un marco de 3 a 4 cm en la cartulina de 50 × 65.
+- Cartulina ECHADA (65 × 50) con 6 hojas A4 paradas, 3 × 2 = 63 × 59,4 cm. Lo que sobra abajo (9,4 cm) va en rojo y se dobla hacia atrás. Queda 1 cm libre a cada costado. Cada panetón va en su propia hoja; ninguna letra, precio ni panetón cruza una unión (la caja de 25: el panetón en una hoja y el precio en la otra).
+- `remate3d6.py`: título ancho con la letra Chango (¡RE | MA | TE!), 2480 × 423 a escala 1.8 (`fin3b.py` con `AN=2480 AL=423 IDS=3,2`, sigma 1.75) → `w_titulos.png`.
+- `cartel6.py` → `saca3.js 2 fA.png fB.png` → `n7/bond.py` → `hojas6.py pdf` y `hojas6.py foto`.
