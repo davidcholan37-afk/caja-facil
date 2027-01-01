@@ -1,0 +1,11 @@
+producto con el lector         pub: 68 ms (principal 26, dibujo 19, pantalla 8, resto 16)   n7: 46 ms (principal 15, dibujo 13, pantalla 5, resto 13)
+F9 y Esc                       pub: 69 ms (principal 18, dibujo 32, pantalla 8, resto 11)   n7: 49 ms (principal 15, dibujo 16, pantalla 7, resto 11)
+venta completa (5 productos)   pub: 449 ms (principal 161, dibujo 158, pantalla 42, resto 88)   n7: 300 ms (principal 95, dibujo 107, pantalla 29, resto 68)
+quieta 24 s (por segundo)      pub: 64 ms (principal 13, dibujo 19, pantalla 22, resto 10)   n7: 53 ms (principal 10, dibujo 18, pantalla 15, resto 10)
+escribir «gloria» y borrar     pub: 252 ms (principal 94, dibujo 112, pantalla 31, resto 16)   n7: 230 ms (principal 87, dibujo 107, pantalla 21, resto 16)
+ir a caja y volver             pub: 117 ms (principal 45, dibujo 54, pantalla 13, resto 5)   n7: 108 ms (principal 42, dibujo 51, pantalla 10, resto 5)
+ir a ventas y volver           pub: 135 ms (principal 54, dibujo 63, pantalla 12, resto 6)   n7: 102 ms (principal 39, dibujo 46, pantalla 10, resto 6)
+ir a prod y volver             pub: 132 ms (principal 53, dibujo 61, pantalla 13, resto 5)   n7: 119 ms (principal 49, dibujo 56, pantalla 10, resto 4)
+ir a rep y volver              pub: 88 ms (principal 31, dibujo 46, pantalla 9, resto 3)   n7: 78 ms (principal 25, dibujo 40, pantalla 9, resto 4)
+MENÚ abrir y cerrar            pub: 58 ms (principal 11, dibujo 33, pantalla 11, resto 3)   n7: 55 ms (principal 14, dibujo 27, pantalla 10, resto 4)
+err 0,0 0,0

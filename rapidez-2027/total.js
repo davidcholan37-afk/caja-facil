@@ -1,0 +1,19 @@
+// Gasto total de procesador por acción (todos los procesos, sin tarjeta de video), a velocidad normal
+const { open } = require('./lib.js'), P = require('./proc.js'); const W = ms => new Promise(r => setTimeout(r, ms));
+const run = async (root, o2 = {}) => { const o = await open({ root, args: ['--disable-gpu'], ...o2 }), { p, ev, key, b } = o; const pid = +require('child_process').execSync(`pgrep -f -o -- "--remote-debugging-pipe.*--user-data-dir|--user-data-dir.*--remote-debugging-pipe"`).toString().trim(); const R = {};
+  const bars = await ev(`DB.products.filter((x,i)=>x.bar&&x.unit==='u'&&i%131===7).slice(0,48).map(x=>x.bar[0])`); await ev(`document.querySelector('#q').focus();1`); await W(+process.env.ESP || 6000);
+  const SO = process.env.SOLO ? new RegExp(process.env.SOLO) : null; const med = async (k, n, f) => { if (SO && !SO.test(k)) return; await W(700); const a = P.foto(pid); await f(); await W(300); const d = P.dif(a, P.foto(pid)); R[k] = { total: +(d.total / n).toFixed(1), principal: +(d.principal / n).toFixed(1), dibujo: +(d.dibujo / n).toFixed(1), pantalla: +(d.pantalla / n).toFixed(1), resto: +(d.resto / n).toFixed(1) }; if (process.env.DET) console.log(k, Object.entries(d.det).sort((x, y) => y[1] - x[1]).slice(0, 9).map(([q, v]) => q + ' ' + (v / n).toFixed(1)).join(' · ')); };
+  let bi = 0; const scan = async () => { for (const c of bars[bi++ % 48]) { key(c); await W(8); } await key('Enter'); await W(250); };
+  await med('producto con el lector', 24, async () => { for (let i = 0; i < 24; i++) { await scan(); if (i % 8 === 7) { await ev(`DB.cart.items=[];paintCart();1`); } } });
+  await ev(`DB.cart.items=[];paintCart();1`); for (let i = 0; i < 10; i++) await scan();
+  await med('F9 y Esc', 12, async () => { for (let i = 0; i < 12; i++) { await key('F9'); await W(350); await key('Escape'); await W(250); } });
+  await med('venta completa (5 productos)', 8, async () => { await ev(`DB.cart.items=[];paintCart();1`); for (let i = 0; i < 8; i++) { for (let j = 0; j < 5; j++) await scan(); await key('F9'); await W(350); await key('Enter'); await W(500); } });
+  await ev(`A.newsale();1`); await W(1500);
+  await med('quieta 24 s (por segundo)', 24, async () => { await W(24000); });
+  await ev(`document.querySelector('#q').focus();1`);
+  await med('escribir «gloria» y borrar', 5, async () => { for (let i = 0; i < 5; i++) { for (const c of 'gloria') { await key(c); await W(110); } await W(250); await ev(`{const q=document.querySelector('#q');q.value='';q.dispatchEvent(new Event('input',{bubbles:true}))};1`); await W(300); } });
+  for (const t of ['caja', 'ventas', 'prod', 'rep']) await med('ir a ' + t + ' y volver', 5, async () => { for (let i = 0; i < 5; i++) { await ev(`go('${t}');1`); await W(350); await ev(`go('venta');1`); await W(350); } });
+  await med('MENÚ abrir y cerrar', 6, async () => { for (let i = 0; i < 6; i++) { await key('F2'); await ev(`mainMenu();1`); await W(350); await ev(`closeModal();1`); await W(250); } });
+  await b.close(); R.err = p.errs.length; return R; };
+exports.run = run;
+if (require.main === module) (async () => { const A = {}; for (let i = 0; i < (+process.env.REP || 1); i++) for (const r of process.argv.slice(2)) { const n = r.split('/').slice(-2)[0]; (A[n] = A[n] || []).push(await run(r)); } const ns = Object.keys(A), ks = Object.keys(A[ns[0]][0]).filter(k => k !== 'err'); const av = (n, k, c) => A[n].reduce((s, x) => s + x[k][c], 0) / A[n].length; for (const k of ks) console.log(k.padEnd(30), ns.map(n => `${n}: ${av(n, k, 'total').toFixed(0)} ms (principal ${av(n, k, 'principal').toFixed(0)}, dibujo ${av(n, k, 'dibujo').toFixed(0)}, pantalla ${av(n, k, 'pantalla').toFixed(0)}, resto ${av(n, k, 'resto').toFixed(0)})`).join('   ')); console.log('err', ns.map(n => A[n].map(x => x.err)).join(' ')); })().catch(e => { console.log('EXC', e.stack.slice(0, 700)); process.exit(1); });

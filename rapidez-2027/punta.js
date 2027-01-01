@@ -1,0 +1,18 @@
+// Hora punta: 8 ventas seguidas; en cada una 6 productos con el lector (13 números a 8 ms y Enter), 1 por código a mano, + una vez, F9, Enter, y al toque el siguiente cliente.
+// Mide lo que siente el cajero: desde la tecla hasta que la pantalla ya cambió (Event Timing), los trabones (tareas largas) y el trabajo total de la caja.
+const { open, med } = require('./lib.js'); const W = ms => new Promise(r => setTimeout(r, ms));
+const run = async (root, rate) => { const o = await open({ root }); const { p, ev, key } = o;
+  await ev(`window.__E=[];new PerformanceObserver(l=>l.getEntries().forEach(e=>{if(e.name==='keydown')__E.push([e.startTime,e.processingStart,e.processingEnd,e.duration])})).observe({type:'event',durationThreshold:16});window.__L=[];new PerformanceObserver(l=>l.getEntries().forEach(e=>__L.push([e.startTime,e.duration]))).observe({entryTypes:['longtask']});1`);
+  const bars = await ev(`DB.products.filter((x,i)=>x.bar&&x.unit==='u'&&i%131===7).slice(0,48).map(x=>x.bar[0])`), cods = await ev(`DB.products.filter((x,i)=>x.bar&&x.unit==='u'&&i%211===3).slice(0,8).map(x=>x.code)`);
+  await ev(`document.querySelector('#q').focus();1`); await o.cpu(rate); await W(1500); const m0 = await o.met(), R = { lector: [], cobrar: [], vendido: [], codigo: [] }; let bi = 0; const now = () => ev('performance.now()');
+  const dur = async (t0) => { await W(20); const E = await ev(`__E.filter(e=>e[0]>=${t0 - 1})`); return E.length ? Math.max(...E.map(e => e[0] + e[3])) - t0 : 0; };
+  for (let v = 0; v < 8; v++) {
+    for (let k = 0; k < 6; k++) { const t = await now(); const ps = []; for (const c of bars[bi % bars.length]) { ps.push(key(c)); await W(8); } ps.push(key('Enter')); await Promise.all(ps); await W(260); R.lector.push(await dur(t)); bi++; }
+    { const t = await now(); for (const c of cods[v]) { await key(c); await W(60); } const t2 = await now(); await key('Enter'); await W(260); R.codigo.push(await dur(t2)); }
+    { const t = await now(); await key('F9'); await W(420); R.cobrar.push(await dur(t)); }
+    { const t = await now(); await key('Enter'); await W(10); R.vendido.push([t]); await W(230); }
+  }
+  const m1 = await o.met(), L = await ev('__L'), E = await ev('__E'); R.vendido = R.vendido.map(([t]) => { const e = E.filter(x => x[0] >= t - 1 && x[0] < t + 60); return e.length ? Math.max(...e.map(x => x[0] + x[3])) - t : 0; });
+  const d = k => Math.round((m1[k] - m0[k]) * 1000), n = await ev('DB.sales.length'); const out = { lector: Math.round(med(R.lector)), 'lector peor': Math.round(Math.max(...R.lector)), codigo: Math.round(med(R.codigo)), 'F9': Math.round(med(R.cobrar)), 'Enter cobrar': Math.round(med(R.vendido)), 'trabones': L.length, 'trabón más largo': Math.round(Math.max(0, ...L.map(x => x[1]))), 'suma trabones': Math.round(L.reduce((a, x) => a + x[1], 0)), TOTAL: d('TaskDuration'), js: d('ScriptDuration'), estilo: d('RecalcStyleDuration'), acomodo: d('LayoutDuration'), ventas: n, err: p.errs.length }; await o.b.close(); return out; };
+exports.run = run;
+if (require.main === module) (async () => { const roots = process.argv.slice(2).filter(x => /\//.test(x)), rate = +(process.env.CPU || 6), rep = +(process.env.REP || 2); const A = {}; for (let i = 0; i < rep; i++) for (const r of roots) { const x = await run(r, rate); (A[r] = A[r] || []).push(x); console.log(r.split('/').slice(-2)[0].padEnd(12), JSON.stringify(x)); } if (rep > 1) for (const r of roots) console.log('MEDIA', r.split('/').slice(-2)[0].padEnd(12), Object.keys(A[r][0]).map(k => k + ' ' + Math.round(A[r].reduce((a, x) => a + x[k], 0) / A[r].length)).join(' · ')); })().catch(e => { console.log('EXC', e.message.slice(0, 600)); process.exit(1); });
