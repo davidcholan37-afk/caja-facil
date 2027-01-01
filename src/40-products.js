@@ -43,8 +43,6 @@ VIEWS.prod = function viewProducts(v) {
     ${mkHead("mk-prod", ["Código", "Producto", "Categoría", "Stock", "Precio S/"])}<div class="list" id="plist"></div>`;
   paintPList();
 };
-let valMemo = { v: -1, x: 0 };
-const invVal = () => { if (valMemo.v !== DBV) valMemo = { v: DBV, x: r2(DB.products.reduce((a, p) => a + Math.max(0, p.stock || 0) * costOf(p), 0)) }; return valMemo.x; };
 // Sin «Inventario al costo» (David, 8 dic 2026: «es innecesario»): la 3.ª casilla es Categorías para todos.
 function prodSum(low) {
   low = low || lowItems();

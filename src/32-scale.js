@@ -109,7 +109,6 @@ function paintWeighLcd() {
   const t = $("#wtot"); if (t) t.textContent = money(amt);
   const ok = $("#wok"); if (ok) { ok.disabled = !(kg > 0 && pk > 0); ok.textContent = kg > 0 && pk > 0 ? `${w.mode === "set" ? "Guardar" : "Agregar"} · ${money(amt)}` : w.mode === "set" ? "Guardar" : "Agregar"; }
 }
-function weighKey() {}
 function weighOk() {
   const w = ui.w; if (!w) return;
   const p = prod(w.id), kg = weighKg(), pk = weighPk();
@@ -146,8 +145,6 @@ function paintScaleTest() {
   const r = $("#straw"); if (r) r.textContent = scaleState.raw ? "Recibido: " + scaleState.raw : "Aún no llegan datos.";
 }
 act({
-  wkey: (el) => weighKey(el.dataset.k),
-  wtab: (el) => { const w = ui.w; if (!w) return; const t = el.dataset.t; if (t === "scale") { w.src = "scale"; startPoll(); } else { w.src = "manual"; w.tab = t; stopScaleRead(); } paintWeighLcd(); },
   wok: weighOk,
   scaletool: () => { if (scaleState.on) openScaleTest(); else if (serialOk() && DESK()) connectScale(true); else toast("Escribe el peso al tocar un producto por kilo. La balanza USB se conecta desde Chrome o Edge en la PC.", true); },
   scaleconnect: async () => { const ok = await connectScale(true); if (ok && ui.mk === "weigh" && ui.w) { const w = ui.w; openWeigh(w.id, w.mode); } else if (ui.mk === "scaletest") openScaleTest(); },

@@ -72,7 +72,6 @@ const fmtPhone = (v) => String(v || "").replace(/\D/g, "").replace(/(\d{3})(?=\d
 const parseAmounts = (s) => String(s).replace(/(\d),(\d{1,2})(?!\d)/g, "$1.$2").split(/[\s;,]+/).map((x) => parseFloat(x)).filter((n) => isFinite(n) && n > 0).map(r2);
 
 const METHODS = { efectivo: "Efectivo", yape: "Yape", plin: "Plin", bcp: "BCP", culqi: "Culqi", tarjeta: "Tarjeta", transferencia: "Transferencia", central: "Caja central", credito: "Crédito", puntos: "Puntos" };
-const FK = { efectivo: "F9", yape: "F10" }; // F2 también cobra en efectivo y F8 con Yape; tarjeta: tecla T en el cobro (3 dic 2026: solo Efectivo F9 y Yape F10)
 const DOCS = { NV: "Nota de venta", B: "Boleta", F: "Factura" };
 const DENOMS = [200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.2, 0.1];
 const paysOf = (s) => (s.pays && s.pays.length ? s.pays : [{ m: s.method || "efectivo", amt: s.total }]);
@@ -442,6 +441,20 @@ const saleById = (id) => { const a = DB.sales; id = +id; const I = saleIdx;
   if (I.a === a && I.m && a.length > I.n && I.n > 0 && a[I.n - 1] === I.last) { for (let i = I.n; i < a.length; i++) if (!I.m.has(a[i].id)) I.m.set(a[i].id, a[i]); I.n = a.length; I.last = a[a.length - 1]; }
   else if (I.a !== a || I.n !== a.length || (a.length && a[a.length - 1] !== I.last)) { const m = new Map(); for (const s of a) if (!m.has(s.id)) m.set(s.id, s); saleIdx = { a, n: a.length, m, last: a[a.length - 1] }; }
   const s = saleIdx.m.get(id); return s && s.id === id ? s : a.find((x) => x.id === id); };
+// Ventas de un día, en el mismo orden de DB.sales (1 ene 2027): Caja, Ventas y Reportes recorrían las 18 000 ventas de toda la historia varias
+// veces para quedarse con las de hoy. El índice solo suma las ventas nuevas (la fecha de una venta nunca cambia) y se rehace si cambia la lista.
+// Devuelve la lista guardada: no se ordena ni se cambia, se usa con filter/map. Si es un solo día, `ventasEntre` sale de ahí.
+let diaIdx = { a: null, n: 0, last: null, m: null, pv: null };
+function ventasIdx() {
+  const a = DB.sales; let I = diaIdx;
+  if (I.a !== a || a.length < I.n || (I.n && a[I.n - 1] !== I.last)) I = diaIdx = { a, n: 0, last: null, m: new Map(), pv: [] };
+  for (; I.n < a.length; I.n++) { const s = a[I.n], l = I.m.get(s.date); if (l) l.push(s); else I.m.set(s.date, [s]); if (s.prev) I.pv.push(s); I.last = s; }
+  return I;
+}
+const ventasDe = (k) => ventasIdx().m.get(k) || [];
+// Preventas ya pagadas que falta entregar.
+const porDespachar = () => ventasIdx().pv.filter((s) => !s.void && !s.disp);
+const ventasEntre = (from, to) => (from === to ? ventasDe(from).slice() : DB.sales.filter((s) => s.date >= from && s.date <= to));
 const nextCode = () => { const used = new Set(DB.products.map((p) => p.code)); let i = 1; while (used.has(String(i))) i++; return String(i); };
 function log(a, d) {
   const u = me();
@@ -625,7 +638,8 @@ function libsLater() {
   let n = falta.length;
   // Al llegar se repinta UNA vez (sin rehacer toda la pantalla de venta) y las fotos de los productos se preparan después,
   // en ratos libres, sin volver a pintar al final (antes, con 6 600 productos, la NCR repintaba todo justo al cobrar).
-  const fin = () => { if (!--n) { imgRefresh(0); calentar(DB.products.slice(), 0); } };
+  // Solo en «Fichas con fotos» se ven las de todos; en Vitrina y Escáner cada foto se prepara cuando sale (con 6 600 productos era casi un segundo de trabajo al abrir).
+  const fin = () => { if (!--n) { imgRefresh(0); if (DB.cfg.view === "tiles") calentar(DB.products.slice(), 0); } };
   const bajar = () => falta.forEach(([f]) => { const s = document.createElement("script"); s.src = libUrl(f); s.async = true; s.onload = fin; s.onerror = fin; document.head.appendChild(s); });
   if (window.requestIdleCallback) requestIdleCallback(bajar, { timeout: 2500 }); else setTimeout(bajar, 600);
 }
@@ -653,7 +667,6 @@ const CARDS = ["#FFE53D", "#9BEA5A", "#FF9A3D", "#6FD3FF", "#FF6FB0", "#FFFFFF"]
 const CARDNAME = ["Amarillo", "Verde", "Naranja", "Celeste", "Rosado", "Blanco"];
 const OLDTINT = { "#E8F5E9": 1, "#FFF3E0": 2, "#E3F2FD": 3, "#FCE4EC": 4, "#F3E5F5": 4, "#E0F7FA": 3, "#FFFDE7": 0, "#EFEBE9": 5 };
 const CATCARD = [[/verdur|hortaliza/, 1], [/fruta/, 2], [/bebida|gaseosa|refresco|licor|cerveza|\bagua/, 3], [/snack|golosina|dulce|confite|piqueo/, 4], [/abarrote/, 0], [/lacteo|leche|queso/, 5], [/panader|\bpan/, 2], [/limpieza|higiene|tocador|aseo/, 3], [/carne|pollo|embutido|pescad/, 4]];
-const TINTS = CARDS;
 function tintOf(p) {
   const c = String(p.color || "").toUpperCase();
   if (c) return CARDS.includes(c) ? c : OLDTINT[c] != null ? CARDS[OLDTINT[c]] : c;
@@ -686,12 +699,24 @@ function readPhoto(file, cb) {
 }
 
 /* ---------- sonido y avisos ---------- */
-let ac;
-["pointerdown", "keydown"].forEach((ev) => addEventListener(ev, function prep() { removeEventListener("pointerdown", prep, true); removeEventListener("keydown", prep, true); if (!(DB.cfg && DB.cfg.mute)) try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }, true));
+// El sonido se prende con la primera tecla o toque (el lector escribe ~0,1 s antes del «bip», así suena al instante) y se apaga solo a los 2 min
+// sin tocar nada: prendido y callado, Chrome seguía «tocando silencio» 100 veces por segundo todo el día (1 ene 2027). Mientras se atiende
+// queda prendido, para que el «bip» de cada producto no llegue tarde.
+const AC_DUERME = 12e4;
+let ac, acT = 0, acU = 0;
+function acVivo() {
+  if (!(DB.cfg && DB.cfg.mute)) try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state !== "running") ac.resume().catch(() => {});
+    acU = Date.now(); if (!acT) acT = setTimeout(acDuerme, AC_DUERME);
+  } catch (e) {}
+}
+function acDuerme() { const f = acU + AC_DUERME - Date.now(); if (f > 50) { acT = setTimeout(acDuerme, f); return; } acT = 0; try { if (ac && ac.state === "running") ac.suspend().catch(() => {}); } catch (e) {} }
+["pointerdown", "keydown"].forEach((ev) => addEventListener(ev, acVivo, { capture: true, passive: true }));
 function beep(ok = true) {
   if (DB.cfg.mute) return;
-  try {
-    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+  acVivo();
+  if (ac) try {
     const o = ac.createOscillator(), g = ac.createGain();
     o.type = "sine"; o.frequency.value = ok ? 880 : 200;
     g.gain.setValueAtTime(0.08, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.12);
@@ -849,10 +874,7 @@ function render() {
 }
 // Barra de arriba «de caja» (opción 1 elegida por David, 4 dic 2026; reemplaza al toldo; solo PC ≥960 px):
 // tienda a la izquierda, caja y cajero al centro, internet + fecha + hora a la derecha (como las cajas NCR de supermercado).
-const F_TBD = new Intl.DateTimeFormat("es-PE", { weekday: "long", day: "numeric", month: "long" });
 const F_TBS = new Intl.DateTimeFormat("es-PE", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" });
-const F_TBW = new Intl.DateTimeFormat("es-PE", { weekday: "long" });
-const F_TBF = new Intl.DateTimeFormat("es-PE", { day: "2-digit", month: "short", year: "numeric" });
 // 13 dic 2026 (David: «cambia lo que dice arriba Minimarket Don Lucho por la franja roja de las ofertas»): el nombre se parte
 // en el tipo de negocio («Minimarket», chiquito en blanco) y el nombre («Don Lucho», grande en amarillo), como el letrero
 // de los afiches. En los demás temas los dos pedazos se ven seguidos como antes.
@@ -1380,6 +1402,7 @@ VIEWS.venta = function viewSale(v) {
   </div>
   <div class="cartbar" id="cartbar" hidden></div>`;
   paintSale(); focusQ();
+  const q = $("#q"); if (q && q.value && document.activeElement === q) q.setSelectionRange(q.value.length, q.value.length); // si se redibuja con algo escrito, se sigue al final (antes el cursor quedaba al inicio y un código a medias salía revuelto)
 };
 function paintSale() { if (typeof topBar === "function") topBar(); if (ui.tab !== "venta" || !$("#grid")) return; paintCats(); paintGrid(); paintCart(); }
 // Más vendidos (30 días). Se recuerda mientras no cambien las ventas: antes recorría toda la historia en cada pintada.
@@ -1407,10 +1430,11 @@ function topPick(m) {
 }
 function paintCats() {
   const el = $("#cats"); if (!el) return;
+  if (vit()) { if (el.firstChild) el.textContent = ""; el._gh = null; catMemo = { k: "", el: null }; return; } // en Vitrina esta fila nunca se ve (CSS `body.vit #cats`)
   if (catMemo.el === el && catMemo.k === catKey()) return; // nada cambió: ni siquiera se recalcula (6 600 productos en la NCR)
   const cats = [...new Set(DB.products.map((p) => p.cat).filter(Boolean))].sort((a, b) => cmpEs(a, b));
   if (!cats.length && !DB.products.length) { el.innerHTML = ""; return; }
-  const pick = catPick(), im = (c) => { const s = catImg(c, pick); return s ? `<img src="${s}" alt="">` : ""; };
+  const pick = scanMode() ? null : catPick(), im = (c) => { const s = pick && catImg(c, pick); return s ? `<img src="${s}" alt="">` : ""; }; // en Escáner van sin foto
   const chip = (c, label, img = true) => `<button class="chip ${ui.cat === c ? "on" : ""}" data-a="cat" data-c="${esc(c)}"${img ? ` style="--cc:${tintOf({ cat: c, name: c })}"` : ""}>${img ? im(c) : ""}${label}</button>`;
   const h = chip("", "Todo", false) + (DB.products.some((p) => p.fav) ? chip("__fav", "★ Favoritos", false) : "") + chip("__top", "Más vendidos", false) + cats.map((c) => chip(c, esc(c))).join("");
   if (el._gh !== h) { el.innerHTML = h; el._gh = h; } // igual que antes: no se rehace (las fotos de las categorías no parpadean)
@@ -1663,32 +1687,59 @@ function celLogo(L) {
 // abierta (cobro) ni si el letrero no se ve. SÍ corre con «reducir movimiento» de Windows y en el modo rápido (David, 17 dic 2026:
 // en la NCR no giraba; «quiero que gire aunque esté bajo rendimiento»). Las fotos son las de `img.js` (sin ellas, solo la luz).
 const CEL_E = " translateX(calc(50% - 1px)) rotateY(90deg) translateX(50%)", CEL_P = [["palta", "pan", "naranja"], ["zanahoria", "queso", "limon"], ["choclo", "pollo", "jugo"], ["platano", "brocoli", "galleta"]];
-let celN = 0;
+// 1 ene 2027: el letrero nunca le quita fuerza a la venta. No empieza si hace menos de 4 s se tocó algo y se corta con la primera tecla o
+// toque (el lector del siguiente cliente lo agarraba a medio giro). Y en el modo rápido va a 30 cuadros por segundo: se ve igual y dibuja la mitad.
+const celB = (p, a, b) => 3 * (1 - p) * (1 - p) * p * a + 3 * (1 - p) * p * p * b + p * p * p;
+const celCurva = (x, c) => { let lo = 0, hi = 1; for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; if (celB(m, c[0], c[2]) < x) lo = m; else hi = m; } return celB((lo + hi) / 2, c[1], c[3]); }; // cubic-bezier(x1,y1,x2,y2)
+// Escalera de 30 por segundo con la misma curva: entre un escalón y otro no cambia nada y el navegador no vuelve a dibujar.
+function cel30(ms, e) {
+  const n = Math.max(1, Math.round(ms * 0.03)), c = e === "ease-in-out" ? [0.42, 0, 0.58, 1] : e ? e.slice(13, -1).split(",").map(Number) : null, r = [];
+  for (let i = 0; i < n; i++) { const v = i / (n - 1 || 1), y = +(c ? celCurva(v, c) : v).toFixed(4); r.push(`${y} ${(i / n * 100).toFixed(2)}% ${((i + 1) / n * 100).toFixed(2)}%`); }
+  return `linear(${r.join(",")})`;
+}
+const celLin = () => document.documentElement.classList.contains("lite") && !!(window.CSS && CSS.supports && CSS.supports("animation-timing-function", "linear(0, 0.5 50%, 1)"));
+let celN = 0, celT = 0, celR = 0, celU = 0, celV = 0;
+function celCorta() {
+  celV++; clearTimeout(celT); ["keydown", "pointerdown"].forEach((t) => window.removeEventListener(t, celCorta, true));
+  const g = document.querySelector("#view .cart-empty .celg"); if (g && g.getAnimations) g.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+}
 function celGo() {
   const m = $("#modal");
   if (document.hidden || (m && !m.hidden)) return;
   const g = document.querySelector("#view .cart-empty .celg"); if (!g || !g.animate) return;
   if (g.checkVisibility ? !g.checkVisibility() : !g.offsetParent) return;
-  const q = (s) => g.querySelector(s), s = q(".cl3"), z = q(".clz"); if (!s || !z || z.getAnimations().length) return;
-  const set = CEL_P[celN++ % CEL_P.length], ls = [...g.querySelectorAll(".cll")], fin = ls.length * 45 + 160, D = 880 + fin; const lg = g.classList.contains("lg");
+  const quieto = Date.now() - toque; clearTimeout(celR); if (quieto < 4000) { celR = setTimeout(celGo, 4050 - quieto); return; } // alguien está usando la caja: gira apenas pare
+  if (!g.querySelector(".cl3") || !g.querySelector(".clz") || g.querySelector(".clz").getAnimations().length || Date.now() - celU < 9000) return;
+  celU = Date.now(); const v = ++celV, set = CEL_P[celN++ % CEL_P.length];
+  ["keydown", "pointerdown"].forEach((t) => window.addEventListener(t, celCorta, { capture: true, passive: true }));
+  // Las fotos de los productos se alistan antes de empezar: si llegaban a mitad, esa parte la movía el hilo de la caja (y no el dibujo solo).
+  Promise.all([...g.querySelectorAll(".clp")].map((im, i) => { const u = IB(set[i]); if (!u) return null; if (im.getAttribute("src") !== u) im.src = u; return im.decode ? im.decode().catch(() => {}) : null; }))
+    .then(() => requestAnimationFrame(() => { if (v === celV && g.isConnected) celMueve(g, v); }));
+}
+function celMueve(g, v) {
+  const q = (s) => g.querySelector(s), lg = g.classList.contains("lg"), ls = [...g.querySelectorAll(".cll")], fin = ls.length * 45 + 160, D = 880 + fin, lin = celLin();
+  // En el modo rápido todo cae en los mismos 30 cuadros por segundo (tiempos redondeados a 1/30 s): así no se dibuja nada entre uno y otro.
+  const r30 = (ms) => Math.round(ms * 0.03) / 0.03, mueve = (x, kf, o) => { if (!x) return; if (lin) { const d = Math.max(1 / 0.03, r30(o.duration)); o = { duration: d, delay: r30(o.delay || 0), easing: cel30(d, o.easing) }; } x.animate(kf, o); };
   // 1) Se apaga y caen los productos; la canasta se hunde un poquito con cada uno.
-  if (!lg) q(".clg").animate([{ opacity: 1 }, { opacity: 0, offset: 0.12 }, { opacity: 0, offset: 0.64 }, { opacity: 1 }], { duration: 1400 });
+  if (!lg) mueve(q(".clg"), [{ opacity: 1 }, { opacity: 0, offset: 0.12 }, { opacity: 0, offset: 0.64 }, { opacity: 1 }], { duration: 1400 });
   g.querySelectorAll(".clp").forEach((im, i) => {
-    const u = IB(set[i]); if (!u) return; if (im.getAttribute("src") !== u) im.src = u;
+    if (!im.getAttribute("src")) return;
     const x = [-12, 11, -2][i], r = [-50, 40, -30][i];
-    im.animate([{ opacity: 0, transform: `translate(${x * 2}px,-146px) rotate(${r}deg)`, easing: "linear" }, { opacity: 1, transform: `translate(${x * 1.8}px,-128px) rotate(${r * 0.86}deg)`, offset: 0.16, easing: "cubic-bezier(.5,0,.9,.6)" },
+    mueve(im, [{ opacity: 0, transform: `translate(${x * 2}px,-146px) rotate(${r}deg)`, easing: "linear" }, { opacity: 1, transform: `translate(${x * 1.8}px,-128px) rotate(${r * 0.86}deg)`, offset: 0.16, easing: "cubic-bezier(.5,0,.9,.6)" },
       { opacity: 1, transform: `translate(${x * 0.5}px,-10px) rotate(${r * 0.1}deg)`, offset: 0.86, easing: "linear" }, { opacity: 1, transform: "translate(0,12px) rotate(0deg) scale(.5)" }], { duration: 460, delay: 80 + i * 220 });
-    q(".clb").animate([{ transform: "translateY(0) scaleY(1)" }, { transform: "translateY(4px) scaleY(.93)", offset: 0.3 }, { transform: "translateY(0) scaleY(1)" }], { duration: 220, delay: 510 + i * 220, easing: "cubic-bezier(.23,1,.32,1)" });
   });
-  z.animate([{ opacity: 0 }, { opacity: 1, offset: 160 / D }, { opacity: 1 }], { duration: D });
+  // La canasta se hunde tres veces (220 ms cada una, curva .23,1,.32,1) en UNA sola animación: con tres a la vez, el navegador las movía con el hilo de la caja.
+  const baja = (t) => { const p = celCurva(t, [0.23, 1, 0.32, 1]), y = p < 0.3 ? p / 0.3 : (1 - p) / 0.7; return { transform: `translateY(${(4 * y).toFixed(2)}px) scaleY(${(1 - 0.07 * y).toFixed(4)})` }; };
+  mueve(q(".clb"), [0, 1, 2].flatMap((n) => Array.from({ length: 13 }, (_, i) => baja(i / 13))).concat(baja(1)), { duration: 660, delay: 510 });
+  mueve(q(".clz"), [{ opacity: 0 }, { opacity: 1, offset: 160 / D }, { opacity: 1 }], { duration: D });
   // 2) Las letras se encienden una por una y el letrero, ya prendido, gira hacia el cliente y vuelve, con un brillo que cruza el
   // panel. Se arma recién aquí (y no todo junto al empezar) para que en una PC lenta no se junte el trabajo en un solo cuadro.
-  setTimeout(() => {
-    if (!g.isConnected) return;
-    ls.forEach((l, i) => l.animate([{ opacity: 1 }, { opacity: 1, offset: (i * 45) / (fin + 200) }, { opacity: 0, offset: (i * 45 + 100) / (fin + 200) }, { opacity: 0 }], { duration: fin + 200 }));
-    [[s, ""], [q(".cle"), CEL_E]].forEach(([x, e]) => x && x.animate([-26, -3, -26].map((a, i) => ({ transform: `rotateY(${a}deg)${e}`, offset: [0, 0.45, 1][i], easing: "cubic-bezier(.65,0,.35,1)" })), { duration: lg ? 1000 : 1150, delay: 400 }));
-    if (lg) return void q(".clg").animate([{ opacity: 0 }, { opacity: 1, offset: 0.45 }, { opacity: 0 }], { duration: 700, delay: 530, easing: "ease-in-out" }); // sin panel no hay brillo que cruce: se iluminan las letras
-    q(".clsh").animate([{ transform: "translateX(-140%) skewX(-18deg)" }, { transform: "translateX(620%) skewX(-18deg)" }], { duration: 750, delay: 600, easing: "cubic-bezier(.3,0,.2,1)" });
+  clearTimeout(celT); celT = setTimeout(() => {
+    if (!g.isConnected || v !== celV) return;
+    ls.forEach((l, i) => mueve(l, [{ opacity: 1 }, { opacity: 1, offset: (i * 45) / (fin + 200) }, { opacity: 0, offset: (i * 45 + 100) / (fin + 200) }, { opacity: 0 }], { duration: fin + 200 }));
+    [[q(".cl3"), ""], [q(".cle"), CEL_E]].forEach(([x, e]) => mueve(x, [-26, -3, -26].map((a, i) => ({ transform: `rotateY(${a}deg)${e}`, offset: [0, 0.45, 1][i], easing: "cubic-bezier(.65,0,.35,1)" })), { duration: lg ? 1000 : 1150, delay: 400 }));
+    if (lg) return void mueve(q(".clg"), [{ opacity: 0 }, { opacity: 1, offset: 0.45 }, { opacity: 0 }], { duration: 700, delay: 530, easing: "ease-in-out" }); // sin panel no hay brillo que cruce: se iluminan las letras
+    mueve(q(".clsh"), [{ transform: "translateX(-140%) skewX(-18deg)" }, { transform: "translateX(620%) skewX(-18deg)" }], { duration: 750, delay: 600, easing: "cubic-bezier(.3,0,.2,1)" });
   }, 850);
 }
 setInterval(celGo, 12000);
@@ -2400,10 +2451,6 @@ act({
       ${vozOk() ? f("voz", "mic", "Voz") : ""}${f("camscan", "scan", "Cámara")}${f("scaletool", "scale", "Balanza")}${f("quick", "plus", "Monto suelto")}${+DB.cfg.tables ? f("mesas", "mesa", "Mesas") : ""}
       </div>`, "wide");
   },
-  paymas: () => {
-    const f = (act, ic, name, key, m) => `<button class="fb" data-a="fn" data-f="${act}"${m ? ` data-m="${m}"` : ""}>${svg(ic)}<span>${name}</span>${key ? `<kbd>${key}</kbd>` : ""}</button>`;
-    openModal(`<h2>Otras formas de pago</h2><div class="fgrid" style="margin:12px 0">${f("pay", "caja", "Tarjeta", "", "tarjeta")}${f("pay", "cli", "Crédito", "", "credito")}${f("split", "ventas", "Dividir pago", "F7")}${f("prevsave", "prev", "Guardar preventa", "")}</div><div class="btns h"><button class="btn sec" data-a="close">Cerrar</button></div>`);
-  },
   fn: (el) => { const a = el.dataset.f; closeModal(); if (A[a]) A[a]({ dataset: { m: el.dataset.m || "" } }); },
   quick: openQuick,
   quickok: () => {
@@ -2530,7 +2577,6 @@ function paintWeighLcd() {
   const t = $("#wtot"); if (t) t.textContent = money(amt);
   const ok = $("#wok"); if (ok) { ok.disabled = !(kg > 0 && pk > 0); ok.textContent = kg > 0 && pk > 0 ? `${w.mode === "set" ? "Guardar" : "Agregar"} · ${money(amt)}` : w.mode === "set" ? "Guardar" : "Agregar"; }
 }
-function weighKey() {}
 function weighOk() {
   const w = ui.w; if (!w) return;
   const p = prod(w.id), kg = weighKg(), pk = weighPk();
@@ -2567,8 +2613,6 @@ function paintScaleTest() {
   const r = $("#straw"); if (r) r.textContent = scaleState.raw ? "Recibido: " + scaleState.raw : "Aún no llegan datos.";
 }
 act({
-  wkey: (el) => weighKey(el.dataset.k),
-  wtab: (el) => { const w = ui.w; if (!w) return; const t = el.dataset.t; if (t === "scale") { w.src = "scale"; startPoll(); } else { w.src = "manual"; w.tab = t; stopScaleRead(); } paintWeighLcd(); },
   wok: weighOk,
   scaletool: () => { if (scaleState.on) openScaleTest(); else if (serialOk() && DESK()) connectScale(true); else toast("Escribe el peso al tocar un producto por kilo. La balanza USB se conecta desde Chrome o Edge en la PC.", true); },
   scaleconnect: async () => { const ok = await connectScale(true); if (ok && ui.mk === "weigh" && ui.w) { const w = ui.w; openWeigh(w.id, w.mode); } else if (ui.mk === "scaletest") openScaleTest(); },
@@ -3267,8 +3311,6 @@ VIEWS.prod = function viewProducts(v) {
     ${mkHead("mk-prod", ["Código", "Producto", "Categoría", "Stock", "Precio S/"])}<div class="list" id="plist"></div>`;
   paintPList();
 };
-let valMemo = { v: -1, x: 0 };
-const invVal = () => { if (valMemo.v !== DBV) valMemo = { v: DBV, x: r2(DB.products.reduce((a, p) => a + Math.max(0, p.stock || 0) * costOf(p), 0)) }; return valMemo.x; };
 // Sin «Inventario al costo» (David, 8 dic 2026: «es innecesario»): la 3.ª casilla es Categorías para todos.
 function prodSum(low) {
   low = low || lowItems();
@@ -3920,8 +3962,8 @@ const openShifts = () => DB.shifts.filter((s) => !s.t1);
 // Ventas que cuentan en un turno: las anuladas en ese mismo turno no cuentan; si se anularon después, el reembolso sale en el turno donde se anuló.
 const shiftSales = (sh) => DB.sales.filter((s) => s.shift === sh.id && (!s.void || (s.void.shift && s.void.shift !== sh.id)));
 function sumPays(sales) { const by = {}; sales.forEach((s) => paysOf(s).forEach((p) => { by[p.m] = r2((by[p.m] || 0) + p.amt); })); return by; }
-function shiftSummary(sh) {
-  const sales = shiftSales(sh), by = sumPays(sales), moves = DB.moves.filter((m) => m.shift === sh.id);
+function shiftSummary(sh, sales = shiftSales(sh)) {
+  const by = sumPays(sales), moves = DB.moves.filter((m) => m.shift === sh.id);
   const mv = (t, cashOnly) => r2(moves.filter((m) => m.type === t && (!cashOnly || (m.m || "efectivo") === "efectivo")).reduce((a, m) => a + m.amount, 0));
   const cashMoves = r2(moves.reduce((a, m) => a + cashEffect(m), 0));
   const expected = r2((sh.open || 0) + (by.efectivo || 0) + cashMoves);
@@ -3931,11 +3973,11 @@ function shiftSummary(sh) {
 // se abrió después (11 dic 2026: en la NCR abrieron la caja de hoy 13 s después del Z del 9 y salía en ese Z).
 const zEn = (upto) => (x) => !upto || (+x.t || +x.t0 || 0) <= upto;
 function dayTotals(k, upto) {
-  const en = zEn(upto), sales = DB.sales.filter((s) => s.date === k && !s.void && en(s)), by = sumPays(sales), moves = DB.moves.filter((m) => m.date === k && en(m));
+  const en = zEn(upto), delDia = ventasDe(k), sales = delDia.filter((s) => !s.void && en(s)), by = sumPays(sales), moves = DB.moves.filter((m) => m.date === k && en(m));
   const mv = (t) => r2(moves.filter((m) => m.type === t).reduce((a, m) => a + m.amount, 0));
   const ret = r2(sales.reduce((a, s) => a + (s.returns || []).reduce((b, r) => b + r.amount, 0), 0));
   const total = r2(sales.reduce((a, s) => a + s.total, 0));
-  return { n: sales.length, total, by, efectivo: by.efectivo || 0, yape: by.yape || 0, plin: by.plin || 0, tarjeta: by.tarjeta || 0, yapeMan: mv("yape"), yapeAll: r2((by.yape || 0) + mv("yape")), abonos: mv("abono"), gastos: mv("gasto"), prov: mv("proveedor"), pers: mv("personal"), retiros: mv("retiro"), ingresos: mv("ingreso"), devol: mv("devolucion"), ret, sales: r2(total + mv("yape")), voids: DB.sales.filter((s) => s.date === k && s.void && en(s)).length };
+  return { n: sales.length, total, by, efectivo: by.efectivo || 0, yape: by.yape || 0, plin: by.plin || 0, tarjeta: by.tarjeta || 0, yapeMan: mv("yape"), yapeAll: r2((by.yape || 0) + mv("yape")), abonos: mv("abono"), gastos: mv("gasto"), prov: mv("proveedor"), pers: mv("personal"), retiros: mv("retiro"), ingresos: mv("ingreso"), devol: mv("devolucion"), ret, sales: r2(total + mv("yape")), voids: delDia.filter((s) => s.void && en(s)).length };
 }
 function expectedCash(k, upto) { return r2(DB.shifts.filter((s) => s.d0 === k && zEn(upto)(s)).reduce((a, s) => a + (s.t1 ? s.expected : shiftSummary(s).expected), 0)); }
 const countTotal = (q) => r2(DENOMS.reduce((a, d) => a + d * (q[d] || 0), 0));
@@ -4091,7 +4133,7 @@ function liqHtml(sh) {
     ${sh.note ? `<div class="c">${esc(sh.note)}</div>` : ""}<hr><div class="c">Firma: ____________________</div>`;
 }
 function zSummary(k, upto) {
-  const en = zEn(upto), T = dayTotals(k, upto), sales = DB.sales.filter((s) => s.date === k && en(s)), docs = {};
+  const en = zEn(upto), T = dayTotals(k, upto), sales = ventasDe(k).filter(en), docs = {};
   sales.forEach((s) => { const d = s.doc || { type: "NV", s: "NV01", n: s.id }, o = docs[d.s] || (docs[d.s] = { type: d.type, from: d.n, to: d.n, n: 0, total: 0, igv: 0 }); o.from = Math.min(o.from, d.n); o.to = Math.max(o.to, d.n); if (!s.void) { o.n++; o.total = r2(o.total + s.total); o.igv = r2(o.igv + (s.igv || 0)); } });
   const shifts = DB.shifts.filter((s) => s.d0 === k && en(s));
   return { T, docs, shifts: shifts.map((s) => ({ un: s.un, expected: s.t1 ? s.expected : shiftSummary(s).expected, counted: s.counted || 0, diff: s.diff || 0, open: !s.t1, ...(s.pend ? { pend: 1 } : {}) })), counted: r2(shifts.reduce((a, s) => a + (s.counted || 0), 0)), expected: expectedCash(k, upto) };
@@ -4164,11 +4206,13 @@ VIEWS.caja = function viewCash(v) {
   // A distancia la caja abierta es la del cajero de la tienda (no la de este equipo).
   const k = ui.date, T = dayTotals(k), mine = REM ? openShifts().sort((a, b) => a.t0 - b.t0)[0] || null : curShift(), today = k === dkey();
   const shifts = DB.shifts.filter((s) => s.d0 === k || (!s.t1 && today)).sort((a, b) => a.t0 - b.t0);
-  const moves = DB.moves.filter((m) => m.date === k).sort((a, b) => b.t - a.t), sales = DB.sales.filter((s) => s.date === k && !s.void);
+  const moves = DB.moves.filter((m) => m.date === k).sort((a, b) => b.t - a.t), sales = ventasDe(k).filter((s) => !s.void);
   const z = DB.closes.find((x) => x.date === k);
-  const foco = (today && mine) || shifts.filter((s) => !s.t1)[0] || shifts[shifts.length - 1] || null, exp = foco ? (foco.t1 ? foco.expected : shiftSummary(foco).expected) : 0;
+  // Las ventas de cada caja se buscan una sola vez por pintada (antes, tres veces en toda la historia).
+  const mv = new Map(), suyas = (s) => mv.get(s) || (mv.set(s, shiftSales(s)), mv.get(s)), mr = new Map(), resu = (s) => mr.get(s) || (mr.set(s, shiftSummary(s, suyas(s))), mr.get(s));
+  const foco = (today && mine) || shifts.filter((s) => !s.t1)[0] || shifts[shifts.length - 1] || null, exp = foco ? (foco.t1 ? foco.expected : resu(foco).expected) : 0;
   // Una caja vieja con sus ventas ya archivadas: solo el total que se guardó al cerrarla.
-  const lin0 = foco ? cuentaCaja(foco) : [], lin = Math.abs(lin0.reduce((a, l) => a + l[1] * l[2], 0) - exp) < 0.005 ? lin0 : [];
+  const lin0 = foco ? cuentaCaja(foco, suyas(foco)) : [], lin = Math.abs(lin0.reduce((a, l) => a + l[1] * l[2], 0) - exp) < 0.005 ? lin0 : [];
   const salio = r2(moves.reduce((a, m) => a - Math.min(0, cashEffect(m)), 0)), ver = ui.cjTodo ? moves : moves.slice(0, CJ_MAX);
   const f1 = foco && foco.pend ? `<div class="cjn pend"><span>Falta contar · debía haber</span><b class="num">${money(exp)}</b></div>` : foco && foco.t1 ? `<div class="cjn ${foco.diff === 0 ? "ok" : foco.diff < 0 ? "short" : "over"}"><span>${foco.diff === 0 ? "La caja cuadró" : foco.diff < 0 ? "Faltó en la caja" : "Sobró en la caja"}</span><b class="num">${foco.diff === 0 ? money(foco.counted) : money(Math.abs(foco.diff))}</b></div>` : `<div class="cjn main"><span>${foco ? "Debe haber en el cajón" : "Caja cerrada"}</span><b class="num">${money(exp)}</b></div>`;
   v.innerHTML = `<section class="cj"><header class="cjh"><h1>Caja</h1>
@@ -4179,7 +4223,7 @@ VIEWS.caja = function viewCash(v) {
       <section class="cjc"><h2>Ventas por medio de pago</h2>${cajaMedios(T, sales)}</section>
       <section class="cjc"><h2>Movimientos${moves.length ? `<small>${moves.length}</small>` : ""}</h2>${moves.length ? `<div class="cjtb mv"><div class="hd"><span>Hora</span><span>Movimiento</span><span>Medio</span><span>Monto</span><span></span></div>${ver.map((m) => { const sg = (MOVE[m.type] || [0, 0])[1] < 0, d = esc(m.note || ""); return `<div class="tr ${sg ? "sale" : ""}"><span class="num">${hhmm(m.t)}</span><span><b>${MOVE[m.type] ? MOVE[m.type][0] : esc(m.type)}${m.hoja ? `<i class="cjt">hoja</i>` : ""}</b>${d ? `<small>${d}</small>` : ""}</span><span>${METHODS[m.m || "efectivo"]}${m.u ? `<small>${esc(m.u)}</small>` : ""}</span><b class="num">${sg ? "−" : "+"} ${money(m.amount)}</b><span>${can("cierre") && !["abono", "devolucion", "anulacion"].includes(m.type) && !isLocked(m.date) ? `<button class="hjdel" data-a="mvdel" data-id="${m.id}" aria-label="Borrar movimiento">✕</button>` : ""}</span></div>`; }).join("")}</div>${moves.length > CJ_MAX ? `<button class="hjl cjmas" data-a="cjtodo">${ui.cjTodo ? "Ver menos" : `Ver los ${moves.length} movimientos`}</button>` : ""}` : `<p class="cjv">Sin gastos, pagos ni ingresos anotados.</p>`}</section></div>
       <div class="cjco"><section class="cjc"><h2>La cuenta del cajón${foco && shifts.length > 1 ? `<small>${esc(foco.un)} · ${hhmm(foco.t0)}</small>` : ""}</h2>${foco ? `${lin.map(([t, a, sg, c]) => `<div class="hjk"><span>${sg < 0 ? "−" : c === "open" ? "" : "+"} ${t}</span><b class="num">${money(a)}</b></div>`).join("")}<div class="hjexp"><span>${foco.pend ? "Debía haber" : "Debe haber"}</span><b class="num">${money(exp)}</b></div>${foco.pend ? `<div class="hjk"><span>Contaron</span><b class="cjt pend">sin contar</b></div>` : foco.t1 ? `<div class="hjk"><span>Contaron</span><b class="num">${money(foco.counted)}</b></div>` : ""}` : `<p class="cjv">Aún no hay caja este día.</p>`}</section>
-      <section class="cjc"><h2>Cajas del día</h2>${shifts.length ? `<div class="cjtb cs"><div class="hd"><span>Cajero</span><span>Debe haber</span><span>Contado</span><span>Diferencia</span></div>${shifts.map((s) => `<div class="tr click" data-a="liq" data-id="${s.id}" tabindex="0" role="button"><span><b>${esc(s.un)}</b><small><span>${hhmm(s.t0)}</span>${s.t1 ? ` <span>a ${hhmm(s.t1)}</span>` : ""}</small></span><span class="num">${money(s.t1 ? s.expected : shiftSummary(s).expected)}</span><span class="num">${cajaContada(s) ? money(s.counted) : "—"}</span><span>${s.pend ? `<i class="cjt pend">sin contar</i>${can("cierre") ? `<button class="hjl" data-a="shcount" data-id="${s.id}">Contar</button>` : ""}` : s.t1 ? cjDif(s.diff) + (s.diff && can("cierre") ? `<button class="hjl" data-a="cjpis" data-id="${s.id}">Pistas</button>` : "") : `<i class="cjt">abierta</i>`}</span></div>`).join("")}</div>` : `<p class="cjv">Nadie abrió caja este día.</p>`}
+      <section class="cjc"><h2>Cajas del día</h2>${shifts.length ? `<div class="cjtb cs"><div class="hd"><span>Cajero</span><span>Debe haber</span><span>Contado</span><span>Diferencia</span></div>${shifts.map((s) => `<div class="tr click" data-a="liq" data-id="${s.id}" tabindex="0" role="button"><span><b>${esc(s.un)}</b><small><span>${hhmm(s.t0)}</span>${s.t1 ? ` <span>a ${hhmm(s.t1)}</span>` : ""}</small></span><span class="num">${money(s.t1 ? s.expected : resu(s).expected)}</span><span class="num">${cajaContada(s) ? money(s.counted) : "—"}</span><span>${s.pend ? `<i class="cjt pend">sin contar</i>${can("cierre") ? `<button class="hjl" data-a="shcount" data-id="${s.id}">Contar</button>` : ""}` : s.t1 ? cjDif(s.diff) + (s.diff && can("cierre") ? `<button class="hjl" data-a="cjpis" data-id="${s.id}">Pistas</button>` : "") : `<i class="cjt">abierta</i>`}</span></div>`).join("")}</div>` : `<p class="cjv">Nadie abrió caja este día.</p>`}
         </section>
       ${can("cierre") ? `<section class="cjc"><h2>Cómo cuadró la semana</h2>${cajaSemana(k)}</section>` : ""}</div></div></section>`;
 };
@@ -4302,15 +4346,15 @@ const hjMonto = (x) => Math.max(0, r2(num(x.a)));
 const hjCajas = (k) => DB.shifts.filter((s) => s.d0 === k || (!s.t1 && k === dkey())).sort((a, b) => a.t0 - b.t0);
 function hjCajaDef(k) { const l = hjCajas(k), mia = curShift(); return (mia && l.includes(mia) ? mia : l.find((s) => !s.t1) || l[l.length - 1] || {}).id || ""; }
 // Solo lo que entra o sale del cajón en efectivo, por tipo (en `shiftSummary` proveedores, gastos… van con todos los medios).
-function cashBy(sh) {
+function cashBy(sh, ventas = shiftSales(sh)) {
   const o = { ventas: 0, abono: 0, ingreso: 0, proveedor: 0, personal: 0, gasto: 0, retiro: 0, devolucion: 0, anulacion: 0 };
-  shiftSales(sh).forEach((s) => paysOf(s).forEach((p) => { if (p.m === "efectivo") o.ventas += p.amt; }));
+  ventas.forEach((s) => paysOf(s).forEach((p) => { if (p.m === "efectivo") o.ventas += p.amt; }));
   DB.moves.forEach((m) => { if (m.shift === sh.id && m.type in o && cashEffect(m)) o[m.type] += m.amount; });
   Object.keys(o).forEach((k) => { o[k] = r2(o[k]); }); return o;
 }
 // Las líneas de «Debe haber», ya con su signo. Suman justo `shiftSummary(sh).expected`.
-function cuentaCaja(sh) {
-  const C = cashBy(sh), L = [["Sencillo inicial", r2(sh.open || 0), 1, "open"], ["Ventas en efectivo", C.ventas, 1, "ventas"]];
+function cuentaCaja(sh, ventas) {
+  const C = cashBy(sh, ventas), L = [["Sencillo inicial", r2(sh.open || 0), 1, "open"], ["Ventas en efectivo", C.ventas, 1, "ventas"]];
   [["abono", "Cobros de deudas", 1], ["ingreso", "Otros ingresos", 1], ["proveedor", "Proveedores", -1], ["personal", "Personal", -1], ["gasto", "Gastos", -1], ["retiro", "Retiros", -1]].forEach(([k, t, s]) => { if (C[k]) L.push([t, C[k], s, k]); });
   if (C.devolucion || C.anulacion) L.push(["Devoluciones y anuladas", r2(C.devolucion + C.anulacion), -1, "devolucion"]);
   return L;
@@ -4368,7 +4412,7 @@ function hjDia(k) {
 // Lo que ya tiene la caja ese día (no cambia mientras se escribe): se recuerda por `DBV`.
 function hjBase() {
   const H = ui.hj, corte = hjCorteT(), key = DBV + "|" + H.k + "|" + H.sh + "|" + corte; if (H._b && H._b.key === key) return H._b;
-  const sh = hjCaja(), { sales, mv, yape } = hjDia(H.k);
+  const sh = hjCaja(), suyas = shiftSales(sh), { sales, mv, yape } = hjDia(H.k);
   // s = del turno, man = de la mañana, mia = de esta caja (en la tarde, desde que abrió), otra = del turno en otra caja; de eso, E = en efectivo e Y = con Yape.
   const cero = () => ({ n: 0, y: 0, s: 0, man: 0, mia: 0, otra: 0, E: { s: 0, man: 0, mia: 0, otra: 0 }, Y: { s: 0, man: 0, mia: 0, otra: 0 } }), ya = { T: cero(), N: cero() };
   const pon = (x, a, ef, yp, q) => {
@@ -4380,7 +4424,7 @@ function hjBase() {
   const pag = (s, f) => r2(paysOf(s).reduce((x, p) => x + (f(p.m) ? p.amt : 0), 0));
   sales.forEach((s) => pon(s, pag(s, (m) => m !== "credito" && m !== "puntos"), pag(s, (m) => m === "efectivo"), pag(s, (m) => m === "yape"), "n"));
   mv.forEach((m) => { if (m.type === "yape") pon(m, m.amount, 0, m.amount, "y"); }); // «Anotar Yapes» también es venta del turno (Codex, 23 dic 2026)
-  return (H._b = { key, sh, lin: cuentaCaja(sh), exp: shiftSummary(sh).expected, yape, ya, sales, sm: DB.sm.filter((x) => x.date === H.k && x.type !== "deuda"), mv });
+  return (H._b = { key, sh, lin: cuentaCaja(sh, suyas), exp: shiftSummary(sh, suyas).expected, yape, ya, sales, sm: DB.sm.filter((x) => x.date === H.k && x.type !== "deuda"), mv });
 }
 // Ventas de un turno: lo escrito, lo que ya tiene la caja y cuánto se va a sumar. Si la caja ya tiene ventas de ese turno hay que
 // decir si la hoja es el total (se suma solo lo que falta) o son ventas aparte (se suma todo): nunca se decide solo. Si hubo ventas
@@ -4439,7 +4483,7 @@ function hjEstado() {
 // `diff` = contado − debe haber; `yd` = Yape del celular − Yape de la caja (o null); `rows` = filas de la hoja (opcional).
 function cajaPistas({ diff, yd, k, sh, rows }) {
   const F = Math.abs(diff), P = []; if (!(F >= 0.05)) return P;
-  const casi = (a) => Math.abs(a - F) <= 0.1, sales = DB.sales.filter((s) => s.date === k && !s.void && (!sh || s.shift === sh.id));
+  const casi = (a) => Math.abs(a - F) <= 0.1, sales = ventasDe(k).filter((s) => !s.void && (!sh || s.shift === sh.id));
   const una = (m) => sales.filter((s) => { const p = paysOf(s); return p.length === 1 && p[0].m === m && Math.abs(s.total - F) < 0.005; });
   if (diff < 0) {
     if (yd != null && yd > 0.05) P.push(casi(yd) ? { s: 1, t: `En Yape hay ${money(yd)} de más: justo lo que falta en el cajón. Lo más probable: ventas con Yape marcadas como Efectivo.` } : { s: 1, t: `En Yape hay ${money(yd)} de más. Ventas con Yape marcadas como Efectivo explican ${yd >= F ? "todo" : "una parte"}.` });
@@ -5259,7 +5303,6 @@ act({
   pspay: (el) => suppMoney("pago", el.dataset.id),
   pspayall: (el) => suppMoney("pago", el.dataset.id, "todo"),
   pvf: (el) => { ui.pf = el.dataset.f; $$(".pvfl button").forEach((b) => { const on = b === el; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); pvFilter(); },
-  psdebt: (el) => suppMoney("deuda", el.dataset.id),
   spm: (el) => { ui.sp.m = el.dataset.m; $$("#spm .mth").forEach((b) => b.classList.toggle("on", b.dataset.m === ui.sp.m)); },
   spall: (el) => { const i = $("#spa"); if (i) { i.value = el.dataset.v; i.focus(); spUpd(); } },
   spok: () => {
@@ -7247,21 +7290,6 @@ function vzNuevo(nombre, precio, kg, costo, stock) {
   if (!ui.pe) return;
   Object.assign(ui.pe.d, { name: nombre, price: String(precio), unit: kg ? "kg" : "u", ...(costo ? { cost: String(costo) } : {}), ...(stock ? { stock: String(stock) } : {}) }); paintPE();
 }
-function vzInfo(p) {
-  const kg = p.unit === "kg", stock = p.stock == null ? "No llevas stock de este producto" : `${fmtQ(p.stock)}${kg ? " kg" : " und."}`;
-  openModal(`<h2>${esc(p.name)}</h2><div class="kv"><span>Precio</span><b class="num">${money(p.price)}${kg ? " /kg" : ""}</b></div>
-    ${(p.pres || []).map((x) => `<div class="kv"><span>${esc(x.name)}</span><b class="num">${money(x.price)}</b></div>`).join("")}
-    <div class="kv"><span>Stock</span><b class="num">${esc(stock)}</b></div>
-    <div class="btns h"><button class="btn" data-a="close" data-enter>Listo</button></div>`);
-}
-function vzVentas() {
-  const t = dayTotals(dkey());
-  openModal(`<h2>Ventas de hoy</h2><div class="kv"><span>Total</span><b class="num">${money(t.total)}</b></div>
-    <div class="kv"><span>Ventas</span><b class="num">${t.n}</b></div><div class="kv"><span>Efectivo</span><b class="num">${money(t.efectivo)}</b></div>
-    <div class="kv"><span>Yape</span><b class="num">${money(t.yapeAll)}</b></div><div class="kv"><span>Plin</span><b class="num">${money(t.plin)}</b></div>
-    <div class="kv"><span>Tarjeta</span><b class="num">${money(t.tarjeta)}</b></div>
-    <div class="btns h"><button class="btn" data-a="close" data-enter>Listo</button></div>`);
-}
 
 /* ---------- oído sin internet (Vosk): se instala una vez y queda en el equipo ---------- */
 let vzModelP = null, vzIdleT = 0, vzBlobs = null;
@@ -7645,7 +7673,7 @@ const returnedQty = (s, i) => r3((s.returns || []).reduce((a, r) => a + r.items.
 const retTotal = (s) => r2((s.returns || []).reduce((a, r) => a + r.amount, 0));
 VIEWS.ventas = function viewSales(v) {
   const [from, to] = rangeKeys(ui.range, ui.from, ui.to);
-  const pend = DB.prev.filter((p) => p.status === "pendiente").length, desp = DB.sales.filter((s) => s.prev && !s.void && !s.disp).length;
+  const pend = DB.prev.filter((p) => p.status === "pendiente").length, desp = porDespachar().length;
   const T = [["ventas", "Comprobantes"], ["prev", `Preventas${pend ? ` (${pend})` : ""}`], ["desp", `Por despachar${desp ? ` (${desp})` : ""}`], ["dev", "Devoluciones y anuladas"]];
   v.innerHTML = `<div class="ph"><h1>Ventas</h1>${can("reportes") ? `<button class="btn sec sm" data-a="vcsv">Exportar CSV</button>` : ""}</div>
     <div class="seg tabs2">${T.map(([k, l]) => `<button class="${ui.vtab === k ? "on" : ""}" data-a="vtab" data-t="${k}">${l}</button>`).join("")}</div>
@@ -7684,12 +7712,12 @@ function paintVList(from, to) {
     return;
   }
   if (ui.vtab === "desp") {
-    const l = DB.sales.filter((s) => s.prev && !s.void && !s.disp).sort((a, b) => a.t - b.t);
+    const l = porDespachar().sort((a, b) => a.t - b.t);
     el.innerHTML = l.length ? `<p class="muted" style="margin-bottom:10px">Pedidos de preventa ya pagados que falta entregar al cliente.</p><div class="list">${l.map((s) => `<div class="it"><span class="dt P">${s.prev}</span><div class="t"><b>Preventa N° ${s.prev} · ${docShort(s)}</b><small>Pagado ${hhmm(s.t)} · ${s.items.map((i) => `${fmtQ(i.qty)} ${esc(i.name)}`).join(", ").slice(0, 120)}</small></div><div class="acts"><button class="btn sm" data-a="dispatch" data-id="${s.id}">Despachado</button></div></div>`).join("")}</div>`
       : `<div class="empty"><h2>Nada por despachar</h2><p>Aquí aparecen las preventas cobradas hasta que las entregues.</p></div>`;
     return;
   }
-  let l = DB.sales.filter((s) => s.date >= from && s.date <= to);
+  let l = ventasEntre(from, to);
   if (ui.vtab === "dev") l = l.filter((s) => s.void || (s.returns || []).length);
   else {
     const q = norm(ui.vq), raw = (ui.vq || "").trim();
@@ -8289,7 +8317,6 @@ function guLista() {
     <section class="gxpanel"><p class="gxlb">¿Prefieres que te ayude una persona?</p><p>Te escribimos por WhatsApp y lo dejamos listo juntos, en 15 minutos.</p><a class="gxb sec" href="${wa}" target="_blank" rel="noopener">Pedir ayuda por WhatsApp</a></section></div>
     <p class="gxnote">Hasta que estrenes, lo que vendas es de práctica y se borra al estrenar.</p>` };
 }
-function guVence() { const s = cloudLoad(); return s.vence ? "Plan mensual · vence el " + dmy(dkey(new Date(s.vence))) : "Plan mensual"; }
 
 /* ---------- paso «Tu tienda»: tipo, nombre con el letrero en vivo, Yape y RUC ---------- */
 function guTienda() {
@@ -8536,7 +8563,7 @@ const catOfItem = (i) => i.cat || (i.quick ? "" : (prod(i.id) || {}).cat) || "Si
 // (vencido, roto), su costo sí es una pérdida y se queda.
 const retCostOf = (s) => r2((s.returns || []).reduce((a, r) => (r.restock ? a + (r.items || []).reduce((b, x) => { const it = s.items[x.i]; return b + (it ? (it.cost || 0) * x.qty : 0); }, 0) : a), 0));
 function repSales(from, to, scope) {
-  const local = DB.sales.filter((s) => s.date >= from && s.date <= to).map((s) => ({ store: DB.biz.store, sid: DB.biz.sid, date: s.date, t: s.t, total: s.total, ret: retTotal(s), retCost: retCostOf(s), pays: paysOf(s), items: s.items.map((i) => ({ name: i.name, qty: i.qty, price: i.price, cost: i.cost || 0, cat: catOfItem(i), id: i.id, unit: i.unit })), user: s.uname || "", doc: s.doc, igv: s.igv || 0, gravada: s.gravada || 0, void: !!s.void, id: s.id }));
+  const local = ventasEntre(from, to).map((s) => ({ store: DB.biz.store, sid: DB.biz.sid, date: s.date, t: s.t, total: s.total, ret: retTotal(s), retCost: retCostOf(s), pays: paysOf(s), items: s.items.map((i) => ({ name: i.name, qty: i.qty, price: i.price, cost: i.cost || 0, cat: catOfItem(i), id: i.id, unit: i.unit })), user: s.uname || "", doc: s.doc, igv: s.igv || 0, gravada: s.gravada || 0, void: !!s.void, id: s.id }));
   if (scope !== "todas") return local;
   const remote = [];
   Object.entries(DB.stores).forEach(([sid, st]) => (st.sales || []).forEach((s) => { if (s.date >= from && s.date <= to) remote.push(Object.assign({ store: st.name, sid }, s)); }));
@@ -8882,6 +8909,28 @@ function keepFocus(id, fn) {
   const el = $("#" + id), pos = el ? el.selectionStart : null; fn();
   const n = $("#" + id); if (n) { n.focus(); try { if (pos != null) n.setSelectionRange(pos, pos); } catch (e) {} }
 }
+// ---------- Lector de códigos: los números se juntan y entran de una vez (1 ene 2027) ----------
+// El lector escribe los 13 números en un instante y, con cada uno, el navegador volvía a dibujar el buscador. El programa de Windows dibuja
+// con el procesador (sin tarjeta de video), así que en la NCR eso era más de la mitad del trabajo de pasar un producto. Ahora, desde el 2.º
+// número, los que llegan con menos de 45 ms entre uno y otro (una persona no escribe tan rápido) se juntan aquí y entran juntos al campo
+// cuando llega el Enter o cualquier otra tecla, o a los 90 ms si no llega nada. El campo queda igual que si se hubieran escrito uno por uno.
+const lec = { s: "", el: null, t: -1e9, k: 0 };
+function lecEntra() {
+  clearTimeout(lec.k); const s = lec.s; let el = lec.el; lec.s = ""; lec.el = null; if (!s || !el) return;
+  const otro = !el.isConnected; if (otro) el = document.getElementById(el.id); // la pantalla se volvió a dibujar mientras el lector escribía: sigue al final
+  if (!el) return;
+  const n = el.value.length, a = otro || el.selectionStart == null ? n : el.selectionStart, b = otro || el.selectionEnd == null ? n : el.selectionEnd;
+  el.setRangeText(s, a, b, "end"); el.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: s }));
+}
+window.addEventListener("keydown", (e) => {
+  const t = e.target, num = e.key.length === 1 && e.key >= "0" && e.key <= "9" && !e.repeat && !e.isComposing && !e.ctrlKey && !e.altKey && !e.metaKey, seguido = e.timeStamp - lec.t < 45;
+  if (num) lec.t = e.timeStamp;
+  if (num && seguido && t && (t.id === "q" || t.id === "pq") && !ui.locked) {
+    if (lec.s && lec.el !== t) lecEntra();
+    e.preventDefault(); lec.el = t; lec.s += e.key; clearTimeout(lec.k); lec.k = setTimeout(lecEntra, 90); return;
+  }
+  if (lec.s && e.key !== "Shift") lecEntra();
+}, true);
 let lqT, qT;
 document.addEventListener("input", (e) => {
   const t = e.target, id = t.id;
@@ -9062,8 +9111,16 @@ function moveSel(d) {
 const setInput = (k) => {
   const h = document.documentElement; if (h.dataset.input === k) return;
   if (h.dataset.input === "kbd") $$("#modal:not([hidden]), .paper.done, .stamp, .help-chat, .help-message, .gate-form > *").forEach((e) => e.classList.add("na"));
-  h.dataset.input = k;
+  h.dataset.input = k; kfPon(k === "kbd" ? document.activeElement : null);
 };
+// `.kf` = el elemento con el cursor mientras se usa el teclado: a ese le sale el anillo verde (CSS «Toda la caja con flechas»).
+let kfEl = null;
+function kfPon(el) {
+  if (el === document.body || el === document.documentElement) el = null; if (el === kfEl) return;
+  if (kfEl) kfEl.classList.remove("kf"); kfEl = el || null; if (kfEl) kfEl.classList.add("kf");
+}
+document.addEventListener("focusin", (e) => { if (document.documentElement.dataset.input === "kbd") kfPon(e.target); }, true);
+document.addEventListener("focusout", () => kfPon(null), true);
 document.addEventListener("pointerdown", () => setInput("ptr"), true);
 document.addEventListener("keydown", (e) => {
   if (e.key.length > 1 || e.ctrlKey || e.altKey) setInput("kbd");

@@ -19,6 +19,28 @@ function keepFocus(id, fn) {
   const el = $("#" + id), pos = el ? el.selectionStart : null; fn();
   const n = $("#" + id); if (n) { n.focus(); try { if (pos != null) n.setSelectionRange(pos, pos); } catch (e) {} }
 }
+// ---------- Lector de códigos: los números se juntan y entran de una vez (1 ene 2027) ----------
+// El lector escribe los 13 números en un instante y, con cada uno, el navegador volvía a dibujar el buscador. El programa de Windows dibuja
+// con el procesador (sin tarjeta de video), así que en la NCR eso era más de la mitad del trabajo de pasar un producto. Ahora, desde el 2.º
+// número, los que llegan con menos de 45 ms entre uno y otro (una persona no escribe tan rápido) se juntan aquí y entran juntos al campo
+// cuando llega el Enter o cualquier otra tecla, o a los 90 ms si no llega nada. El campo queda igual que si se hubieran escrito uno por uno.
+const lec = { s: "", el: null, t: -1e9, k: 0 };
+function lecEntra() {
+  clearTimeout(lec.k); const s = lec.s; let el = lec.el; lec.s = ""; lec.el = null; if (!s || !el) return;
+  const otro = !el.isConnected; if (otro) el = document.getElementById(el.id); // la pantalla se volvió a dibujar mientras el lector escribía: sigue al final
+  if (!el) return;
+  const n = el.value.length, a = otro || el.selectionStart == null ? n : el.selectionStart, b = otro || el.selectionEnd == null ? n : el.selectionEnd;
+  el.setRangeText(s, a, b, "end"); el.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: s }));
+}
+window.addEventListener("keydown", (e) => {
+  const t = e.target, num = e.key.length === 1 && e.key >= "0" && e.key <= "9" && !e.repeat && !e.isComposing && !e.ctrlKey && !e.altKey && !e.metaKey, seguido = e.timeStamp - lec.t < 45;
+  if (num) lec.t = e.timeStamp;
+  if (num && seguido && t && (t.id === "q" || t.id === "pq") && !ui.locked) {
+    if (lec.s && lec.el !== t) lecEntra();
+    e.preventDefault(); lec.el = t; lec.s += e.key; clearTimeout(lec.k); lec.k = setTimeout(lecEntra, 90); return;
+  }
+  if (lec.s && e.key !== "Shift") lecEntra();
+}, true);
 let lqT, qT;
 document.addEventListener("input", (e) => {
   const t = e.target, id = t.id;
@@ -199,8 +221,16 @@ function moveSel(d) {
 const setInput = (k) => {
   const h = document.documentElement; if (h.dataset.input === k) return;
   if (h.dataset.input === "kbd") $$("#modal:not([hidden]), .paper.done, .stamp, .help-chat, .help-message, .gate-form > *").forEach((e) => e.classList.add("na"));
-  h.dataset.input = k;
+  h.dataset.input = k; kfPon(k === "kbd" ? document.activeElement : null);
 };
+// `.kf` = el elemento con el cursor mientras se usa el teclado: a ese le sale el anillo verde (CSS «Toda la caja con flechas»).
+let kfEl = null;
+function kfPon(el) {
+  if (el === document.body || el === document.documentElement) el = null; if (el === kfEl) return;
+  if (kfEl) kfEl.classList.remove("kf"); kfEl = el || null; if (kfEl) kfEl.classList.add("kf");
+}
+document.addEventListener("focusin", (e) => { if (document.documentElement.dataset.input === "kbd") kfPon(e.target); }, true);
+document.addEventListener("focusout", () => kfPon(null), true);
 document.addEventListener("pointerdown", () => setInput("ptr"), true);
 document.addEventListener("keydown", (e) => {
   if (e.key.length > 1 || e.ctrlKey || e.altKey) setInput("kbd");
