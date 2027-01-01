@@ -54,7 +54,6 @@ const fmtPhone = (v) => String(v || "").replace(/\D/g, "").replace(/(\d{3})(?=\d
 const parseAmounts = (s) => String(s).replace(/(\d),(\d{1,2})(?!\d)/g, "$1.$2").split(/[\s;,]+/).map((x) => parseFloat(x)).filter((n) => isFinite(n) && n > 0).map(r2);
 
 const METHODS = { efectivo: "Efectivo", yape: "Yape", plin: "Plin", bcp: "BCP", culqi: "Culqi", tarjeta: "Tarjeta", transferencia: "Transferencia", central: "Caja central", credito: "Crédito", puntos: "Puntos" };
-const FK = { efectivo: "F9", yape: "F10" }; // F2 también cobra en efectivo y F8 con Yape; tarjeta: tecla T en el cobro (3 dic 2026: solo Efectivo F9 y Yape F10)
 const DOCS = { NV: "Nota de venta", B: "Boleta", F: "Factura" };
 const DENOMS = [200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.2, 0.1];
 const paysOf = (s) => (s.pays && s.pays.length ? s.pays : [{ m: s.method || "efectivo", amt: s.total }]);
@@ -424,6 +423,20 @@ const saleById = (id) => { const a = DB.sales; id = +id; const I = saleIdx;
   if (I.a === a && I.m && a.length > I.n && I.n > 0 && a[I.n - 1] === I.last) { for (let i = I.n; i < a.length; i++) if (!I.m.has(a[i].id)) I.m.set(a[i].id, a[i]); I.n = a.length; I.last = a[a.length - 1]; }
   else if (I.a !== a || I.n !== a.length || (a.length && a[a.length - 1] !== I.last)) { const m = new Map(); for (const s of a) if (!m.has(s.id)) m.set(s.id, s); saleIdx = { a, n: a.length, m, last: a[a.length - 1] }; }
   const s = saleIdx.m.get(id); return s && s.id === id ? s : a.find((x) => x.id === id); };
+// Ventas de un día, en el mismo orden de DB.sales (1 ene 2027): Caja, Ventas y Reportes recorrían las 18 000 ventas de toda la historia varias
+// veces para quedarse con las de hoy. El índice solo suma las ventas nuevas (la fecha de una venta nunca cambia) y se rehace si cambia la lista.
+// Devuelve la lista guardada: no se ordena ni se cambia, se usa con filter/map. Si es un solo día, `ventasEntre` sale de ahí.
+let diaIdx = { a: null, n: 0, last: null, m: null, pv: null };
+function ventasIdx() {
+  const a = DB.sales; let I = diaIdx;
+  if (I.a !== a || a.length < I.n || (I.n && a[I.n - 1] !== I.last)) I = diaIdx = { a, n: 0, last: null, m: new Map(), pv: [] };
+  for (; I.n < a.length; I.n++) { const s = a[I.n], l = I.m.get(s.date); if (l) l.push(s); else I.m.set(s.date, [s]); if (s.prev) I.pv.push(s); I.last = s; }
+  return I;
+}
+const ventasDe = (k) => ventasIdx().m.get(k) || [];
+// Preventas ya pagadas que falta entregar.
+const porDespachar = () => ventasIdx().pv.filter((s) => !s.void && !s.disp);
+const ventasEntre = (from, to) => (from === to ? ventasDe(from).slice() : DB.sales.filter((s) => s.date >= from && s.date <= to));
 const nextCode = () => { const used = new Set(DB.products.map((p) => p.code)); let i = 1; while (used.has(String(i))) i++; return String(i); };
 function log(a, d) {
   const u = me();

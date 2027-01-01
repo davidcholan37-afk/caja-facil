@@ -897,21 +897,6 @@ function vzNuevo(nombre, precio, kg, costo, stock) {
   if (!ui.pe) return;
   Object.assign(ui.pe.d, { name: nombre, price: String(precio), unit: kg ? "kg" : "u", ...(costo ? { cost: String(costo) } : {}), ...(stock ? { stock: String(stock) } : {}) }); paintPE();
 }
-function vzInfo(p) {
-  const kg = p.unit === "kg", stock = p.stock == null ? "No llevas stock de este producto" : `${fmtQ(p.stock)}${kg ? " kg" : " und."}`;
-  openModal(`<h2>${esc(p.name)}</h2><div class="kv"><span>Precio</span><b class="num">${money(p.price)}${kg ? " /kg" : ""}</b></div>
-    ${(p.pres || []).map((x) => `<div class="kv"><span>${esc(x.name)}</span><b class="num">${money(x.price)}</b></div>`).join("")}
-    <div class="kv"><span>Stock</span><b class="num">${esc(stock)}</b></div>
-    <div class="btns h"><button class="btn" data-a="close" data-enter>Listo</button></div>`);
-}
-function vzVentas() {
-  const t = dayTotals(dkey());
-  openModal(`<h2>Ventas de hoy</h2><div class="kv"><span>Total</span><b class="num">${money(t.total)}</b></div>
-    <div class="kv"><span>Ventas</span><b class="num">${t.n}</b></div><div class="kv"><span>Efectivo</span><b class="num">${money(t.efectivo)}</b></div>
-    <div class="kv"><span>Yape</span><b class="num">${money(t.yapeAll)}</b></div><div class="kv"><span>Plin</span><b class="num">${money(t.plin)}</b></div>
-    <div class="kv"><span>Tarjeta</span><b class="num">${money(t.tarjeta)}</b></div>
-    <div class="btns h"><button class="btn" data-a="close" data-enter>Listo</button></div>`);
-}
 
 /* ---------- oído sin internet (Vosk): se instala una vez y queda en el equipo ---------- */
 let vzModelP = null, vzIdleT = 0, vzBlobs = null;

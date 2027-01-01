@@ -24,7 +24,10 @@
 
 html,body{margin:0;font-size:16px;line-height:1.4;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
 body{min-height:100dvh}
-body.noscroll{overflow:hidden}
+/* Con una ventana abierta la página de atrás no se desliza. En PC con tema claro nunca se desliza (se mueve #view por dentro), y ponerlo ahí
+   hacía repintar TODA la pantalla al abrir y al cerrar cada ventana (F9, cobrar, MENÚ…): 1 ene 2027. */
+@media (max-width:959px){body.noscroll{overflow:hidden}}
+html[data-theme=dark] body.noscroll{overflow:hidden}
 body:not(.ready) #app{visibility:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation}
@@ -229,11 +232,6 @@ button.sum{font:inherit;cursor:pointer;color:var(--ink)}
 .bars{display:flex;align-items:flex-end;gap:5px;height:130px;padding-top:8px}
 .bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%;font-size:.7rem;min-width:0}
 .bar i{display:block;width:100%;max-width:34px;min-height:2px}
-
-
-.hb{margin-bottom:10px}
-.hbar{height:9px;border-radius:99px;overflow:hidden;margin-top:5px}
-.hbar i{display:block;height:100%;border-radius:99px}
 
 /* ---------- VENDER: buscador y herramientas ---------- */
 .pos{display:block}
@@ -622,17 +620,7 @@ p.pts{margin:-4px 0 10px;font-size:.86rem}
 #trffound{margin-bottom:8px}
 
 /* ---------- caja ---------- */
-.datebar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px;margin-bottom:12px;-webkit-backdrop-filter:blur(6px)}
-.datebar button{width:46px;height:46px;border:0;font-weight:800;font-size:1.2rem}
-.datebar button:disabled{opacity:.35}
-.datebar label{flex:1;text-align:center;position:relative;min-height:46px;display:grid;place-content:center}
-.datebar input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
-.shiftcard{margin-bottom:14px}
 
-.bigcash{text-align:left}
-@media (min-width:560px){.bigcash{text-align:right}}
-.bigcash span{display:block;font-size:.82rem}
-.bigcash b{font-size:2.1rem;}
 .den{display:grid;grid-template-columns:62px 1fr auto;align-items:center;gap:8px;padding:4px 0;}
 .den b{font-size:.9rem}
 .den .step button{width:36px;height:36px}
@@ -1003,7 +991,7 @@ p.pts{margin:-4px 0 10px;font-size:.86rem}
   
   
   .fk kbd{top:6px;left:6px;}
-  @media (hover:hover) and (pointer:fine){}
+  
   
   /* ticket */
   
@@ -1028,13 +1016,13 @@ body.scanmode .chips.cats .chip img{display:none}
 .qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));}
 .qk{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;transition:transform 160ms var(--ease-out,ease-out),border-color 150ms ease}
 
-@media (hover:hover) and (pointer:fine){}
+
 .qk b{line-height:1.2;padding-right:30px}
 
 .qk i{position:absolute;top:8px;right:9px;padding:2px 6px}
 .prow{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:9px 16px;text-align:left;transition:transform 160ms var(--ease-out,ease-out),border-color 150ms ease}
 
-@media (hover:hover) and (pointer:fine){}
+
 
 .prow.out{opacity:.55}
 .prow .pn{flex:1;min-width:0;display:flex;flex-direction:column}
@@ -1220,8 +1208,6 @@ button.sum:hover{box-shadow:inset 0 0 0 1px var(--hl2),var(--sh1)}
 .bar i{background:var(--grad);border-radius:6px 6px 2px 2px}
 .bar.t i{background:var(--ac-ink)}
 .bars.hours .bar i{background:color-mix(in srgb,var(--ac) 55%,var(--s3))}
-.hbar{background:var(--s3)}
-.hbar i{background:var(--grad)}
 .box{background:var(--s1);border:1px solid var(--hl);border-radius:14px}
 .box summary small{color:var(--t3)}
 .menu{gap:6px}
@@ -1229,12 +1215,6 @@ button.sum:hover{box-shadow:inset 0 0 0 1px var(--hl2),var(--sh1)}
 .mi:hover{border-color:var(--hl2)}
 .mi .ic{background:var(--s3);border-radius:10px}
 .mi .ic svg{color:var(--t2)}
-.datebar{background:var(--s1);border:1px solid var(--hl);box-shadow:var(--sh1);border-radius:14px}
-.datebar button{background:var(--s3);color:var(--t1);border-radius:10px}
-.datebar label{font-weight:600}
-.shiftcard.open{box-shadow:inset 3px 0 0 var(--ok),var(--sh1)}
-.bigcash span{color:var(--t2);font-weight:500}
-.bigcash b{font-weight:600;letter-spacing:-.035em}
 .den{border-bottom:1px solid var(--hl)}
 .den b{font-weight:600}
 .verdict{border-radius:14px;font-weight:600}
@@ -1578,8 +1558,8 @@ button.sum:hover{box-shadow:inset 0 0 0 1px var(--hl2),var(--sh1)}
 @media (min-width:1500px){body[data-tab="venta"] .pos{grid-template-columns:460px minmax(0,1fr)}}
 
 /* ---------- movimiento (Emil): rápido, sin rebotes, sin animar lo que viene del teclado ---------- */
-.lockbtn,.themebtn,.tkn,.ib,.cl,.tk,.step button,.ln .rm,.cart-x,.x,.lusers .luser,.keypad button,.ajnav button,.seg>button,.datebar button,.imgc,.link{transition:transform 160ms var(--ease-out),background-color 150ms ease,border-color 150ms ease,color 150ms ease,box-shadow 150ms ease}
-.lockbtn:active,.themebtn:active,.tkn:active,.ib:active,.cl:active,.tk:active,.step button:active,.ln .rm:active,.cart-x:active,.x:active,.luser:active,.ajnav button:active,.seg>button:active,.datebar button:active,.imgc:active,.cb-open:active,.qk:active,.prow:active{transform:scale(.97)}
+.lockbtn,.themebtn,.tkn,.ib,.cl,.tk,.step button,.ln .rm,.cart-x,.x,.lusers .luser,.keypad button,.ajnav button,.seg>button,.imgc,.link{transition:transform 160ms var(--ease-out),background-color 150ms ease,border-color 150ms ease,color 150ms ease,box-shadow 150ms ease}
+.lockbtn:active,.themebtn:active,.tkn:active,.ib:active,.cl:active,.tk:active,.step button:active,.ln .rm:active,.cart-x:active,.x:active,.luser:active,.ajnav button:active,.seg>button:active,.imgc:active,.cb-open:active,.qk:active,.prow:active{transform:scale(.97)}
 .sheet{animation:sheetUp 320ms var(--ease-drawer)}
 @media (min-width:960px){.sheet{animation:sheetIn 200ms var(--ease-out)}}
 @keyframes sheetIn{from{opacity:0;transform:scale(.97)}}
@@ -1617,14 +1597,12 @@ html[data-input=kbd] #modal,html[data-input=kbd] .sheet,html[data-input=kbd] .pa
 .gate-tx b{font-size:clamp(1.9rem,3.6vw,3rem);line-height:1.05;text-shadow:0 2px 24px rgba(0,0,0,.4)}
 .gate-tx span{font-size:1.0625rem;line-height:1.4;color:#E8E8ED}
 .gate-form{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:32px clamp(20px,5vw,72px);max-width:560px;width:100%;margin:0 auto}
-.gate-logo{border-radius:14px;margin-bottom:22px}
 .gate-form h1{font-size:clamp(1.75rem,3vw,2.25rem);font-weight:700;letter-spacing:-.03em;line-height:1.1;margin:0 0 8px}
 .gate-sub{color:var(--ink-2);margin:0 0 28px}
 .gbtn{width:100%;min-height:54px;display:flex;align-items:center;justify-content:center;gap:12px;border:1px solid var(--rule);border-radius:14px;background:#fff;color:#1f1f1f;font:inherit;font-weight:600;font-size:1.0625rem;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.06);transition:transform 160ms var(--ease-out),box-shadow 160ms var(--ease-out),border-color 160ms var(--ease-out)}
 @media (hover:hover){.gbtn:hover{box-shadow:0 6px 18px -8px rgba(0,0,0,.3);border-color:#c9ccd3}}
 .gbtn:active{transform:scale(.97)}
 .gbtn:focus-visible{outline:3px solid var(--ac);outline-offset:3px}
-.gate-note{margin:20px 0 0;color:var(--ink-2);font-size:.9375rem;line-height:1.5;max-width:26rem}
 .gate-legal{margin:18px 0 0;color:var(--ink-2);font-size:.8125rem;line-height:1.5}
 .gate-legal a{color:var(--ink);font-weight:600}
 @media (prefers-reduced-motion:no-preference){
@@ -1716,10 +1694,6 @@ html[data-input="kbd"] .vzo{animation:vzspin 7s linear infinite}
 .vzbar i{display:block;height:100%;background:var(--pri,#1f6f78);transform-origin:left;transform:scaleX(0);transition:transform .2s var(--ease-out)}
 .ajnav button.ajmore{background:transparent;border:1px dashed var(--hl2);color:var(--t3);font-weight:550}
 .ajnav button.ajmore:hover{color:var(--t1);border-color:var(--t3)}
-details.dtl>summary{cursor:pointer;list-style:none;font-weight:650;font-size:1.05rem;display:flex;align-items:center;justify-content:space-between;min-height:32px}
-details.dtl>summary::-webkit-details-marker{display:none}
-details.dtl>summary::after{content:"+";color:var(--t3);font-weight:500;font-size:1.3rem;line-height:1}
-details.dtl[open]>summary::after{content:"–"}
 
 /* Vender más simple: arriba solo búsqueda, Cámara, Voz y «Más»; el cuadro de escanear más bajo */
 .searchbar .tool.xtra{display:none!important}
@@ -1876,7 +1850,7 @@ html[data-input=kbd] .help-message{animation:none}
 /* botón «Pedir ayuda a Luis» dentro del aviso */
 #toast .tbtn{display:block;margin:8px 0 0;padding:7px 13px;border:0;border-radius:999px;background:rgba(255,255,255,.16);color:#64b5ff;font:600 13px/1 var(--hfont);cursor:pointer;pointer-events:auto;transition:transform .15s var(--ease-out)}
 #toast .tbtn:active{transform:scale(.97)}
-@media(prefers-reduced-motion:reduce){}
+
 
 /* ---------- avisos de productos: pedido por proveedor ---------- */
 .lgrp{margin-bottom:16px}
@@ -2019,7 +1993,7 @@ html[data-theme=dark] body.vit .vbig{background:linear-gradient(160deg,#1B2430,#
   html[data-theme=dark] body:is(.vit,.vtk)[data-tab=venta] .cart .tot small,html[data-theme=dark] body:is(.vit,.vtk)[data-tab=venta] .cart .tot .sumx{color:#8C97A6!important}
   html[data-theme=dark] body:is(.vit,.vtk)[data-tab=venta] .cart .bigtot b{color:#fff!important}
 }
-@media (max-width:600px){}
+
 
 /* Vitrina propia: la imagen ocupa todo; sin fila de categorías; editor en Ajustes */
 body.vit #cats{display:none}
@@ -2052,7 +2026,7 @@ body.vit .vimgbox{position:absolute;inset:0}
 /* Vitrina: sin la barra «Funciones» de abajo (ya está en «Más»); la vitrina usa ese espacio */
 body.vit .fkeys{display:none}
 
-@media (max-width:1099px){}
+
 @media (min-width:1100px){body.vit .vq{right:132px}}
 @media (max-width:1099px){body.m-barra:not(#_).vit .vit-home{height:calc(100dvh - 236px - var(--tld,0px))}}
 
@@ -2361,7 +2335,7 @@ html[data-theme=dark] body:not(._) .side,html[data-theme=dark] body:not(._).vit 
 #plist > .it,#vlist > .it,.list > .it{content-visibility:auto;contain-intrinsic-size:auto 66px}
 /* Sin vidrio borroso en lo que siempre está a la vista (etiquetas de cada ficha, menú, fondo de las ventanas, avisos):
    en tarjetas de video débiles cada desenfoque se recalcula al mover o abrir algo. Se ve casi igual con fondos sólidos. */
-.cd,.kgb,.presb,.side,.cb-open,.tabs,#toast,.help-launcher,.keypad button,#modal.modal,.datebar,.chip,.tool,body:is(.vit,.vtk)[data-tab=venta] .cart .lh{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.cd,.kgb,.presb,.side,.cb-open,.tabs,#toast,.help-launcher,.keypad button,#modal.modal,.chip,.tool,body:is(.vit,.vtk)[data-tab=venta] .cart .lh{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .cd,.kgb,.presb{background:rgba(255,255,255,.94)}
 html[data-theme=dark] .cd,html[data-theme=dark] .kgb,html[data-theme=dark] .presb{background:rgba(24,34,29,.94)}
 #modal.modal{background:rgba(17,24,39,.34)}
@@ -2372,7 +2346,7 @@ html:not([data-theme=dark]) .help-launcher{background:rgba(250,250,252,.97)!impo
 body.vit .vslides{background:#fff}
 .vslides .vsl{position:absolute;inset:0;opacity:0;transition:opacity 600ms ease;pointer-events:none}
 .vslides .vsl.on{opacity:1;pointer-events:auto}
-@media (prefers-reduced-motion:reduce){}
+
 
 .vdots{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:6px;padding:5px 8px;border-radius:99px;background:rgba(0,0,0,.28);z-index:2}
 .vdots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.55);transition:transform 200ms var(--ease-out),background-color 200ms ease}
@@ -2473,22 +2447,6 @@ html[data-theme=dark] body:is(.vit,.vtk)[data-tab=venta] .paybox .paymini .pm:di
 body.vit .side .logo{box-shadow:0 10px 20px -12px rgba(139,212,72,.7)}
 
 /* ===== Caja › Ventas del día: total grande, barra por medio de pago y logos ===== */
-.vdia .vdtop{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px}
-.vdia .vdtop h2{margin:0 0 6px}
-.vdia .vdtot{text-align:right}
-.vdia .vdtot b{display:block;font-size:2.3rem;font-weight:750;letter-spacing:-.04em;line-height:1;color:var(--t1);font-variant-numeric:tabular-nums}
-.vdia .vdtot span{display:block;margin-top:4px;color:var(--t3);font-size:13px;font-weight:550}
-.vdia .vdbar{display:flex;gap:3px;height:10px;margin-bottom:12px;border-radius:99px;overflow:hidden;background:var(--s3)}
-.vdia .vdbar i{display:block;min-width:4px}
-.vdia .vdrows{display:grid}
-.vdia .vdr{display:flex;align-items:center;gap:12px;min-height:50px;padding:6px 0;border-top:1px solid var(--hl)}
-.vdia .vdr:first-child{border-top:0}
-.vdia .vdr .vdn{flex:1;min-width:0;font-weight:600;color:var(--t1)}
-.vdia .vdr .vdn small{display:block;color:var(--t3);font-weight:500;font-size:12px}
-.vdia .vdr .vdp{color:var(--t3);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
-.vdia .vdr b{min-width:96px;text-align:right;font-weight:650;color:var(--t1);font-variant-numeric:tabular-nums}
-.vdia .vdr.cero .vdn,.vdia .vdr.cero b{color:var(--t3);font-weight:500}
-.vdia .vdr.cero .pmi{opacity:.55}
 .pmi{flex:none;width:32px;height:32px;border-radius:9px;background:var(--c,#15A048) center/18px no-repeat;box-shadow:inset 0 -2px 0 rgba(0,0,0,.16)}
 .m-efectivo{--c:#15A048;background-color:#15A048}.m-yape{--c:#742284;background-color:#742284}.m-plin{--c:#00B2D6;background-color:#00B2D6}.m-culqi{--c:#FF7A1A;background-color:#FF7A1A}.m-bcp{--c:#012D74;background-color:#012D74}
 .m-tarjeta{--c:#1F3A8A;background-color:#1F3A8A}.m-transferencia{--c:#0F766E;background-color:#0F766E}.m-credito{--c:#B45309;background-color:#B45309}.m-puntos{--c:#CA8A04;background-color:#CA8A04}
@@ -2497,7 +2455,7 @@ body.vit .side .logo{box-shadow:0 10px 20px -12px rgba(139,212,72,.7)}
 .pmi.m-tarjeta{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2.5' y='5' width='19' height='14' rx='2.5'/%3E%3Cpath d='M2.5 10h19M6.5 15h4'/%3E%3C/svg%3E")}.pmi.m-credito{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3.5h10.5a1.5 1.5 0 0 1 1.5 1.5v14.5a1 1 0 0 1-1 1H6a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 6 3.5z'/%3E%3Cpath d='M8.5 8.5h6M8.5 12h6M8.5 15.5h3.5'/%3E%3C/svg%3E")}
 .pmi.m-yape,.pmi.m-plin,.pmi.m-culqi,.pmi.m-bcp{background:#fff center/86% no-repeat;box-shadow:inset 0 0 0 1px var(--hl2)}
 .pmi.m-yape{background-image:url(img/pagos/yape.png);background-size:cover}.pmi.m-plin{background-image:url(img/pagos/plin.png)}.pmi.m-culqi{background-image:url(img/pagos/culqi.png);background-size:84%}.pmi.m-bcp{background-image:url(img/pagos/bcp.png);background-size:cover}
-@media (max-width:520px){.vdia .vdtot b{font-size:1.9rem}.vdia .vdr b{min-width:0}}
+
 
 /* ===== Afiches: estilos (A mano, Súper, Pizarra, Encarte, Verde, Fiestas Patrias, Navidad, Día de la Madre), combo y lista. Marcado: .vs.s-X > .vs-w ===== */
 .vs{position:absolute;inset:0;container-type:size;overflow:hidden;text-align:left}
@@ -3242,7 +3200,7 @@ html[data-theme=dark] .pvb.abo{background:rgba(80,200,120,.14);color:#8FE3AE;box
   .pvtools{flex-direction:column}.pvfl button{flex:1}
   .pvacts{padding-left:0}.pvacts .pvb{flex:1;padding:0 8px}
 }
-@media (prefers-reduced-motion:reduce){}
+
 
 /* ===== Proveedores: detalle «lista simple» (opción 2 elegida por David, 26 oct 2026; reemplaza a la «conversación»): cuánto le debes + botones arriba, movimientos abajo ===== */
 .pvback{display:inline-flex;align-items:center;min-height:40px;margin-bottom:4px;font-size:15px;font-weight:700}
@@ -3281,12 +3239,14 @@ html.lite .pvmv.nuevo,html[data-input=kbd] .pvmv.nuevo{animation:none}
   .pvlist{padding:2px 12px 6px!important;margin-bottom:calc(var(--tabs,64px) + 24px)!important}
   .pvmv{gap:8px}.pvmt b{font-size:15.5px}.pvmt small{font-size:13px}.pvma{font-size:17px}
 }
-@media (prefers-reduced-motion:reduce){}
+
 
 /* ===== Toda la caja con flechas (26 oct 2026): borde verde bien visible en lo marcado con el teclado ===== */
-html[data-input=kbd] :is(button,a,summary,select,[data-a],[tabindex]):focus-visible{outline:3px solid #15A048!important;outline-offset:2px!important;box-shadow:0 0 0 6px rgba(21,160,72,.22)!important}
-html[data-input=kbd] :is(input,textarea):focus-visible{outline:3px solid #15A048!important;outline-offset:1px!important}
-html[data-input=kbd] aside.side :is(button,a):focus-visible{outline-color:#B9F5CF!important;box-shadow:0 0 0 6px rgba(185,245,207,.25)!important}
+/* 1 ene 2027: `.kf` = el elemento con el cursor mientras se usa el teclado (lo pone `setInput` en 99-events). Antes decía html[data-input=kbd] …
+   y cada vez que se pasaba del lector al dedo el navegador volvía a calcular TODOS los botones y campos de la pantalla. */
+html .kf:is(button,a,summary,select,[data-a],[tabindex]):focus-visible{outline:3px solid #15A048!important;outline-offset:2px!important;box-shadow:0 0 0 6px rgba(21,160,72,.22)!important}
+html .kf:is(input,textarea):focus-visible{outline:3px solid #15A048!important;outline-offset:1px!important}
+html aside.side .kf:is(button,a):focus-visible{outline-color:#B9F5CF!important;box-shadow:0 0 0 6px rgba(185,245,207,.25)!important}
 html[data-input=kbd] .pvq input:focus-visible{outline:0!important}
 
 /* ===== Contar la caja: la ventana de siempre, más compacta, con «Contaste» y «Ver lo que contaste» (26 oct 2026) ===== */
@@ -3308,8 +3268,7 @@ html[data-input=kbd] .pvq input:focus-visible{outline:0!important}
 .arqico{display:inline-grid;place-items:center;width:56px;height:56px;border-radius:50%;font-size:28px;font-weight:900}
 .arqico.ok{background:#DDF5E6;color:#0E7A36}.arqico.short{background:#FDE2DF;color:#9B1C12}.arqico.over{background:#FFF0D6;color:#B45309}
 .arqprn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:8px;min-height:40px}
-.cjacts3 .btn{min-height:48px}
-@media (prefers-reduced-motion:reduce){}
+
 .arqfin+.btns{flex-wrap:wrap}.arqfin+.btns .btn[data-a=close]{flex-basis:100%}
 .remh{margin:10px 2px 6px;font-size:14.5px;font-weight:800}
 
@@ -3376,7 +3335,7 @@ html[data-theme=dark] .llres.debe{background:rgba(255,170,80,.14);color:#FFC27A}
 .lltot{font-size:14px}.lltot b{font-size:17px}
 .llsheet .btns.h{margin-top:10px;gap:8px}.llsheet .btns.h .btn{min-height:40px;font-size:15px}
 @media (max-width:420px){.llrow{grid-template-columns:1fr;gap:4px}.lllab{padding-top:0}}
-@media (prefers-reduced-motion:reduce){}
+
 
 /* ===== Cerrar caja del día a distancia (66-remoto, pedido de David, 26 oct 2026) ===== */
 .sheet.rcsheet{max-width:440px}
@@ -3482,7 +3441,7 @@ html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .pin.blanco{background:
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .paper{border:0!important;box-shadow:0 0 0 1px #E4E6EA!important}
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .lines .lh{position:sticky!important;top:0;z-index:2;}
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .nm{display:flex!important;align-items:center!important;gap:10px!important;min-width:0}
-html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .nm > .lim{display:none!important}
+
 
 
 
@@ -3549,13 +3508,7 @@ html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .paybox .paymini .pm:no
 /* lo último que pasaste: con la cantidad */
 html:not([data-theme=dark]) body.vtk.vtk:not(.vit)[data-tab=venta] #grid .lastp{grid-template-areas:"p s t" "p n t" "p q t"!important}
 html:not([data-theme=dark]) body.vtk.vtk:not(.vit)[data-tab=venta] #grid .lastp .ln2{display:block!important;grid-area:q;color:#7A838D!important;font:550 13.5px var(--f)!important}
-@media (min-width:960px) and (max-width:1099px){
-  
-  
-  
-  
-  
-}
+
 
 @media (min-width:960px) and (max-width:1099px){html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .amt{align-self:center!important}html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .pu{display:block!important}}
 
@@ -3584,13 +3537,13 @@ html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .paybox .paymini .pm.ya
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .paybox .paymini .pm.yape::before{order:0}
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .paybox .paymini .pm:is(.efectivo,.yape)::after{content:"F9"!important;display:inline-grid!important;place-items:center;order:2;margin-left:auto;padding:3px 8px;border-radius:8px;font:750 12.5px/1.3 var(--f);position:static!important}
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .paybox .paymini .pm.yape::after{content:"F10"!important}
-@media (min-width:960px) and (max-width:1099px){}
+
 
 /* ===== Ticket más pulido: foto del producto cuando la tiene (si no, su cuadrito de color), hora en la cabecera,
    línea punteada de boleta antes de los totales, «+ Descuento» como botón y X redonda ===== */
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .rtop{display:none!important}
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .rmeta .tkn::after{content:"";}
-html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .nm .lim:not(.noimg){display:block!important;flex:none;width:40px!important;height:40px!important;border-radius:11px!important;object-fit:cover;background:#F2F3F5;box-shadow:inset 0 0 0 1px rgba(17,20,24,.06)}
+html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .nm .lim:not(.noimg){flex:none;width:40px!important;height:40px!important;border-radius:11px!important;object-fit:cover;background:#F2F3F5;box-shadow:inset 0 0 0 1px rgba(17,20,24,.06)}
 
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .nm .lim.noimg{display:none!important}
 @media (min-width:960px){html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .nm .pin{top:7px;width:40px;height:40px}html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .nm .lim{position:relative;top:7px}}
@@ -3617,12 +3570,8 @@ html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln.sel .pu{color
 
 /* ===== Ticket solo con nombres: sin foto ni cuadrito, más espacio ===== */
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .nm .lim,html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .nm .lim:not(.noimg),html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .nm .pin,html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .nm.conimg:not(._) .pin{display:none!important}
-@media (min-width:960px){
-  
-  
-  
-}
-@media (min-width:960px) and (max-width:1099px){}
+
+
 
 /* ===== Ticket: números de línea en circulito, separadores punteados de boleta, cifras alineadas, cantidad con «×»,
    y al pie cuántas líneas lleva ===== */
@@ -3637,7 +3586,7 @@ html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .qc .qv{displ
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .qc .qv::after{font-weight:600}
 
 
-@media (min-width:960px){}
+
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .lines.hay::after{white-space:pre}
 
 /* Variante A «Boleta de papel» */
@@ -3665,20 +3614,15 @@ html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .qc .qv::afte
 
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln.sel .nm b{color:#0F4D32!important}
 
-@media (min-width:960px){}
-@media (min-width:960px) and (max-width:1099px){
-  
-  
-  
-  
-}
+
+
 
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot .sumx b{font-size:15px!important;color:#111418!important}
 
 
 
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .bigtot b{white-space:nowrap!important;flex:none}
-@media (min-width:960px) and (max-width:1099px){}
+
 
 /* Más espacio para los productos: cabecera en una sola fila, totales más bajos, botones de pago más bajos */
 @media (min-width:960px){
@@ -3781,7 +3725,7 @@ html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot .sumx{displa
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot .trow{justify-content:flex-start!important}
 /* boleta: nombres de productos con Geist en minúsculas y mayúsculas (opción 1 elegida por David, 3 dic 2026); los precios siguen con letra de impresora */
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .nm b{font-family:"Geist",var(--f)!important;text-transform:none!important;font-weight:800!important;font-size:18px!important;letter-spacing:-.01em!important}
-@media (min-width:960px) and (max-width:1099px){}
+
 
 /* ===== Ticket «boleta» pulido (David, 4 dic 2026: «mejora el diseño del ticket y lo de abajo») ===== */
 /* líneas: cantidad en una fichita cuadrada, sin «×» suelto ni número flotando */
@@ -3807,7 +3751,7 @@ html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .lines.hay::after
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot::before{border-top:1.5px dashed #DED8C8!important}
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot .trow{z-index:2;min-height:0!important}
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .tot .link[data-a=showdisc]{border-radius:99px!important;font:650 12.5px var(--f)!important}
-@media (hover:hover) and (pointer:fine){}
+
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .bigtot{margin:0!important;}
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .bigtot > span{align-self:stretch;}
 
@@ -3818,8 +3762,8 @@ html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .paybox .paymini .pm:is
 
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .paybox .paymini .pm:is(.efectivo,.yape)::after{background:rgba(255,255,255,.95)!important;color:#14171A!important;font-weight:800!important}
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .paybox .paymini .pm:not(:disabled):active{transform:translateY(1px) scale(.98)}
-@media (min-width:960px) and (max-width:1099px){}
-@media (max-width:959px){}
+
+
 @media (max-width:959px){html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .bigtot > span small{white-space:normal!important;overflow:visible!important}}
 
 /* ===== Ticket «Clover» (opción 2 elegida por David, 4 dic 2026; va encima del «boleta» pulido):  cada producto en su tarjeta, cantidad en círculo verde, total en tarjeta verde con el monto en grande */
@@ -3887,7 +3831,7 @@ html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln.sel .qc .qv{w
 
 
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln .rm{border-radius:50%!important;}
-@media (hover:hover) and (pointer:fine){}
+
 /* la elegida: fondo verde muy suave, raya verde a la izquierda y píldora */
 
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .cart .ln.sel::before{content:"";position:absolute;left:0;border-radius:0 4px 4px 0;}
@@ -3910,14 +3854,7 @@ html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .paybox{right:8px!impor
 html:not([data-theme=dark]) body.vtk.vtk[data-tab=venta] .paybox .paymini .pm:is(.efectivo,.yape){flex-wrap:nowrap!important}
 
 }
-@media (min-width:960px) and (max-width:1099px){
 
-
-
-
-
-
-}
 
 /* ===== Vitrina «Lista de precios» (opción D elegida por David, 4 dic 2026; solo tema claro, ≥960 px) =====
    Sin buscar: 6 fotos en un marco verde. Al buscar: una sola lista con letras grandes, precio en etiqueta,
@@ -3978,8 +3915,6 @@ body[data-tab=ventas] .seg.tabs2 button.on{color:var(--t1)!important;border-bott
 .vfil[open] summary{box-shadow:inset 0 0 0 1.5px var(--ac,#1D8A4E)}
 .vfilin{position:absolute;right:0;top:52px;z-index:5;display:grid;gap:8px;width:260px;padding:10px;border-radius:14px;background:var(--s1);box-shadow:0 0 0 1px var(--hl),0 16px 30px -14px rgba(15,42,29,.35)}
 .vfilin .inp{font-size:14.5px!important}
-.vsum{display:flex;align-items:baseline;gap:8px;max-width:860px;margin:2px 0 6px;color:var(--t2);font:550 15px var(--f)}
-.vsum b{color:var(--t1);font:800 26px var(--f);letter-spacing:-.02em}
 .vtab{max-width:860px}
 .vday{display:flex;align-items:baseline;justify-content:space-between;gap:10px;color:var(--t2);font:600 13px var(--f)}
 .vday > b span{font-weight:550}
@@ -3997,7 +3932,7 @@ body[data-tab=ventas] .seg.tabs2 button.on{color:var(--t1)!important;border-bott
 .vamt{font:750 17px var(--f);letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .vx{font:650 11.5px var(--f);font-style:normal;color:#C62828}.vx.cr{color:#9A4A06}.vx.dv{color:#9A6A06}
 .vrow.isvoid .vamt{color:var(--t3);text-decoration:line-through}.vrow.isvoid .vcli b{color:var(--t3)}.vrow.isvoid .pmi{opacity:.45}
-@media (max-width:700px){.vfil summary{height:44px;padding:0 12px}.vsum b{font-size:22px}.vrow{padding:10px 12px;gap:12px}}
+@media (max-width:700px){.vfil summary{height:44px;padding:0 12px}.vrow{padding:10px 12px;gap:12px}}
 
 /* Ventas: solo la lista, más bonita (David: «no pongas nada de vendiste, solo las ventas») */
 .vday{padding:18px 4px 8px!important}
@@ -4040,7 +3975,7 @@ html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .rhead .racts
 
 html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln:not(.sel)::after{content:"";position:absolute;left:62px;right:6px;bottom:0;border-bottom:1.5px dotted #D5DFD9}
 
-@media (hover:hover) and (pointer:fine){}
+
 html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln:not(.sel) .qc .qv{width:auto!important;padding:0 8px!important;font:800 16px var(--f)!important}
 
 html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .ln .pu{font:550 13px var(--f)!important;}
@@ -4131,21 +4066,13 @@ html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot > spa
 html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot > span small{border-radius:10px!important;}
 html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .tot .trow{bottom:20px!important}
 }
-@media (min-width:960px) and (max-width:1099px){
 
-
-
-
-
-}
 @media (min-width:960px){
 html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot > span{min-width:0!important}
 html:not([data-theme=dark]) body.vtk.vtk.vtk[data-tab=venta] .cart .bigtot > span small{max-width:100%!important;overflow:visible!important;text-overflow:clip!important}
 }
-@media (min-width:960px) and (max-width:1099px){
 
-}
-@media (min-width:1100px){}
+
 /* ===== «Supermercado»: visor tipo pantalla de caja (fondo oscuro, números de caja), columnas con títulos, filas alternadas ===== */
 @media (min-width:960px){
 /* visor */
@@ -4514,7 +4441,7 @@ html body #modal .sheet.paym.paym:has(.paybody) #payok{min-height:76px!important
 #topbar .tb-r{display:flex;align-items:center;justify-content:flex-end;gap:14px}
 #topbar .tb-logo{display:none!important;place-items:center;width:28px;height:28px;border-radius:8px;font:850 12px var(--f)}
 #topbar .tb-name{font:800 15px "Archivo",var(--f);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#topbar .tb-chip,#topbar .tb-user,#topbar .tb-net{display:inline-flex;align-items:center;gap:7px;font:600 13px var(--f);white-space:nowrap}
+#topbar .tb-user,#topbar .tb-net{display:inline-flex;align-items:center;gap:7px;font:600 13px var(--f);white-space:nowrap}
 #topbar .tb-dot{width:8px;height:8px;border-radius:50%;background:#3DDC84}
 #topbar .tb-av{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;font:750 11px var(--f)}
 #topbar .tb-date{font:550 13px var(--f);white-space:nowrap}
@@ -4527,14 +4454,12 @@ html body #modal .sheet.paym.paym:has(.paybody) #payok{min-height:76px!important
 @media (min-width:960px){
 #topbar{background:linear-gradient(180deg,#123A28,#0B2A1C);color:#E4F1E9;box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 2px 8px rgba(0,0,0,.25)}
 #topbar .tb-logo{background:#8BD448;color:#0B2A1C}
-#topbar .tb-chip{padding:5px 12px;border-radius:99px;background:rgba(139,212,72,.14);color:#CFF0B0}
 #topbar .tb-user{color:#BFD8C9}#topbar .tb-av{background:#2E6B4C;color:#fff}
 #topbar .tb-net{color:#9FCFB3}#topbar .tb-date{color:#9FB8A9}
 #topbar .tb-time{color:#fff;padding:3px 10px;border-radius:8px;background:rgba(0,0,0,.28);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
 }
 @media (max-width:959px){#topbar{display:none}}
 @media (min-width:960px){
-#topbar .tb-chip.off{background:rgba(255,255,255,.08);color:#BFD0C6}#topbar .tb-chip.off .tb-dot{background:#9AA9A0}
 #topbar .tb-net.off{color:#FFB4A8}#topbar .tb-net.off .tb-dot{background:#FF6B57}
 html.rem #topbar .tb-c{visibility:hidden}
 }
@@ -4547,7 +4472,7 @@ html.rem #topbar .tb-c{visibility:hidden}
    Solo tema claro y ≥960 px; con el menú oculto (html.side-off) no cambia nada. ===== */
 @media (min-width:960px){
   
-  html:not([data-theme=dark]) body[data-tab],html:not([data-theme=dark]) body[data-tab] #app,html:not([data-theme=dark]) body[data-tab] #app #view{background:#F2F3F5!important}
+  html:not([data-theme=dark]) body[data-tab],html:not([data-theme=dark]) body[data-tab] #app #view{background:#F2F3F5!important}
   html:not([data-theme=dark]) body[data-tab] #app > aside.side{border:0!important;padding:10px 6px!important;gap:6px!important}
   html:not([data-theme=dark]) body[data-tab] #app > aside.side .bt{display:none!important}
   html:not([data-theme=dark]) body[data-tab] #app > aside.side .brand .logo{background:#111418!important;color:#fff!important}
@@ -4621,10 +4546,7 @@ html.rem #topbar .tb-c{visibility:hidden}
 
 html:not([data-theme=dark]) body.vtk.vit.vtk[data-tab=venta] section.left.convit:not(#_) .vmos i:nth-child(n+7){display:block}
 }
-@media (min-width:960px) and (max-width:1099px){
 
-
-}
 
 /* ===== Vitrina «una foto grande, todas juntas» (David, 5 dic 2026: no le gustaron las líneas verdes; eligió «una foto grande pero juntas») =====
    Sin marco ni líneas: la primera foto del día ocupa 2×2 y las demás van pegadas alrededor (9 fotos; en la NCR 7: la grande arriba a todo el ancho).
@@ -4661,10 +4583,7 @@ html body[data-tienda]::before{content:attr(data-tienda)!important;position:fixe
  
  box-shadow:none!important;-webkit-mask-image:none!important;mask-image:none!important;filter:none!important}
 }
-@media (min-width:960px) and (max-width:1099px){
 
-
-}
 /* Sin focos y del verde del sistema (David: «no pongas focos, cámbiala por un verde como el sistema y que combine con la línea de abajo»): verde #2F8A59 como Efectivo y la línea elegida; dibujitos de la franja del mismo verde. */
 
 
@@ -4704,8 +4623,6 @@ html body #topbar{display:grid!important;grid-template-columns:1fr auto 1fr;alig
 
 html body #topbar .tb-logo{display:block!important;border-radius:50%;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2740%27%20height%3D%2740%27%20viewBox%3D%270%200%2040%2040%27%3E%3Cdefs%3E%3CradialGradient%20id%3D%27g%27%20cx%3D%27.38%27%20cy%3D%27.3%27%20r%3D%27.8%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23FFF3A6%27/%3E%3Cstop%20offset%3D%27.55%27%20stop-color%3D%27%23FFD43B%27/%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23F0B400%27/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle%20cx%3D%2720%27%20cy%3D%2720%27%20r%3D%2718.5%27%20fill%3D%27url%28%23g%29%27%20stroke%3D%27%23fff%27%20stroke-width%3D%272.4%27/%3E%3Cpath%20d%3D%27M10.5%2016.5h19l-2.1%2010.6a2.4%202.4%200%200%201-2.4%201.9h-10a2.4%202.4%200%200%201-2.4-1.9z%27%20fill%3D%27%231F6E46%27/%3E%3Cpath%20d%3D%27M14.5%2016.5l3.4-6M25.5%2016.5l-3.4-6%27%20stroke%3D%27%231F6E46%27%20stroke-width%3D%272.3%27%20stroke-linecap%3D%27round%27%20fill%3D%27none%27/%3E%3Cpath%20d%3D%27M16.3%2020.5v5M20%2020.5v5M23.7%2020.5v5%27%20stroke%3D%27%23FFD43B%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27/%3E%3Cpath%20d%3D%27M25.5%208.6q5-1.6%207%202.8q-5%201.6-7-2.8z%27%20fill%3D%27%235BC236%27/%3E%3C/svg%3E") center/24px 24px no-repeat!important}
 html body #topbar .tb-name{font:900 17px/1 "Archivo",var(--f)!important;font-stretch:88%;text-transform:none!important;color:#fff;}
-html body #topbar .tb-chip{padding:3px 10px 3px 8px!important;border-radius:99px!important;font:650 12.5px var(--f)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
-html body #topbar .tb-chip .tb-dot{width:7px;height:7px;}
 
 html body #topbar .tb-user{font:600 12.5px var(--f)!important;gap:6px}
 html body #topbar .tb-av{width:20px!important;height:20px!important;background:#fff!important;color:#1F6E46!important;font:800 10.5px var(--f)!important}
@@ -4722,12 +4639,7 @@ html.rem body #topbar .tb-c{visibility:hidden}
 /* ===== Franja de arriba «verde oscuro y dorado» (David, 5 dic 2026: no le gustaban el verde claro y el amarillo; de 4 opciones
    (en `franja/` del scratchpad) eligió la A «pero el dorado un poco más fuerte»): verde oscuro del total y línea dorada de 3 px. ===== */
 @media (min-width:960px){
-
-html body #topbar .tb-chip{background:rgba(255,255,255,.12)!important;color:#EAF4EE!important}
 html body #topbar .tb-user,html body #topbar .tb-net,html body #topbar .tb-date{color:#DCEBE2!important}
-
-html body #topbar .tb-chip .tb-dot{background:#7EE0A8!important;box-shadow:0 0 0 2px rgba(126,224,168,.22)!important}
-html body #topbar .tb-chip.off .tb-dot{background:#FFD75A!important;box-shadow:0 0 0 2px rgba(255,215,90,.25)!important}
 }
 
 /* ===== Franja de arriba «como caja de supermercado» (David, 5 dic 2026): bloques con etiqueta dorada chiquita arriba y el dato
@@ -4787,7 +4699,7 @@ html body #topbar .tb-ap{margin-left:5px;font:750 10px/1 var(--f);text-shadow:no
 }
 @keyframes tbcol{50%{opacity:.25}}
 html.lite body #topbar .tb-col{animation:none}
-@media (prefers-reduced-motion:reduce){}
+
 /* NCR (960–1099 px): sin las líneas doradas ni «Red», bloques más juntos, la franja un poco más baja */
 @media (min-width:960px) and (max-width:1099px){
 html body{--tld:42px!important}
@@ -5487,10 +5399,7 @@ html:not([data-theme=dark]) body #view#view#view#view#view#view .cart .paybox .p
   .s-gran .vs-pr::before{width:53cqmin;height:53cqmin}
 }
 /* en Vender los afiches llenan toda la vitrina (antes quedaban franjas arriba y abajo de cuando el buscador flotaba encima) */
-@media (min-width:960px){
-  
-  
-}
+
 
 /* ===== Pantalla de venta «Oracle Xstore» (David, 7 dic 2026: «mejórala más, hazlo ver más caja de supermercado de EE. UU. y
    Europa»; de 3 opciones (A Oracle Xstore, B NCR de EE. UU. con líneas «2 @ S/ 3.00», C GK/Diebold alemán con letra de ticket;
@@ -5612,14 +5521,7 @@ html.payin:not([data-theme=dark]) body #modal#modal#modal .sheet.paym:has(.paybo
 html.payin:not([data-theme=dark]) body #modal#modal#modal .sheet.paym:has(.paybody):not(.spl) .payfoot .link[data-a=split]{background:#fff!important;color:#134A9A!important;box-shadow:inset 0 0 0 1px #C3D0E2!important;border:0!important}
 html.payin:not([data-theme=dark]) body #modal#modal#modal .sheet.paym:has(.paybody):not(.spl) .payfoot .link[data-a=split] .kbd{border-radius:2px!important;color:#3A424B!important;border-color:#C3D0E2!important;background:#F1F3F5!important}
 }
-@media (min-width:1100px){
 
-
-
-
-
-
-}
 
 /* ===== Pago a proveedor «Salida de caja» (Oracle Xstore «Paid Out») =====
    David, 8 dic 2026: «hazlo ver más como caja de supermercado de EE. UU., Europa, España, Suecia»; de 3 opciones
@@ -5791,22 +5693,9 @@ html:not([data-theme=dark]) body:is([data-tab=prod],[data-tab=cli],[data-tab=pro
 html:not([data-theme=dark]) body:is([data-tab=prod],[data-tab=cli],[data-tab=prov],[data-tab=pers],[data-tab=caja]) main#view#view#view#view .pvvac{padding:18px 16px!important}
 /* Cuadros de información (Caja y demás): cabecera gris con el título */
 html:not([data-theme=dark]) body:is([data-tab=prod],[data-tab=cli],[data-tab=prov],[data-tab=pers],[data-tab=caja]) main#view#view#view#view .card:not(.pvrow):not(.pvtop):not(.pvs):not(.pvlist){padding:0 14px 14px!important;border:0!important;border-radius:4px!important;background:#fff!important;box-shadow:inset 0 0 0 1px #C3D0E2!important;overflow:hidden}
-html:not([data-theme=dark]) body:is([data-tab=prod],[data-tab=cli],[data-tab=prov],[data-tab=pers],[data-tab=caja]) main#view#view#view#view .card > h2,html:not([data-theme=dark]) body:is([data-tab=prod],[data-tab=cli],[data-tab=prov],[data-tab=pers],[data-tab=caja]) main#view#view#view#view .card:not(.shiftcard) > .row.sp:first-child,html:not([data-theme=dark]) body:is([data-tab=prod],[data-tab=cli],[data-tab=prov],[data-tab=pers],[data-tab=caja]) main#view#view#view#view .card .vdtop,html:not([data-theme=dark]) body:is([data-tab=prod],[data-tab=cli],[data-tab=prov],[data-tab=pers],[data-tab=caja]) main#view#view#view#view details.card > summary{margin:0 -14px 12px!important;padding:9px 14px!important;background:#F1F3F5;box-shadow:inset 0 -1px 0 #D5DFEC;font:800 12px var(--f)!important;letter-spacing:.07em;text-transform:uppercase;color:#3A424B!important}
-html:not([data-theme=dark]) body:is([data-tab=prod],[data-tab=cli],[data-tab=prov],[data-tab=pers],[data-tab=caja]) main#view#view#view#view .card:not(.shiftcard) > .row.sp:first-child h2,html:not([data-theme=dark]) body:is([data-tab=prod],[data-tab=cli],[data-tab=prov],[data-tab=pers],[data-tab=caja]) main#view#view#view#view .card .vdtop h2{font:800 12px var(--f)!important;letter-spacing:.07em;text-transform:uppercase;color:#3A424B!important;margin:0!important}
-html:not([data-theme=dark]) body:is([data-tab=prod],[data-tab=cli],[data-tab=prov],[data-tab=pers],[data-tab=caja]) main#view#view#view#view .card .vdtot b{font:700 22px Archivo,var(--f)!important;text-transform:none;letter-spacing:0!important;color:#0A1B33!important}
-html:not([data-theme=dark]) body:is([data-tab=prod],[data-tab=cli],[data-tab=prov],[data-tab=pers],[data-tab=caja]) main#view#view#view#view .card .vdtot span{text-transform:none;letter-spacing:0;font-weight:600}
-html:not([data-theme=dark]) body:is([data-tab=prod],[data-tab=cli],[data-tab=prov],[data-tab=pers],[data-tab=caja]) main#view#view#view#view .vdr b,html:not([data-theme=dark]) body:is([data-tab=prod],[data-tab=cli],[data-tab=prov],[data-tab=pers],[data-tab=caja]) main#view#view#view#view .kv .num{font-family:Archivo,var(--f)!important;letter-spacing:0!important}
-html:not([data-theme=dark]) body:is([data-tab=prod],[data-tab=cli],[data-tab=prov],[data-tab=pers],[data-tab=caja]) main#view#view#view#view .card.shiftcard{padding:14px 16px!important;box-shadow:inset 0 0 0 1px #C3D0E2,inset 5px 0 0 #2E7D3F!important}
-html:not([data-theme=dark]) body:is([data-tab=prod],[data-tab=cli],[data-tab=prov],[data-tab=pers],[data-tab=caja]) main#view#view#view#view .card.shiftcard:not(.open){box-shadow:inset 0 0 0 1px #C3D0E2,inset 5px 0 0 #AFC0D8!important}
-html:not([data-theme=dark]) body:is([data-tab=prod],[data-tab=cli],[data-tab=prov],[data-tab=pers],[data-tab=caja]) main#view#view#view#view .shiftcard h2{margin:0 0 2px!important;padding:0!important;background:none!important;box-shadow:none!important;font:800 18px var(--f)!important;letter-spacing:0!important;text-transform:none!important;color:#0A1B33!important}
-html:not([data-theme=dark]) body:is([data-tab=prod],[data-tab=cli],[data-tab=prov],[data-tab=pers],[data-tab=caja]) main#view#view#view#view .bigcash{padding:10px 16px;border-radius:4px;background:#0B2F5E}
-html:not([data-theme=dark]) body:is([data-tab=prod],[data-tab=cli],[data-tab=prov],[data-tab=pers],[data-tab=caja]) main#view#view#view#view .bigcash span{font:800 11px var(--f)!important;letter-spacing:.07em;text-transform:uppercase;color:#9FB9DA!important}
-html:not([data-theme=dark]) body:is([data-tab=prod],[data-tab=cli],[data-tab=prov],[data-tab=pers],[data-tab=caja]) main#view#view#view#view .bigcash b{font:700 34px Archivo,var(--f)!important;letter-spacing:0!important;color:#fff!important}
-html:not([data-theme=dark]) body:is([data-tab=prod],[data-tab=cli],[data-tab=prov],[data-tab=pers],[data-tab=caja]) main#view#view#view#view .cjacts3 .btn{height:46px;min-height:46px!important}
-html:not([data-theme=dark]) body:is([data-tab=prod],[data-tab=cli],[data-tab=prov],[data-tab=pers],[data-tab=caja]) main#view#view#view#view .datebar{height:44px;margin-bottom:12px!important;border:0!important;border-radius:4px!important;background:#fff!important;box-shadow:inset 0 0 0 1px #C3D0E2!important}
-html:not([data-theme=dark]) body:is([data-tab=prod],[data-tab=cli],[data-tab=prov],[data-tab=pers],[data-tab=caja]) main#view#view#view#view .datebar button{border-radius:3px!important;background:#E3EBF6!important;box-shadow:none!important}
-html:not([data-theme=dark]) body:is([data-tab=prod],[data-tab=cli],[data-tab=prov],[data-tab=pers],[data-tab=caja]) main#view#view#view#view .datebar span{font:800 13px var(--f)!important;letter-spacing:.07em;text-transform:uppercase;color:#0A1B33!important}
-html:not([data-theme=dark]) body:is([data-tab=prod],[data-tab=cli],[data-tab=prov],[data-tab=pers],[data-tab=caja]) main#view#view#view#view .vdbar{border-radius:2px!important}
+html:not([data-theme=dark]) body:is([data-tab=prod],[data-tab=cli],[data-tab=prov],[data-tab=pers],[data-tab=caja]) main#view#view#view#view .card > h2,html:not([data-theme=dark]) body:is([data-tab=prod],[data-tab=cli],[data-tab=prov],[data-tab=pers],[data-tab=caja]) main#view#view#view#view .card:not(.shiftcard) > .row.sp:first-child,html:not([data-theme=dark]) body:is([data-tab=prod],[data-tab=cli],[data-tab=prov],[data-tab=pers],[data-tab=caja]) main#view#view#view#view details.card > summary{margin:0 -14px 12px!important;padding:9px 14px!important;background:#F1F3F5;box-shadow:inset 0 -1px 0 #D5DFEC;font:800 12px var(--f)!important;letter-spacing:.07em;text-transform:uppercase;color:#3A424B!important}
+html:not([data-theme=dark]) body:is([data-tab=prod],[data-tab=cli],[data-tab=prov],[data-tab=pers],[data-tab=caja]) main#view#view#view#view .card:not(.shiftcard) > .row.sp:first-child h2{font:800 12px var(--f)!important;letter-spacing:.07em;text-transform:uppercase;color:#3A424B!important;margin:0!important}
+html:not([data-theme=dark]) body:is([data-tab=prod],[data-tab=cli],[data-tab=prov],[data-tab=pers],[data-tab=caja]) main#view#view#view#view .kv .num{font-family:Archivo,var(--f)!important;letter-spacing:0!important}
 html:not([data-theme=dark]) body:is([data-tab=prod],[data-tab=cli],[data-tab=prov],[data-tab=pers],[data-tab=caja]) main#view#view#view#view .tag{border-radius:3px!important}
 html:not([data-theme=dark]) body:is([data-tab=prod],[data-tab=cli],[data-tab=prov],[data-tab=pers],[data-tab=caja]) main#view#view#view#view .empty{border-radius:4px!important;background:#fff!important;box-shadow:inset 0 0 0 1px #C3D0E2!important}
 /* Ventanas de Personal (Pagar sueldo): sueldo y adelantos en barras, «Le pagas» en visor */
@@ -6226,7 +6115,7 @@ html:not([data-theme=dark]) body[data-tab=aj] main#view#view#view#view .aj .card
 
 
 /* fondo y medidas de Vender: deja 24 px abajo para la franja de estado */
-html:not([data-theme=dark]) body[data-tab=venta]{background:var(--kbg)!important}
+
 html:not([data-theme=dark]) body[data-tab=venta] #view#view#view#view#view#view#view#view#view#view{padding:8px 8px 0!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view .pos{height:calc(100dvh - var(--tld,42px) - 40px)!important;}
 /* franja de estado */
@@ -6569,16 +6458,14 @@ html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,
 html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .pmchg .btn.sec{min-height:50px!important;justify-content:flex-start!important}
 }
 @media (min-width:960px){
-@media (hover:hover) and (pointer:fine){}
+
 
 @media (hover:hover) and (pointer:fine){
 html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .list .it:hover,html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .presl .pres:hover,html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .methods .mth:not(.on):hover,html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .seg button:not(.on):hover,html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .btn.sec:hover{background:#F2F7FD!important}
 html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .list .it:hover,html:not([data-theme=dark]) body #modal#modal#modal .sheet:not(.paym,.spay,.mnu,.camm,.rcsheet):where(:not(.propia)):not(#_) .presl .pres:hover{box-shadow:inset 5px 0 0 #134A9A,inset 0 -1px 0 #E1E5EA!important}
 }
 }
-@media (min-width:1100px){
 
-}
 
 /* ===== Letrero rojo de las ofertas en la franja de arriba (13 dic 2026) =====
    David: «cambia lo que dice arriba Minimarket Don Lucho por la franja roja de las ofertas». Igual que la franja de los
@@ -6610,11 +6497,11 @@ html:not([data-theme=dark]) body #topbar#topbar#topbar#topbar#topbar#topbar .tb-
    total a la altura de Efectivo/Yape (`.pmc` también en Yape). Marco oscuro. Tema claro, ≥960 px, los 3 modos. ===== */
 .cart .ln .ahs,.cart .tdv,.cart .tart{display:none}
 @media (min-width:960px){
-html:not([data-theme=dark]) body[data-tab=venta]{background:#0B2F5E!important}
+
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .pos{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr)!important;}
 /* teclas: una sola forma */
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .rhead .tk,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .rhead .tkn,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .rhead .ib,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .rhead .docb,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .rhead .cl.set,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .xkeys .xk,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .lines .ln.sel .qc .sb,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .lines .ln.sel .rm,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .trow .link{text-decoration:none!important;outline-offset:2px}
-@media (hover:hover) and (pointer:fine){}
+
 
 /* ticket */
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .paper{overflow:hidden!important}
@@ -6672,7 +6559,7 @@ html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#v
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .tot.vac .bigtot{grid-column:1/3!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .tot :is(.tart,.trow,.bigtot){min-width:0!important;margin:0!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .tart{grid-area:art!important;}
-html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .tart i{font:800 11.5px/1 Archivo,var(--f)!important;letter-spacing:.09em!important;text-transform:uppercase!important;color:#3E5675!important;font-style:normal!important}
+
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .tart b,html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .trow .tdv{display:block!important;}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .trow{grid-area:dsc!important;position:static!important;justify-content:flex-start!important;}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .trow .sumx{display:none!important}
@@ -6681,7 +6568,7 @@ html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#v
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .trow .link{padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;position:static!important;}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .trow .link::after{content:"+";}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .trow .disc{margin:0!important;position:static!important}
-html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .trow .disc span{font:800 11.5px/1 Archivo,var(--f)!important;letter-spacing:.09em!important;text-transform:uppercase!important;color:#3E5675!important;font-style:normal!important;}
+
 
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .bigtot{grid-area:tot!important;overflow:hidden!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view .cart .tot .bigtot > span{position:static!important;font-size:0!important;padding:0!important}
@@ -6766,18 +6653,7 @@ html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#v
    2 celeste (Toshiba) eligió la 2; maqueta `work/ace/fondo_opciones.png`). El marco de alrededor, la franja de los tickets y el
    fondo de la vitrina dejan el casi negro `#1E2228` y pasan a celeste como la pantalla de la Toshiba ACE; bordes azul grisáceo
    más suaves. El afiche se ve entero sobre el celeste (antes sobraban franjas oscuras). Tema claro, ≥960 px. ===== */
-@media (min-width:960px){
-html:not([data-theme=dark]) body[data-tab=venta]{background:#B7CAE3!important}
 
-
-
-
-
-
-
-
-
-}
 /* Cobro desde 1100 px con el ticket ancho de la Toshiba: la columna de la derecha es más angosta, así que el cobro va como en
    la NCR (medios 2 × 2 arriba, botón y billetes debajo) en vez de los medios en columna a la izquierda (se cortaba el botón). */
 @media (min-width:1100px){
@@ -6917,7 +6793,6 @@ html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#v
 #guia{position:fixed;inset:0;z-index:62;font-family:Geist,var(--f);-webkit-overflow-scrolling:touch}
 #guia *{box-sizing:border-box}
 .gulogo{width:32px;height:32px;flex:none;border-radius:7px;background:#E2001A;box-shadow:inset 0 -4px 0 #FFE500;display:grid;place-items:center;font:900 13px Archivo,var(--f)}
-.gusub{margin:6px 0 16px;color:#4A5E7E}
 .guin{width:100%;height:48px;border:1.5px solid #C3CFE0;border-radius:6px;padding:0 14px;font:500 16px Geist,var(--f);color:#13213A;background:#fff}
 .guin:focus{outline:0;border-color:#1F63C4;box-shadow:0 0 0 4px rgba(31,99,196,.15)}
 .gusignw{position:relative;margin:14px 0 16px;height:150px;border-radius:8px;background:#F4F7FB;border:1px solid #E1E7F0;display:grid;place-items:center;perspective:800px;overflow:hidden}
@@ -6967,7 +6842,7 @@ html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#v
 .gcst{margin:0 0 4px;font:600 11.5px Geist,var(--f);color:#9FC1EE;letter-spacing:.08em;text-transform:uppercase}
 .gctx{margin:0;font-size:15px;line-height:1.45}.gctx b{color:#FFD23F}
 .gcbt{display:flex;justify-content:flex-end;margin-top:10px}.gcbt button{border:0;background:none;color:#B9CDEB;font:500 13px Geist,var(--f);cursor:pointer;padding:4px}
-@media (prefers-reduced-motion:reduce){}
+
 @media (max-width:959px){#gupr{bottom:auto;top:0;border-radius:0 0 6px 6px}}
 body:where(.m-guia):not(#_) :is(#helpLauncher,#gupr,#guback),body:where(.m-coach):not(#_) #helpLauncher{display:none!important}
 @media (max-width:959px){.gbtn2 kbd{display:none}}
@@ -7062,7 +6937,7 @@ div.gxst{cursor:default}button.gxst:hover{background:#F1F4F7}
   .gxnext{padding:16px;gap:14px}.gxbig{width:48px;height:48px;font-size:22px}.gxnext h1{font-size:21px}
 }
 @media (max-width:959px){.gxb kbd{display:none}}
-@media (prefers-reduced-motion:reduce){}
+
 body:where(.m-guia):not(#_) #toast{left:calc(50% + 132px);bottom:92px;right:auto}
 @media (max-width:900px){body:where(.m-guia):not(#_) #toast{left:50%}}
 .gxname{grid-template-columns:minmax(0,1fr) 320px}
@@ -7575,7 +7450,7 @@ html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv 
 /* la ventana de contar, del mismo azul que Caja (solo en computadora: en el celular los títulos quedaban oscuros sobre azul y no se leían; 28 dic 2026) */
 @media (min-width:960px){
 html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv > h2,html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv > .cols2 > div:last-child > p.muted,html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqfin) > .arqfin::before{background:#0B2F5E}
-html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .kv.strong,html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .strong{background:#0B2F5E!important}
+html:not([data-theme=dark]) body #modal#modal#modal .sheet:has(> .arqv) > .arqv .strong{background:#0B2F5E!important}
 }
 /* en la hoja, el botón de Luis taparía «Registrar» */
 body:where(.m-hoja):not(#_) .help-launcher{display:none!important}
@@ -7634,8 +7509,8 @@ html:not([data-theme=dark]) body:not([data-tab=venta]) #fkbar .fkt span{max-widt
 html:not([data-theme=dark]) body:not([data-tab=venta]) #fkbar .fkt.no{cursor:default}
 
 html:not([data-theme=dark]) body:not([data-tab=venta]) #fkbar .fkt:focus-visible{outline:3px solid #FFD75E;outline-offset:1px}
-@media (hover:hover) and (pointer:fine){}
-@media (prefers-reduced-motion:reduce){}
+
+
 /* barra de estado: la misma de Vender */
 html:not([data-theme=dark]) body:not([data-tab=venta]) #stbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;align-items:center;white-space:nowrap}
 html:not([data-theme=dark]) body:not([data-tab=venta]) #stbar > span{display:flex;align-items:center;gap:6px;}
@@ -8072,7 +7947,9 @@ html:not([data-theme=dark]) body #stbar#stbar#stbar#stbar .sl{height:27px!import
 html:not([data-theme=dark]) body #stbar#stbar#stbar#stbar .sl i{background:#fff!important;color:#0B2F5E!important;font:700 11px/16px var(--f)!important}
 
 /* === Vender: mismo orden de siempre, sin huecos entre paneles === */
-html:not([data-theme=dark]) body[data-tab=venta][data-tab][data-tab][data-tab] #app#app#app#app#app{background:var(--cw)!important}
+/* 1 ene 2027: body y #app quedan siempre tapados (franja + #view + teclas + barra): con un color liso no se dibujan; con el degradado se dibujaban
+   enteros debajo de todo cada vez que se cambiaba de pantalla (el programa de Windows dibuja con el procesador). */
+html:not([data-theme=dark]) body[data-tab=venta][data-tab][data-tab][data-tab] #app#app#app#app#app{background:#EAF0F9!important}
 html:not([data-theme=dark]) body[data-tab=venta][data-tab] #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view{padding:0!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .pos{margin:0!important;padding:0!important;gap:0!important;height:calc(100dvh - var(--tld,0px) - 28px)!important;grid-template-rows:minmax(0,1fr) 112px!important;}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .pos > .left{padding:8px 8px 0!important;gap:8px!important}
@@ -8233,7 +8110,7 @@ html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#v
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .cart-in.fin:not(._) .paybox .cobrar.next *{font-family:var(--f)!important;font-stretch:100%!important;letter-spacing:0!important}
 
 /* === las demás pantallas: mismas bandas, mismo acabado === */
-html:not([data-theme=dark]) body[data-tab][data-tab][data-tab][data-tab][data-tab]:not([data-tab=venta]),html:not([data-theme=dark]) body[data-tab][data-tab][data-tab][data-tab][data-tab]:not([data-tab=venta]) #app#app#app#app#app{background:var(--cw)!important}
+html:not([data-theme=dark]) body[data-tab][data-tab][data-tab][data-tab][data-tab]:not([data-tab=venta]),html:not([data-theme=dark]) body[data-tab][data-tab][data-tab][data-tab][data-tab]:not([data-tab=venta]) #app#app#app#app#app{background:#EAF0F9!important}
 html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view{top:var(--tld,0px)!important;left:0!important;right:0!important;bottom:96px!important;border:0!important;border-radius:0!important;background:var(--cw)!important;color:var(--cx)!important}
 html:not([data-theme=dark]) body:not([data-tab=venta]) #fkbar#fkbar#fkbar{left:0!important;right:0!important;bottom:28px!important;height:68px!important;padding:6px 6px!important;gap:6px!important;border-top:1px solid #061A38;background:var(--ct)}
 html:not([data-theme=dark]) body:not([data-tab=venta]) #fkbar#fkbar#fkbar .fkt{padding:0 10px!important;border-radius:var(--cr)!important;background:var(--ck)!important;box-shadow:var(--cre)!important;color:var(--cx)!important;font:700 15px/1.05 var(--f)!important;font-stretch:100%!important;letter-spacing:0!important;transition:none!important}
@@ -8297,7 +8174,7 @@ html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#
 html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view :is(.cjg,.rpbody,.aj){background:none!important}
 html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view :is(.cjc,.aj > .stack > .card,.rpbody .card){border:1px solid var(--ckb)!important;border-radius:0!important}
 html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view :is(.cjc > h2,.aj > .stack > .card > h2:first-child,.rpbody .card > h2:first-child,.rpbody .card > .rph,.rpbody .rpct){height:32px!important;min-height:32px!important;background:var(--ch)!important;font:700 15px/1 var(--f)!important;font-stretch:100%!important;text-transform:uppercase!important}
-html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view :is(.rpt,.tbl) th{background:linear-gradient(#EEF2F8,#D3DCEA)!important}
+
 html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view :is(.rpt,.tbl) th,html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjtb .hd span{font:700 13px/1 var(--f)!important;font-stretch:100%!important;letter-spacing:0!important;color:var(--cx)!important}
 html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view :is(.rpt,.tbl) td{border-top:1px solid var(--cl)!important}
 html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view :is(.rpt,.tbl) tbody tr:nth-child(even):not(.rps,.rpg) td{background:var(--cb)!important}
@@ -8329,9 +8206,8 @@ html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#v
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view .searchbar .sbox::after{flex:none!important;margin:0 0 0 4px!important;padding:0 7px!important}
 html:not([data-theme=dark]) body #view#view#view#view#view#view#view#view#view#view#view#view#view#view#view #grid .vres{background:none!important}
 html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view :is(.kpi.main,.cjn.main) :is(b,span,small){color:#fff!important}
-html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .vhead{grid-template-columns:130px 116px minmax(0,1fr) 122px 112px 140px 130px!important}
+
 html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .mkc.pre i{letter-spacing:0!important}
-html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjdh :is(span,b),html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .cjdh{color:#fff!important}
 html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .ajnav{top:42px!important}
 /* selector dentro de un panel (no son pestañas de la pantalla) */
 html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .card .seg.tabs2{height:auto!important;padding:0!important;gap:4px!important;border:0!important;overflow:visible}
@@ -8374,7 +8250,7 @@ html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#
 html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .hjtab :is(span,b){color:var(--cx)!important}
 html:not([data-theme=dark]) body:not([data-tab=venta]) main#view#view#view#view#view#view#view#view#view .hjtab b{font:700 17px/1.2 var(--fm)!important;letter-spacing:-.8px!important}
 /* títulos de todas las ventanas: la misma franja */
-html:not([data-theme=dark]) body #modal#modal#modal#modal#modal#modal#modal#modal#modal .sheet .llhd,html:not([data-theme=dark]) body #modal#modal#modal#modal#modal#modal#modal#modal#modal .sheet.spay > :first-child,html:not([data-theme=dark]) body #modal#modal#modal#modal#modal#modal#modal#modal#modal .sheet .clhd,html:not([data-theme=dark]) body #modal#modal#modal#modal#modal#modal#modal#modal#modal .sheet .hd1{background:var(--ch)!important}
+html:not([data-theme=dark]) body #modal#modal#modal#modal#modal#modal#modal#modal#modal .sheet .llhd,html:not([data-theme=dark]) body #modal#modal#modal#modal#modal#modal#modal#modal#modal .sheet.spay > :first-child{background:var(--ch)!important}
 html:not([data-theme=dark]) body #modal#modal#modal#modal#modal#modal#modal#modal#modal .sheet:not(.mnu,.pq) .btn.red:not(.link){color:#A3141F!important}
 html:not([data-theme=dark]) body #modal#modal#modal#modal#modal#modal#modal#modal#modal .sheet:not(.mnu,.pq,.spl) :is(.inp,select.inp,textarea.inp,.llbox){border:1px solid var(--ckb)!important;background-color:#fff!important;box-shadow:inset 0 2px 3px rgba(8,22,49,.16)!important}
 html:not([data-theme=dark]) body #modal#modal#modal#modal#modal#modal#modal#modal#modal .sheet:not(.mnu,.pq,.spl) :is(.inp,.llbox):is(:focus,:focus-within){outline:2px solid var(--mkb)!important;outline-offset:-1px!important}

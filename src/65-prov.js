@@ -278,7 +278,6 @@ act({
   pspay: (el) => suppMoney("pago", el.dataset.id),
   pspayall: (el) => suppMoney("pago", el.dataset.id, "todo"),
   pvf: (el) => { ui.pf = el.dataset.f; $$(".pvfl button").forEach((b) => { const on = b === el; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); pvFilter(); },
-  psdebt: (el) => suppMoney("deuda", el.dataset.id),
   spm: (el) => { ui.sp.m = el.dataset.m; $$("#spm .mth").forEach((b) => b.classList.toggle("on", b.dataset.m === ui.sp.m)); },
   spall: (el) => { const i = $("#spa"); if (i) { i.value = el.dataset.v; i.focus(); spUpd(); } },
   spok: () => {

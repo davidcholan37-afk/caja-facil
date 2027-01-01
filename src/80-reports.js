@@ -5,7 +5,7 @@ const catOfItem = (i) => i.cat || (i.quick ? "" : (prod(i.id) || {}).cat) || "Si
 // (vencido, roto), su costo sí es una pérdida y se queda.
 const retCostOf = (s) => r2((s.returns || []).reduce((a, r) => (r.restock ? a + (r.items || []).reduce((b, x) => { const it = s.items[x.i]; return b + (it ? (it.cost || 0) * x.qty : 0); }, 0) : a), 0));
 function repSales(from, to, scope) {
-  const local = DB.sales.filter((s) => s.date >= from && s.date <= to).map((s) => ({ store: DB.biz.store, sid: DB.biz.sid, date: s.date, t: s.t, total: s.total, ret: retTotal(s), retCost: retCostOf(s), pays: paysOf(s), items: s.items.map((i) => ({ name: i.name, qty: i.qty, price: i.price, cost: i.cost || 0, cat: catOfItem(i), id: i.id, unit: i.unit })), user: s.uname || "", doc: s.doc, igv: s.igv || 0, gravada: s.gravada || 0, void: !!s.void, id: s.id }));
+  const local = ventasEntre(from, to).map((s) => ({ store: DB.biz.store, sid: DB.biz.sid, date: s.date, t: s.t, total: s.total, ret: retTotal(s), retCost: retCostOf(s), pays: paysOf(s), items: s.items.map((i) => ({ name: i.name, qty: i.qty, price: i.price, cost: i.cost || 0, cat: catOfItem(i), id: i.id, unit: i.unit })), user: s.uname || "", doc: s.doc, igv: s.igv || 0, gravada: s.gravada || 0, void: !!s.void, id: s.id }));
   if (scope !== "todas") return local;
   const remote = [];
   Object.entries(DB.stores).forEach(([sid, st]) => (st.sales || []).forEach((s) => { if (s.date >= from && s.date <= to) remote.push(Object.assign({ store: st.name, sid }, s)); }));

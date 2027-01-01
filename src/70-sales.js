@@ -17,7 +17,7 @@ const returnedQty = (s, i) => r3((s.returns || []).reduce((a, r) => a + r.items.
 const retTotal = (s) => r2((s.returns || []).reduce((a, r) => a + r.amount, 0));
 VIEWS.ventas = function viewSales(v) {
   const [from, to] = rangeKeys(ui.range, ui.from, ui.to);
-  const pend = DB.prev.filter((p) => p.status === "pendiente").length, desp = DB.sales.filter((s) => s.prev && !s.void && !s.disp).length;
+  const pend = DB.prev.filter((p) => p.status === "pendiente").length, desp = porDespachar().length;
   const T = [["ventas", "Comprobantes"], ["prev", `Preventas${pend ? ` (${pend})` : ""}`], ["desp", `Por despachar${desp ? ` (${desp})` : ""}`], ["dev", "Devoluciones y anuladas"]];
   v.innerHTML = `<div class="ph"><h1>Ventas</h1>${can("reportes") ? `<button class="btn sec sm" data-a="vcsv">Exportar CSV</button>` : ""}</div>
     <div class="seg tabs2">${T.map(([k, l]) => `<button class="${ui.vtab === k ? "on" : ""}" data-a="vtab" data-t="${k}">${l}</button>`).join("")}</div>
@@ -56,12 +56,12 @@ function paintVList(from, to) {
     return;
   }
   if (ui.vtab === "desp") {
-    const l = DB.sales.filter((s) => s.prev && !s.void && !s.disp).sort((a, b) => a.t - b.t);
+    const l = porDespachar().sort((a, b) => a.t - b.t);
     el.innerHTML = l.length ? `<p class="muted" style="margin-bottom:10px">Pedidos de preventa ya pagados que falta entregar al cliente.</p><div class="list">${l.map((s) => `<div class="it"><span class="dt P">${s.prev}</span><div class="t"><b>Preventa N° ${s.prev} · ${docShort(s)}</b><small>Pagado ${hhmm(s.t)} · ${s.items.map((i) => `${fmtQ(i.qty)} ${esc(i.name)}`).join(", ").slice(0, 120)}</small></div><div class="acts"><button class="btn sm" data-a="dispatch" data-id="${s.id}">Despachado</button></div></div>`).join("")}</div>`
       : `<div class="empty"><h2>Nada por despachar</h2><p>Aquí aparecen las preventas cobradas hasta que las entregues.</p></div>`;
     return;
   }
-  let l = DB.sales.filter((s) => s.date >= from && s.date <= to);
+  let l = ventasEntre(from, to);
   if (ui.vtab === "dev") l = l.filter((s) => s.void || (s.returns || []).length);
   else {
     const q = norm(ui.vq), raw = (ui.vq || "").trim();

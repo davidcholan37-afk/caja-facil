@@ -28,6 +28,7 @@ VIEWS.venta = function viewSale(v) {
   </div>
   <div class="cartbar" id="cartbar" hidden></div>`;
   paintSale(); focusQ();
+  const q = $("#q"); if (q && q.value && document.activeElement === q) q.setSelectionRange(q.value.length, q.value.length); // si se redibuja con algo escrito, se sigue al final (antes el cursor quedaba al inicio y un código a medias salía revuelto)
 };
 function paintSale() { if (typeof topBar === "function") topBar(); if (ui.tab !== "venta" || !$("#grid")) return; paintCats(); paintGrid(); paintCart(); }
 // Más vendidos (30 días). Se recuerda mientras no cambien las ventas: antes recorría toda la historia en cada pintada.
@@ -55,10 +56,11 @@ function topPick(m) {
 }
 function paintCats() {
   const el = $("#cats"); if (!el) return;
+  if (vit()) { if (el.firstChild) el.textContent = ""; el._gh = null; catMemo = { k: "", el: null }; return; } // en Vitrina esta fila nunca se ve (CSS `body.vit #cats`)
   if (catMemo.el === el && catMemo.k === catKey()) return; // nada cambió: ni siquiera se recalcula (6 600 productos en la NCR)
   const cats = [...new Set(DB.products.map((p) => p.cat).filter(Boolean))].sort((a, b) => cmpEs(a, b));
   if (!cats.length && !DB.products.length) { el.innerHTML = ""; return; }
-  const pick = catPick(), im = (c) => { const s = catImg(c, pick); return s ? `<img src="${s}" alt="">` : ""; };
+  const pick = scanMode() ? null : catPick(), im = (c) => { const s = pick && catImg(c, pick); return s ? `<img src="${s}" alt="">` : ""; }; // en Escáner van sin foto
   const chip = (c, label, img = true) => `<button class="chip ${ui.cat === c ? "on" : ""}" data-a="cat" data-c="${esc(c)}"${img ? ` style="--cc:${tintOf({ cat: c, name: c })}"` : ""}>${img ? im(c) : ""}${label}</button>`;
   const h = chip("", "Todo", false) + (DB.products.some((p) => p.fav) ? chip("__fav", "★ Favoritos", false) : "") + chip("__top", "Más vendidos", false) + cats.map((c) => chip(c, esc(c))).join("");
   if (el._gh !== h) { el.innerHTML = h; el._gh = h; } // igual que antes: no se rehace (las fotos de las categorías no parpadean)
@@ -311,32 +313,59 @@ function celLogo(L) {
 // abierta (cobro) ni si el letrero no se ve. SÍ corre con «reducir movimiento» de Windows y en el modo rápido (David, 17 dic 2026:
 // en la NCR no giraba; «quiero que gire aunque esté bajo rendimiento»). Las fotos son las de `img.js` (sin ellas, solo la luz).
 const CEL_E = " translateX(calc(50% - 1px)) rotateY(90deg) translateX(50%)", CEL_P = [["palta", "pan", "naranja"], ["zanahoria", "queso", "limon"], ["choclo", "pollo", "jugo"], ["platano", "brocoli", "galleta"]];
-let celN = 0;
+// 1 ene 2027: el letrero nunca le quita fuerza a la venta. No empieza si hace menos de 4 s se tocó algo y se corta con la primera tecla o
+// toque (el lector del siguiente cliente lo agarraba a medio giro). Y en el modo rápido va a 30 cuadros por segundo: se ve igual y dibuja la mitad.
+const celB = (p, a, b) => 3 * (1 - p) * (1 - p) * p * a + 3 * (1 - p) * p * p * b + p * p * p;
+const celCurva = (x, c) => { let lo = 0, hi = 1; for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; if (celB(m, c[0], c[2]) < x) lo = m; else hi = m; } return celB((lo + hi) / 2, c[1], c[3]); }; // cubic-bezier(x1,y1,x2,y2)
+// Escalera de 30 por segundo con la misma curva: entre un escalón y otro no cambia nada y el navegador no vuelve a dibujar.
+function cel30(ms, e) {
+  const n = Math.max(1, Math.round(ms * 0.03)), c = e === "ease-in-out" ? [0.42, 0, 0.58, 1] : e ? e.slice(13, -1).split(",").map(Number) : null, r = [];
+  for (let i = 0; i < n; i++) { const v = i / (n - 1 || 1), y = +(c ? celCurva(v, c) : v).toFixed(4); r.push(`${y} ${(i / n * 100).toFixed(2)}% ${((i + 1) / n * 100).toFixed(2)}%`); }
+  return `linear(${r.join(",")})`;
+}
+const celLin = () => document.documentElement.classList.contains("lite") && !!(window.CSS && CSS.supports && CSS.supports("animation-timing-function", "linear(0, 0.5 50%, 1)"));
+let celN = 0, celT = 0, celR = 0, celU = 0, celV = 0;
+function celCorta() {
+  celV++; clearTimeout(celT); ["keydown", "pointerdown"].forEach((t) => window.removeEventListener(t, celCorta, true));
+  const g = document.querySelector("#view .cart-empty .celg"); if (g && g.getAnimations) g.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+}
 function celGo() {
   const m = $("#modal");
   if (document.hidden || (m && !m.hidden)) return;
   const g = document.querySelector("#view .cart-empty .celg"); if (!g || !g.animate) return;
   if (g.checkVisibility ? !g.checkVisibility() : !g.offsetParent) return;
-  const q = (s) => g.querySelector(s), s = q(".cl3"), z = q(".clz"); if (!s || !z || z.getAnimations().length) return;
-  const set = CEL_P[celN++ % CEL_P.length], ls = [...g.querySelectorAll(".cll")], fin = ls.length * 45 + 160, D = 880 + fin; const lg = g.classList.contains("lg");
+  const quieto = Date.now() - toque; clearTimeout(celR); if (quieto < 4000) { celR = setTimeout(celGo, 4050 - quieto); return; } // alguien está usando la caja: gira apenas pare
+  if (!g.querySelector(".cl3") || !g.querySelector(".clz") || g.querySelector(".clz").getAnimations().length || Date.now() - celU < 9000) return;
+  celU = Date.now(); const v = ++celV, set = CEL_P[celN++ % CEL_P.length];
+  ["keydown", "pointerdown"].forEach((t) => window.addEventListener(t, celCorta, { capture: true, passive: true }));
+  // Las fotos de los productos se alistan antes de empezar: si llegaban a mitad, esa parte la movía el hilo de la caja (y no el dibujo solo).
+  Promise.all([...g.querySelectorAll(".clp")].map((im, i) => { const u = IB(set[i]); if (!u) return null; if (im.getAttribute("src") !== u) im.src = u; return im.decode ? im.decode().catch(() => {}) : null; }))
+    .then(() => requestAnimationFrame(() => { if (v === celV && g.isConnected) celMueve(g, v); }));
+}
+function celMueve(g, v) {
+  const q = (s) => g.querySelector(s), lg = g.classList.contains("lg"), ls = [...g.querySelectorAll(".cll")], fin = ls.length * 45 + 160, D = 880 + fin, lin = celLin();
+  // En el modo rápido todo cae en los mismos 30 cuadros por segundo (tiempos redondeados a 1/30 s): así no se dibuja nada entre uno y otro.
+  const r30 = (ms) => Math.round(ms * 0.03) / 0.03, mueve = (x, kf, o) => { if (!x) return; if (lin) { const d = Math.max(1 / 0.03, r30(o.duration)); o = { duration: d, delay: r30(o.delay || 0), easing: cel30(d, o.easing) }; } x.animate(kf, o); };
   // 1) Se apaga y caen los productos; la canasta se hunde un poquito con cada uno.
-  if (!lg) q(".clg").animate([{ opacity: 1 }, { opacity: 0, offset: 0.12 }, { opacity: 0, offset: 0.64 }, { opacity: 1 }], { duration: 1400 });
+  if (!lg) mueve(q(".clg"), [{ opacity: 1 }, { opacity: 0, offset: 0.12 }, { opacity: 0, offset: 0.64 }, { opacity: 1 }], { duration: 1400 });
   g.querySelectorAll(".clp").forEach((im, i) => {
-    const u = IB(set[i]); if (!u) return; if (im.getAttribute("src") !== u) im.src = u;
+    if (!im.getAttribute("src")) return;
     const x = [-12, 11, -2][i], r = [-50, 40, -30][i];
-    im.animate([{ opacity: 0, transform: `translate(${x * 2}px,-146px) rotate(${r}deg)`, easing: "linear" }, { opacity: 1, transform: `translate(${x * 1.8}px,-128px) rotate(${r * 0.86}deg)`, offset: 0.16, easing: "cubic-bezier(.5,0,.9,.6)" },
+    mueve(im, [{ opacity: 0, transform: `translate(${x * 2}px,-146px) rotate(${r}deg)`, easing: "linear" }, { opacity: 1, transform: `translate(${x * 1.8}px,-128px) rotate(${r * 0.86}deg)`, offset: 0.16, easing: "cubic-bezier(.5,0,.9,.6)" },
       { opacity: 1, transform: `translate(${x * 0.5}px,-10px) rotate(${r * 0.1}deg)`, offset: 0.86, easing: "linear" }, { opacity: 1, transform: "translate(0,12px) rotate(0deg) scale(.5)" }], { duration: 460, delay: 80 + i * 220 });
-    q(".clb").animate([{ transform: "translateY(0) scaleY(1)" }, { transform: "translateY(4px) scaleY(.93)", offset: 0.3 }, { transform: "translateY(0) scaleY(1)" }], { duration: 220, delay: 510 + i * 220, easing: "cubic-bezier(.23,1,.32,1)" });
   });
-  z.animate([{ opacity: 0 }, { opacity: 1, offset: 160 / D }, { opacity: 1 }], { duration: D });
+  // La canasta se hunde tres veces (220 ms cada una, curva .23,1,.32,1) en UNA sola animación: con tres a la vez, el navegador las movía con el hilo de la caja.
+  const baja = (t) => { const p = celCurva(t, [0.23, 1, 0.32, 1]), y = p < 0.3 ? p / 0.3 : (1 - p) / 0.7; return { transform: `translateY(${(4 * y).toFixed(2)}px) scaleY(${(1 - 0.07 * y).toFixed(4)})` }; };
+  mueve(q(".clb"), [0, 1, 2].flatMap((n) => Array.from({ length: 13 }, (_, i) => baja(i / 13))).concat(baja(1)), { duration: 660, delay: 510 });
+  mueve(q(".clz"), [{ opacity: 0 }, { opacity: 1, offset: 160 / D }, { opacity: 1 }], { duration: D });
   // 2) Las letras se encienden una por una y el letrero, ya prendido, gira hacia el cliente y vuelve, con un brillo que cruza el
   // panel. Se arma recién aquí (y no todo junto al empezar) para que en una PC lenta no se junte el trabajo en un solo cuadro.
-  setTimeout(() => {
-    if (!g.isConnected) return;
-    ls.forEach((l, i) => l.animate([{ opacity: 1 }, { opacity: 1, offset: (i * 45) / (fin + 200) }, { opacity: 0, offset: (i * 45 + 100) / (fin + 200) }, { opacity: 0 }], { duration: fin + 200 }));
-    [[s, ""], [q(".cle"), CEL_E]].forEach(([x, e]) => x && x.animate([-26, -3, -26].map((a, i) => ({ transform: `rotateY(${a}deg)${e}`, offset: [0, 0.45, 1][i], easing: "cubic-bezier(.65,0,.35,1)" })), { duration: lg ? 1000 : 1150, delay: 400 }));
-    if (lg) return void q(".clg").animate([{ opacity: 0 }, { opacity: 1, offset: 0.45 }, { opacity: 0 }], { duration: 700, delay: 530, easing: "ease-in-out" }); // sin panel no hay brillo que cruce: se iluminan las letras
-    q(".clsh").animate([{ transform: "translateX(-140%) skewX(-18deg)" }, { transform: "translateX(620%) skewX(-18deg)" }], { duration: 750, delay: 600, easing: "cubic-bezier(.3,0,.2,1)" });
+  clearTimeout(celT); celT = setTimeout(() => {
+    if (!g.isConnected || v !== celV) return;
+    ls.forEach((l, i) => mueve(l, [{ opacity: 1 }, { opacity: 1, offset: (i * 45) / (fin + 200) }, { opacity: 0, offset: (i * 45 + 100) / (fin + 200) }, { opacity: 0 }], { duration: fin + 200 }));
+    [[q(".cl3"), ""], [q(".cle"), CEL_E]].forEach(([x, e]) => mueve(x, [-26, -3, -26].map((a, i) => ({ transform: `rotateY(${a}deg)${e}`, offset: [0, 0.45, 1][i], easing: "cubic-bezier(.65,0,.35,1)" })), { duration: lg ? 1000 : 1150, delay: 400 }));
+    if (lg) return void mueve(q(".clg"), [{ opacity: 0 }, { opacity: 1, offset: 0.45 }, { opacity: 0 }], { duration: 700, delay: 530, easing: "ease-in-out" }); // sin panel no hay brillo que cruce: se iluminan las letras
+    mueve(q(".clsh"), [{ transform: "translateX(-140%) skewX(-18deg)" }, { transform: "translateX(620%) skewX(-18deg)" }], { duration: 750, delay: 600, easing: "cubic-bezier(.3,0,.2,1)" });
   }, 850);
 }
 setInterval(celGo, 12000);
@@ -1047,10 +1076,6 @@ act({
       <h3 class="fh">Más</h3><div class="fgrid">
       ${vozOk() ? f("voz", "mic", "Voz") : ""}${f("camscan", "scan", "Cámara")}${f("scaletool", "scale", "Balanza")}${f("quick", "plus", "Monto suelto")}${+DB.cfg.tables ? f("mesas", "mesa", "Mesas") : ""}
       </div>`, "wide");
-  },
-  paymas: () => {
-    const f = (act, ic, name, key, m) => `<button class="fb" data-a="fn" data-f="${act}"${m ? ` data-m="${m}"` : ""}>${svg(ic)}<span>${name}</span>${key ? `<kbd>${key}</kbd>` : ""}</button>`;
-    openModal(`<h2>Otras formas de pago</h2><div class="fgrid" style="margin:12px 0">${f("pay", "caja", "Tarjeta", "", "tarjeta")}${f("pay", "cli", "Crédito", "", "credito")}${f("split", "ventas", "Dividir pago", "F7")}${f("prevsave", "prev", "Guardar preventa", "")}</div><div class="btns h"><button class="btn sec" data-a="close">Cerrar</button></div>`);
   },
   fn: (el) => { const a = el.dataset.f; closeModal(); if (A[a]) A[a]({ dataset: { m: el.dataset.m || "" } }); },
   quick: openQuick,

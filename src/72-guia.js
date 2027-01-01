@@ -112,7 +112,6 @@ function guLista() {
     <section class="gxpanel"><p class="gxlb">¿Prefieres que te ayude una persona?</p><p>Te escribimos por WhatsApp y lo dejamos listo juntos, en 15 minutos.</p><a class="gxb sec" href="${wa}" target="_blank" rel="noopener">Pedir ayuda por WhatsApp</a></section></div>
     <p class="gxnote">Hasta que estrenes, lo que vendas es de práctica y se borra al estrenar.</p>` };
 }
-function guVence() { const s = cloudLoad(); return s.vence ? "Plan mensual · vence el " + dmy(dkey(new Date(s.vence))) : "Plan mensual"; }
 
 /* ---------- paso «Tu tienda»: tipo, nombre con el letrero en vivo, Yape y RUC ---------- */
 function guTienda() {

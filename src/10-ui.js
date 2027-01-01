@@ -117,7 +117,8 @@ function libsLater() {
   let n = falta.length;
   // Al llegar se repinta UNA vez (sin rehacer toda la pantalla de venta) y las fotos de los productos se preparan después,
   // en ratos libres, sin volver a pintar al final (antes, con 6 600 productos, la NCR repintaba todo justo al cobrar).
-  const fin = () => { if (!--n) { imgRefresh(0); calentar(DB.products.slice(), 0); } };
+  // Solo en «Fichas con fotos» se ven las de todos; en Vitrina y Escáner cada foto se prepara cuando sale (con 6 600 productos era casi un segundo de trabajo al abrir).
+  const fin = () => { if (!--n) { imgRefresh(0); if (DB.cfg.view === "tiles") calentar(DB.products.slice(), 0); } };
   const bajar = () => falta.forEach(([f]) => { const s = document.createElement("script"); s.src = libUrl(f); s.async = true; s.onload = fin; s.onerror = fin; document.head.appendChild(s); });
   if (window.requestIdleCallback) requestIdleCallback(bajar, { timeout: 2500 }); else setTimeout(bajar, 600);
 }
@@ -145,7 +146,6 @@ const CARDS = ["#FFE53D", "#9BEA5A", "#FF9A3D", "#6FD3FF", "#FF6FB0", "#FFFFFF"]
 const CARDNAME = ["Amarillo", "Verde", "Naranja", "Celeste", "Rosado", "Blanco"];
 const OLDTINT = { "#E8F5E9": 1, "#FFF3E0": 2, "#E3F2FD": 3, "#FCE4EC": 4, "#F3E5F5": 4, "#E0F7FA": 3, "#FFFDE7": 0, "#EFEBE9": 5 };
 const CATCARD = [[/verdur|hortaliza/, 1], [/fruta/, 2], [/bebida|gaseosa|refresco|licor|cerveza|\bagua/, 3], [/snack|golosina|dulce|confite|piqueo/, 4], [/abarrote/, 0], [/lacteo|leche|queso/, 5], [/panader|\bpan/, 2], [/limpieza|higiene|tocador|aseo/, 3], [/carne|pollo|embutido|pescad/, 4]];
-const TINTS = CARDS;
 function tintOf(p) {
   const c = String(p.color || "").toUpperCase();
   if (c) return CARDS.includes(c) ? c : OLDTINT[c] != null ? CARDS[OLDTINT[c]] : c;
@@ -178,12 +178,24 @@ function readPhoto(file, cb) {
 }
 
 /* ---------- sonido y avisos ---------- */
-let ac;
-["pointerdown", "keydown"].forEach((ev) => addEventListener(ev, function prep() { removeEventListener("pointerdown", prep, true); removeEventListener("keydown", prep, true); if (!(DB.cfg && DB.cfg.mute)) try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }, true));
+// El sonido se prende con la primera tecla o toque (el lector escribe ~0,1 s antes del «bip», así suena al instante) y se apaga solo a los 2 min
+// sin tocar nada: prendido y callado, Chrome seguía «tocando silencio» 100 veces por segundo todo el día (1 ene 2027). Mientras se atiende
+// queda prendido, para que el «bip» de cada producto no llegue tarde.
+const AC_DUERME = 12e4;
+let ac, acT = 0, acU = 0;
+function acVivo() {
+  if (!(DB.cfg && DB.cfg.mute)) try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state !== "running") ac.resume().catch(() => {});
+    acU = Date.now(); if (!acT) acT = setTimeout(acDuerme, AC_DUERME);
+  } catch (e) {}
+}
+function acDuerme() { const f = acU + AC_DUERME - Date.now(); if (f > 50) { acT = setTimeout(acDuerme, f); return; } acT = 0; try { if (ac && ac.state === "running") ac.suspend().catch(() => {}); } catch (e) {} }
+["pointerdown", "keydown"].forEach((ev) => addEventListener(ev, acVivo, { capture: true, passive: true }));
 function beep(ok = true) {
   if (DB.cfg.mute) return;
-  try {
-    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+  acVivo();
+  if (ac) try {
     const o = ac.createOscillator(), g = ac.createGain();
     o.type = "sine"; o.frequency.value = ok ? 880 : 200;
     g.gain.setValueAtTime(0.08, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.12);
@@ -341,10 +353,7 @@ function render() {
 }
 // Barra de arriba «de caja» (opción 1 elegida por David, 4 dic 2026; reemplaza al toldo; solo PC ≥960 px):
 // tienda a la izquierda, caja y cajero al centro, internet + fecha + hora a la derecha (como las cajas NCR de supermercado).
-const F_TBD = new Intl.DateTimeFormat("es-PE", { weekday: "long", day: "numeric", month: "long" });
 const F_TBS = new Intl.DateTimeFormat("es-PE", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" });
-const F_TBW = new Intl.DateTimeFormat("es-PE", { weekday: "long" });
-const F_TBF = new Intl.DateTimeFormat("es-PE", { day: "2-digit", month: "short", year: "numeric" });
 // 13 dic 2026 (David: «cambia lo que dice arriba Minimarket Don Lucho por la franja roja de las ofertas»): el nombre se parte
 // en el tipo de negocio («Minimarket», chiquito en blanco) y el nombre («Don Lucho», grande en amarillo), como el letrero
 // de los afiches. En los demás temas los dos pedazos se ven seguidos como antes.
