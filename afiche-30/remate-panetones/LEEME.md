@@ -48,3 +48,6 @@ David: «¿Pero ocupa toda la cartulina?». La de 8 hojas (42 × 59 cm) dejaba u
 
 ## Hojas sueltas (31 dic 2026, 16:19)
 Un panetón por hoja A4 echada, solo con su precio y sin título: Doña Gumi bolsa, Todinno bolsa y Blanca Flor caja. Precios dibujados otra vez a escala 2.0 (`remate3d4.py 14b 2.0 12 y_` y `fin3b.py` con `AN=760 AL=896 IDS=3,4`, sigma 2) para 300 puntos por pulgada. `solos.py k_ 2.0` → `solos.js 2.829` → `n7/bond.py` → `solos_pdf.py`. Los octógonos de cada panetón quedan a la vista.
+
+## Video para la tele (31 dic 2026, 19:29)
+David: «¿puedes conectarte a mi tele y poner panetón remate?». No se puede; se le hizo un video de 1920 × 1080 para ponerlo desde el iPhone (AirPlay) o con un USB. `tele/tv.py` arma la página (portada + un panetón por pantalla, del más barato al más caro; todo al 94,8 % por las teles que recortan la orilla), `tele/cuadros.js` saca los cuadros con `pon(escena, segundos, salida)` y ffmpeg los une con una lista de duraciones (51 s por vuelta; el archivo lleva 6 vueltas pegadas sin volver a comprimir, 5 min 8 s, 31 MB). Las letras y los precios recortados (`tv_rem.png`, `tv_<precio>.png`) salen de `w_titulos.png` y `c<precio>b.png`.
