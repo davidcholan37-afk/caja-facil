@@ -1,0 +1,2 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--allow-file-access-from-files']});
+for(const [n,W,H] of [['estado',1080,1920],['a4',2480,3508]]){const p=await b.newPage({viewport:{width:W,height:H}});await p.goto('file://'+__dirname+'/'+n+'.html');await p.evaluate(()=>Promise.all([document.fonts.ready,...[...document.images].map(i=>i.decode())]));await p.waitForTimeout(250);await p.screenshot({path:__dirname+'/s_'+n+'.png'})}await b.close()})()
